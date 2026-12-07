@@ -277,6 +277,7 @@
                 <router-link to="/knowledge">База знаний</router-link>
                 <router-link to="/compare">Направления</router-link>
                 <router-link to="/support">Поддержка</router-link>
+                <router-link to="/privacy">Политика обработки персональных данных</router-link>
               </nav>
             </footer>
           </div>
