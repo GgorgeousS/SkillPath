@@ -47,7 +47,7 @@ components/           экраны и компоненты Vue (Onboarding, Auth
                       Roadmap, RoadmapTimeline, Plan, Progress, Profile, Knowledge, Support)
 css/                  styles.css (основные стили), landing.css (лендинг), dark.css (тёмная тема)
 assets/               логотип и иллюстрации
-backend/              main.py (FastAPI), schema.sql (схема БД), requirements.txt, .env.example
+backend/              main.py (точка входа), app/ (модули API), migrations/ (SQL-миграции), tests/, requirements.txt, .env.example
 render.yaml           конфигурация хостинга API на Render
 docker-compose.yml    локальный PostgreSQL для разработки
 ```
@@ -69,7 +69,7 @@ docker-compose.yml    локальный PostgreSQL для разработки
 
 ### База данных
 
-Схема: [backend/schema.sql](backend/schema.sql). Таблицы `users`, `sessions`, `user_state`, `feedback` создаются автоматически при старте API.
+Схема: [backend/migrations/](backend/migrations/). При старте API применяются ещё не применённые файлы `NNN_*.sql` по порядку, применённые версии хранятся в таблице `schema_migrations`. Новое изменение схемы - новый файл миграции, старые не редактируются.
 
 ### Аккаунты и безопасность
 
@@ -142,7 +142,7 @@ localStorage.setItem('skillpath_api_base_url', 'https://api.example.com')
 
 Сайт состоит из двух частей, и **обе нужно разместить**: без API на размещённом сайте не заработают вход и регистрация.
 
-1. **База данных PostgreSQL.** Подойдёт любой управляемый Postgres, например [Neon](https://neon.tech) или ваш проект Supabase (как обычный Postgres). Нужна строка подключения (`DATABASE_URL`). Для Supabase берите строку из раздела Connect → **Session pooler**. Таблицы создаются автоматически при первом запуске API, доступ через публичный REST Supabase закрывается (RLS включён в [схеме](backend/schema.sql)).
+1. **База данных PostgreSQL.** Подойдёт любой управляемый Postgres, например [Neon](https://neon.tech) или ваш проект Supabase (как обычный Postgres). Нужна строка подключения (`DATABASE_URL`). Для Supabase берите строку из раздела Connect → **Session pooler**. Таблицы создаются автоматически при первом запуске API, доступ через публичный REST Supabase закрывается (RLS включён в [первой миграции](backend/migrations/001_initial.sql)).
 2. **API** — папка [backend/](backend/) на любом Python-хостинге. Для Render в репозитории есть [render.yaml](render.yaml): New → Blueprint → выберите репозиторий и задайте переменные окружения `DATABASE_URL` и `ALLOWED_ORIGINS` (адрес сайта на Vercel, без слеша в конце). Проверка после запуска: `https://<адрес-api>/health` → `{"status":"ok"}`.
 3. **Сайт** — статические файлы из корня репозитория (Vercel, GitHub Pages). Конфигурация Vercel: [vercel.json](vercel.json), серверная часть исключена из выкладки через [.vercelignore](.vercelignore). Впишите https-адрес API в `PRODUCTION_API_URL` в [js/api.js](js/api.js) и отправьте изменения в GitHub: Vercel обновит сайт автоматически.
 
