@@ -131,5 +131,6 @@ TEST_DATABASE_URL=postgresql://skillpath:skillpath@127.0.0.1:5432/skillpath_test
 | 07.12.2026 | 1.0 | локально | 31 / 31 | 91 % |
 | 07.12.2026 | 1.0 | GitHub Actions, [прогон 47788635806](https://github.com/GgorgeousS/SkillPath/actions/runs/47788635806) (push) и [47788797401](https://github.com/GgorgeousS/SkillPath/actions/runs/47788797401) (PR #1) | 31 / 31 | 91 % |
 | 07.12.2026 | 1.1 | локально | 52 / 52 | 91 % |
+| 07.12.2026 | 1.1 | GitHub Actions, [прогон 47805302937](https://github.com/GgorgeousS/SkillPath/actions/runs/47805302937) (push) | успешно, без падений | - |
 
 В CI выводится одно предупреждение DeprecationWarning из библиотеки starlette (`anyio.abc.BlockingPortal`); к коду проекта оно не относится и на результат не влияет.
