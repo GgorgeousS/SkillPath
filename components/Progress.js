@@ -9,73 +9,9 @@
       const router = VueRouter.useRouter();
       const state = SkillPathStore.state;
 
-      const direction = Vue.computed(
-        () => state.selected_direction || (state.recommended_directions || [])[0] || 'Frontend'
-      );
-
-      const trackedSkills = Vue.computed(() => {
-        // Track the same core set used in Roadmap per direction
-        const d = direction.value;
-        const map = {
-          Frontend: [
-            { key: 'html', label: 'HTML' },
-            { key: 'css', label: 'CSS' },
-            { key: 'javascript', label: 'JavaScript' },
-            { key: 'git', label: 'Git' },
-            { key: 'api', label: 'API' },
-          ],
-          Backend: [
-            { key: 'python', label: 'Python' },
-            { key: 'sql', label: 'SQL' },
-            { key: 'api', label: 'API' },
-            { key: 'git', label: 'Git' },
-            { key: 'node', label: 'Node.js' },
-          ],
-          'QA Manual': [
-            { key: 'testing', label: 'Testing' },
-            { key: 'testcases', label: 'Test cases' },
-            { key: 'bugreports', label: 'Bug reports' },
-            { key: 'api', label: 'API' },
-            { key: 'sql', label: 'SQL' },
-          ],
-          'UI/UX': [
-            { key: 'figma', label: 'Figma' },
-            { key: 'wireframes', label: 'Wireframes' },
-            { key: 'prototyping', label: 'Prototyping' },
-            { key: 'uxresearch', label: 'UX research' },
-            { key: 'ui', label: 'UI composition' },
-          ],
-          'Data Analyst': [
-            { key: 'sql', label: 'SQL' },
-            { key: 'excel', label: 'Excel' },
-            { key: 'statistics', label: 'Statistics' },
-            { key: 'dataviz', label: 'Data viz' },
-            { key: 'python', label: 'Python' },
-          ],
-          DevOps: [
-            { key: 'linux', label: 'Linux' },
-            { key: 'docker', label: 'Docker' },
-            { key: 'cicd', label: 'CI/CD' },
-            { key: 'cloud', label: 'Cloud' },
-            { key: 'networking', label: 'Networking' },
-          ],
-          Mobile: [
-            { key: 'kotlin', label: 'Kotlin' },
-            { key: 'swift', label: 'Swift' },
-            { key: 'api', label: 'API' },
-            { key: 'git', label: 'Git' },
-            { key: 'flutter', label: 'Flutter' },
-          ],
-          Cybersecurity: [
-            { key: 'networking', label: 'Networking' },
-            { key: 'linux', label: 'Linux' },
-            { key: 'owasp', label: 'OWASP' },
-            { key: 'threats', label: 'Threat models' },
-            { key: 'sectools', label: 'Security tools' },
-          ],
-        };
-        return map[d] || map.Frontend;
-      });
+      const D = window.SkillPathDirections;
+      const direction = Vue.computed(() => SkillPathStore.currentDirection());
+      const trackedSkills = Vue.computed(() => D.skillsOf(direction.value));
 
       const done = Vue.computed(() => {
         return trackedSkills.value

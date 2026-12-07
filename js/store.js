@@ -30,38 +30,8 @@
         pace: 'normal',
       },
       history: [],
-      skills: {
-        html: 'no',
-        css: 'no',
-        javascript: 'no',
-        git: 'no',
-        api: 'no',
-        testing: 'no',
-        testcases: 'no',
-        bugreports: 'no',
-        sql: 'no',
-        figma: 'no',
-        uxresearch: 'no',
-        wireframes: 'no',
-        prototyping: 'no',
-        ui: 'no',
-        python: 'no',
-        node: 'no',
-        excel: 'no',
-        statistics: 'no',
-        dataviz: 'no',
-        linux: 'no',
-        docker: 'no',
-        cicd: 'no',
-        cloud: 'no',
-        networking: 'no',
-        kotlin: 'no',
-        swift: 'no',
-        flutter: 'no',
-        owasp: 'no',
-        threats: 'no',
-        sectools: 'no',
-      },
+      // Уровень навыка по коду справочника; навыка нет в объекте - значит «не знаю».
+      skills: {},
     };
   }
 
@@ -84,11 +54,12 @@
         ? parsed.survey.interests.filter(Boolean)
         : [];
     }
+    const code = window.SkillPathDirections.normalizeCode;
     if (Array.isArray(parsed.recommended_directions)) {
-      state.recommended_directions = parsed.recommended_directions.filter(Boolean);
+      state.recommended_directions = parsed.recommended_directions.filter(Boolean).map(code);
     }
     if (typeof parsed.selected_direction === 'string') {
-      state.selected_direction = parsed.selected_direction;
+      state.selected_direction = code(parsed.selected_direction);
     }
 
     if (parsed.roadmap && typeof parsed.roadmap === 'object') {
@@ -116,11 +87,11 @@
         .slice(-HISTORY_LIMIT);
     }
     if (parsed.skills && typeof parsed.skills === 'object') {
-      Object.keys(state.skills).forEach((k) => {
+      Object.keys(parsed.skills).forEach((k) => {
+        if (!/^[a-z0-9-]{1,40}$/.test(k)) return;
         const v = parsed.skills[k];
         if (v === true) state.skills[k] = 'yes';
-        else if (v === false) state.skills[k] = 'no';
-        else if (v === 'no' || v === 'mid' || v === 'yes') state.skills[k] = v;
+        else if (v === 'mid' || v === 'yes') state.skills[k] = v;
         else state.skills[k] = 'no';
       });
     }
@@ -156,10 +127,26 @@
     assign(defaultState());
   }
 
+  // Направление, с которым работают экраны: выбранное, иначе первое рекомендованное, иначе первое в справочнике.
+  function currentDirection() {
+    const D = window.SkillPathDirections;
+    const d = state.selected_direction || (state.recommended_directions || [])[0] || '';
+    return D.info(d) ? d : D.defaultCode();
+  }
+
+  // Навыки без оценки получают уровень «не знаю», чтобы переключатели в чек-листе были заполнены.
+  function ensureSkills(codes) {
+    (codes || []).forEach((k) => {
+      if (!state.skills[k]) state.skills[k] = 'no';
+    });
+  }
+
   window.SkillPathStore = {
     state,
     reset,
     replaceState,
     logEvent,
+    currentDirection,
+    ensureSkills,
   };
 })();
