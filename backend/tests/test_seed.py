@@ -48,9 +48,10 @@ def test_interest_areas_linked(conn):
 
 
 def test_skills_have_sections_and_directions(conn):
-    skills = rows(conn, "SELECT code, section, weight, hours_per_level FROM skills")
+    skills = rows(conn, "SELECT code, section, weight, hours_per_level, description FROM skills")
     assert len(skills) >= 40
     assert {s[1] for s in skills} == {"Основы", "Языки и технологии", "Инструменты", "Практики"}
+    assert [s[0] for s in skills if not s[4].strip()] == []
     assert rows(conn, """
         SELECT s.code FROM skills s LEFT JOIN direction_skill ds ON ds.skill_id = s.id WHERE ds.direction_id IS NULL
     """) == []
