@@ -152,5 +152,6 @@ TEST_DATABASE_URL=postgresql://skillpath:skillpath@127.0.0.1:5432/skillpath_test
 | 08.12.2026 | 1.2 | локально | 60 / 60 | 91 % |
 | 08.12.2026 | 1.2 | GitHub Actions, [прогон 47876941678](https://github.com/GgorgeousS/SkillPath/actions/runs/47876941678) (push) и [47876977122](https://github.com/GgorgeousS/SkillPath/actions/runs/47876977122) (PR #3) | 60 / 60 | 91 % |
 | 08.12.2026 | 1.2 (правки после проверки: Vue / React у Frontend, области DevOps) | локально | 60 / 60 | 91 % |
+| 08.12.2026 | 1.2 (правки) | GitHub Actions, [прогон 47879038672](https://github.com/GgorgeousS/SkillPath/actions/runs/47879038672) (push) и [47879051962](https://github.com/GgorgeousS/SkillPath/actions/runs/47879051962) (PR #3) | 60 / 60 | 91 % |
 
 В CI выводится одно предупреждение DeprecationWarning из библиотеки starlette (`anyio.abc.BlockingPortal`); к коду проекта оно не относится и на результат не влияет.
