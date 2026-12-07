@@ -1,7 +1,7 @@
 import pytest
 from fastapi import HTTPException
 
-from app.security import RateLimiter, bearer_token, hash_password, token_hash, verify_password
+from app.security import RateLimiter, bearer_token, hash_password, password_problem, token_hash, verify_password
 
 
 def test_hash_and_verify():
@@ -51,3 +51,24 @@ def test_rate_limiter_reset():
     limiter.hit("k", limit=1, window_seconds=60)
     limiter.reset("k")
     limiter.hit("k", limit=1, window_seconds=60)
+
+
+@pytest.mark.parametrize("password", ["secret123", "пароль123", "Ёжик2026", "p@ss w0rd!", "1234567a"])
+def test_password_accepted(password):
+    assert password_problem(password) is None
+
+
+@pytest.mark.parametrize(
+    "password, detail",
+    [
+        ("abc123", "Пароль должен содержать не меньше 8 символов"),
+        ("", "Пароль должен содержать не меньше 8 символов"),
+        ("abcdefgh", "Пароль должен содержать буквы и цифры"),
+        ("парольпароль", "Пароль должен содержать буквы и цифры"),
+        ("12345678", "Пароль должен содержать буквы и цифры"),
+        ("!@#$%^&*1", "Пароль должен содержать буквы и цифры"),
+        ("αβγδεζηθ1", "Пароль должен содержать буквы и цифры"),
+    ],
+)
+def test_password_rejected(password, detail):
+    assert password_problem(password) == detail
