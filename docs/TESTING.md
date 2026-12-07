@@ -88,9 +88,9 @@ TEST_DATABASE_URL=postgresql://skillpath:skillpath@127.0.0.1:5432/skillpath_test
 |---|---|
 | Дата | 07.12.2026 |
 | Задача ROADMAP | 1.0 (каркас backend) |
-| Окружение | локально: Windows 11, Python 3.9.13, PostgreSQL 16 (Docker) |
-| Тестов | 31: пройдено 31, не пройдено 0, пропущено 0 |
-| Время | 5,4 с |
+| Окружение | локально: Windows 11, Python 3.9.13, PostgreSQL 16 (Docker); CI: GitHub Actions, Ubuntu, Python 3.12.16, PostgreSQL 16 |
+| Тестов | 31: пройдено 31, не пройдено 0, пропущено 0 (локально и в CI) |
+| Время | 5,4 с локально, 3,6 с в CI |
 | Покрытие `backend/app` | 91 % (286 операторов, не покрыто 26) |
 
 ### 3.2. Покрытие по модулям
@@ -113,5 +113,6 @@ TEST_DATABASE_URL=postgresql://skillpath:skillpath@127.0.0.1:5432/skillpath_test
 | Дата | Задача | Где | Тестов (пройдено / всего) | Покрытие |
 |---|---|---|---|---|
 | 07.12.2026 | 1.0 | локально | 31 / 31 | 91 % |
+| 07.12.2026 | 1.0 | GitHub Actions, [прогон 47788635806](https://github.com/GgorgeousS/SkillPath/actions/runs/47788635806) (push) и [47788797401](https://github.com/GgorgeousS/SkillPath/actions/runs/47788797401) (PR #1) | 31 / 31 | 91 % |
 
-Прогон в GitHub Actions будет добавлен после публикации ветки.
+В CI выводится одно предупреждение DeprecationWarning из библиотеки starlette (`anyio.abc.BlockingPortal`); к коду проекта оно не относится и на результат не влияет.
