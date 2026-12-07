@@ -28,7 +28,7 @@ def user_by_token(pool: ConnectionPool, token: str) -> Optional[Tuple[Any, ...]]
         return conn.execute(
             """
             SELECT u.id, u.email, u.name
-            FROM sessions s JOIN users u ON u.id = s.user_id
+            FROM sessions s JOIN accounts u ON u.id = s.account_id
             WHERE s.token_hash = %s AND s.expires_at > now()
             """,
             (token_hash(token),),
