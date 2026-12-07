@@ -1,4 +1,4 @@
--- Схема БД SkillPath (PostgreSQL). Применяется автоматически при старте API (CREATE ... IF NOT EXISTS).
+-- 001: исходная схема (до перехода на миграции). Повторное применение безопасно: CREATE ... IF NOT EXISTS.
 
 -- Пользователи. Пароль хранится только в виде хеша (PBKDF2-SHA256 с солью).
 CREATE TABLE IF NOT EXISTS users (
