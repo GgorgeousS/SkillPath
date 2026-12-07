@@ -130,7 +130,7 @@ def test_existing_accounts_survive_migration(db_url, tmp_path):
 
 
 def test_registration_sets_role_and_status(client, db_url):
-    assert client.post("/api/auth/register", json={"email": "n@x.ru", "password": "secret123", "name": "N"}).status_code == 201
+    assert client.post("/api/auth/register", json={"email": "n@x.ru", "password": "secret123", "name": "N", "pd_consent": True}).status_code == 201
     with psycopg.connect(db_url) as c:
         row = c.execute(
             "SELECT a.role, s.entity_type, s.code, a.reminders_on, a.study_pace FROM accounts a JOIN statuses s ON s.id = a.status_id"
