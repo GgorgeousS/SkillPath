@@ -24,6 +24,7 @@
     if (!window.SkillPathStore) missing.push('SkillPathStore');
     if (!window.SkillPathRecommend) missing.push('SkillPathRecommend');
     if (!window.SkillPathDirections) missing.push('SkillPathDirections');
+    if (!window.SkillPathUI) missing.push('SkillPathUI');
     if (!window.SkillPathAPI) missing.push('SkillPathAPI');
     if (!window.SkillPathAuth) missing.push('SkillPathAuth');
     if (window.SkillPathComponents) {
@@ -138,12 +139,36 @@
     `,
   };
 
-  // Сначала проверяем сохранённую сессию и загружаем данные пользователя, затем показываем приложение.
-  window.SkillPathAuth.init()
-    .catch((e) => console.error('Auth init failed:', e))
-    .finally(() => {
-      const app = Vue.createApp(App);
-      app.use(router);
-      app.mount('#app');
-    });
+  function mountApp() {
+    const app = Vue.createApp(App);
+    app.use(router);
+    app.mount('#app');
+  }
+
+  function showLoadError(message) {
+    const box = document.getElementById('app');
+    box.innerHTML =
+      '<div class="loading" role="alert">' +
+      '<p>Не удалось загрузить справочник направлений.</p>' +
+      '<p class="small"></p>' +
+      '<button class="btn btn-primary" type="button">Повторить</button>' +
+      '</div>';
+    box.querySelector('.small').textContent = message;
+    box.querySelector('button').addEventListener('click', start);
+  }
+
+  // Сначала справочник (нужен всем экранам и при разборе данных пользователя), затем сессия, затем приложение.
+  function start() {
+    const box = document.getElementById('app');
+    box.innerHTML = '<div class="loading">Загрузка… Сервер может просыпаться до минуты.</div>';
+    window.SkillPathDirections.load()
+      .then(() =>
+        window.SkillPathAuth.init()
+          .catch((e) => console.error('Auth init failed:', e))
+          .then(mountApp)
+      )
+      .catch((e) => showLoadError(e && e.message ? e.message : String(e)));
+  }
+
+  start();
 })();

@@ -45,10 +45,12 @@
       }
 
       function infoFor(direction) {
-        return D.info(direction) || { title: direction, cover: './assets/cover-ux.svg', summary: '', tasks: [], tools: [], fit: '' };
+        return D.info(direction) || { title: direction, cover: window.SkillPathUI.coverOf(''), summary: '', tasks: [], keySkills: [] };
       }
 
-      return { directions, selected, openDetails, buildPlan, goCompare, toggleDetails, infoFor };
+      const keySkillsOf = (direction) => infoFor(direction).keySkills.map(D.skillLabel).join(', ');
+
+      return { directions, selected, openDetails, buildPlan, goCompare, toggleDetails, infoFor, keySkillsOf };
     },
     template: `
       <main class="page" id="main">
@@ -100,7 +102,7 @@
                       :aria-expanded="openDetails === d ? 'true' : 'false'"
                       @click="toggleDetails(d)"
                     >
-                      {{ openDetails === d ? 'Свернуть' : 'Примеры задач и почему подходит' }}
+                      {{ openDetails === d ? 'Свернуть' : 'Примеры задач и ключевые навыки' }}
                     </button>
                   </div>
 
@@ -109,8 +111,7 @@
                     <ul class="plain-list">
                       <li v-for="t in infoFor(d).tasks" :key="t">{{ t }}</li>
                     </ul>
-                    <div><strong>Инструменты:</strong> {{ infoFor(d).tools.join(', ') }}</div>
-                    <div style="margin-top:6px"><strong>Почему подходит:</strong> {{ infoFor(d).fit }}</div>
+                    <div><strong>Ключевые навыки:</strong> {{ keySkillsOf(d) }}</div>
                   </div>
                 </div>
               </div>
