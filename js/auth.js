@@ -118,8 +118,13 @@
     return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || '').trim()) && String(password || '').length > 0;
   }
 
-  async function register({ email, password, name, persona_type }) {
-    const res = await window.SkillPathAPI.register({ email: String(email).trim(), password, name: String(name).trim() });
+  async function register({ email, password, name, persona_type, pd_consent }) {
+    const res = await window.SkillPathAPI.register({
+      email: String(email).trim(),
+      password,
+      name: String(name).trim(),
+      pd_consent: pd_consent === true,
+    });
     if (res.error) return { error: res.error };
     window.SkillPathAPI.setToken(res.data.token);
     auth.user = res.data.user;
