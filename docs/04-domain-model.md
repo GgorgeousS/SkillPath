@@ -11,7 +11,7 @@
 | **Administrator** : Account | - | blockAccount(a), unblockAccount(a) |
 | **Direction** | title, description, typicalTasks, entryThreshold (порог входа, 1-3), demand (востребованность, 1-3), version | getSkills(), publish() |
 | **InterestArea** | title, description | getDirections() |
-| **Skill** | title, section, weight, hoursPerLevel (часов на один уровень) | getPrerequisites(), getMaterials() |
+| **Skill** | title, section, weight, hoursPerLevel (часов на один уровень), description (миграция 004) | getPrerequisites(), getMaterials() |
 | **Position** | title (джун, мидл); позиция принадлежит направлению | requirements() |
 | **SkillRequirement** | requiredLevel (0-3), mandatory (обязательный для позиции) | isMet(level): bool |
 | **Material** | title, type (MaterialType: статья, курс, видео, документация), url, difficulty | archive() |
