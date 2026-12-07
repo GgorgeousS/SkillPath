@@ -27,7 +27,7 @@ def me(user: Dict[str, Any] = Depends(require_user)) -> Dict[str, Any]:
 def get_state(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
     try:
         with pool.connection(timeout=5) as conn:
-            row = conn.execute("SELECT state, updated_at FROM user_state WHERE user_id = %s", (user["id"],)).fetchone()
+            row = conn.execute("SELECT state, updated_at FROM user_state WHERE account_id = %s", (user["id"],)).fetchone()
     except Exception:
         log.exception("Database error")
         raise db_error()
@@ -46,8 +46,8 @@ def put_state(
         with pool.connection(timeout=5) as conn:
             row = conn.execute(
                 """
-                INSERT INTO user_state (user_id, state, updated_at) VALUES (%s, %s, now())
-                ON CONFLICT (user_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()
+                INSERT INTO user_state (account_id, state, updated_at) VALUES (%s, %s, now())
+                ON CONFLICT (account_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()
                 RETURNING updated_at
                 """,
                 (user["id"], Jsonb(body.state)),
@@ -60,6 +60,6 @@ def put_state(
 
 @router.delete("", status_code=204, response_class=Response, response_model=None)
 def delete_me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> None:
-    # Сессии и состояние удаляются каскадом; в обратной связи user_id обнуляется.
+    # Сессии и состояние удаляются каскадом; в обратной связи account_id обнуляется.
     with pool.connection(timeout=5) as conn:
-        conn.execute("DELETE FROM users WHERE id = %s", (user["id"],))
+        conn.execute("DELETE FROM accounts WHERE id = %s", (user["id"],))

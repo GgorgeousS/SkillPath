@@ -26,12 +26,12 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
-def create_session(conn, user_id: int) -> str:
+def create_session(conn, account_id: int) -> str:
     token = secrets.token_urlsafe(32)
     conn.execute("DELETE FROM sessions WHERE expires_at < now()")
     conn.execute(
-        "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (%s, %s, now() + make_interval(secs => %s))",
-        (token_hash(token), user_id, SESSION_TTL_SECONDS),
+        "INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (%s, %s, now() + make_interval(secs => %s))",
+        (token_hash(token), account_id, SESSION_TTL_SECONDS),
     )
     return token
 
@@ -45,7 +45,12 @@ def register(body: RegisterIn, request: Request, pool: ConnectionPool = Depends(
     try:
         with pool.connection(timeout=5) as conn:
             row = conn.execute(
-                "INSERT INTO users (email, name, password_hash) VALUES (%s, %s, %s) RETURNING id, email, name",
+                # Статус «активна» до подтверждения email (задача 6.3).
+                """
+                INSERT INTO accounts (email, name, password_hash, status_id)
+                VALUES (%s, %s, %s, (SELECT id FROM statuses WHERE entity_type = 'account' AND code = 'active'))
+                RETURNING id, email, name
+                """,
                 (email, body.name.strip(), hash_password(body.password)),
             ).fetchone()
             token = create_session(conn, row[0])
@@ -66,7 +71,7 @@ def login(body: LoginIn, request: Request, pool: ConnectionPool = Depends(get_po
     try:
         with pool.connection(timeout=5) as conn:
             row = conn.execute(
-                "SELECT id, email, name, password_hash FROM users WHERE lower(email) = %s", (email,)
+                "SELECT id, email, name, password_hash FROM accounts WHERE lower(email) = %s", (email,)
             ).fetchone()
             ok = verify_password(body.password, row[3] if row else DUMMY_HASH)
             if not row or not ok:
