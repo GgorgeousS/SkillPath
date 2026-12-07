@@ -10,3 +10,7 @@ backend/.env
 
 # Node
 node_modules/
+
+# Tests
+.coverage
+.pytest_cache/

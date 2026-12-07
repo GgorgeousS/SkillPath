@@ -1,0 +1,97 @@
+from .conftest import auth_header, register, requires_db
+
+pytestmark = requires_db
+
+
+def test_health(client):
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_register_login_me_logout(client):
+    res = register(client, email="User@Example.com")
+    assert res.status_code == 201
+    body = res.json()
+    assert body["user"]["email"] == "user@example.com"
+    assert client.get("/api/me", headers=auth_header(body["token"])).json()["name"] == "Катя"
+
+    res = client.post("/api/auth/login", json={"email": "user@example.com", "password": "secret123"})
+    assert res.status_code == 200
+    token = res.json()["token"]
+    assert client.post("/api/auth/logout", headers=auth_header(token)).status_code == 204
+    assert client.get("/api/me", headers=auth_header(token)).status_code == 401
+    assert client.get("/api/me", headers=auth_header(body["token"])).status_code == 200
+
+
+def test_register_duplicate_email(client):
+    register(client)
+    assert register(client, email="USER@example.com").status_code == 409
+
+
+def test_register_validation(client):
+    assert register(client, password="short").status_code == 422
+    assert register(client, email="not-an-email").status_code == 422
+    assert register(client, name="").status_code == 422
+
+
+def test_login_wrong_password_and_unknown_email(client):
+    register(client)
+    bad = client.post("/api/auth/login", json={"email": "user@example.com", "password": "wrong123"})
+    assert bad.status_code == 401
+    unknown = client.post("/api/auth/login", json={"email": "nobody@example.com", "password": "secret123"})
+    assert unknown.status_code == 401
+
+
+def test_login_rate_limit(client):
+    register(client)
+    payload = {"email": "user@example.com", "password": "wrong123"}
+    codes = [client.post("/api/auth/login", json=payload).status_code for _ in range(9)]
+    assert codes[:8] == [401] * 8 and codes[8] == 429
+
+
+def test_protected_endpoints_require_token(client):
+    assert client.get("/api/me").status_code == 401
+    assert client.get("/api/me/state", headers=auth_header("bad")).status_code == 401
+    assert client.put("/api/me/state", json={"state": {}}).status_code == 401
+
+
+def test_state_roundtrip(client):
+    h = auth_header(register(client).json()["token"])
+    assert client.get("/api/me/state", headers=h).json() == {"state": None, "updated_at": None}
+    state = {"selected_direction": "Frontend", "skills": {"html": "yes"}}
+    assert client.put("/api/me/state", json={"state": state}, headers=h).status_code == 200
+    got = client.get("/api/me/state", headers=h).json()
+    assert got["state"] == state and got["updated_at"]
+    state["selected_direction"] = "Backend"
+    client.put("/api/me/state", json={"state": state}, headers=h)
+    assert client.get("/api/me/state", headers=h).json()["state"]["selected_direction"] == "Backend"
+
+
+def test_state_too_large(client):
+    h = auth_header(register(client).json()["token"])
+    res = client.put("/api/me/state", json={"state": {"x": "a" * (512 * 1024)}}, headers=h)
+    assert res.status_code == 413
+
+
+def test_delete_account(client):
+    token = register(client).json()["token"]
+    client.post("/api/feedback", json={"name": "К", "email": "user@example.com", "message": "Привет!"}, headers=auth_header(token))
+    assert client.delete("/api/me", headers=auth_header(token)).status_code == 204
+    assert client.get("/api/me", headers=auth_header(token)).status_code == 401
+    res = client.post("/api/auth/login", json={"email": "user@example.com", "password": "secret123"})
+    assert res.status_code == 401
+
+
+def test_feedback_anonymous_and_validation(client):
+    res = client.post("/api/feedback", json={"name": "Гость", "email": "g@example.com", "message": "Всё работает"})
+    assert res.status_code == 201 and res.json()["id"] > 0
+    bad = client.post("/api/feedback", json={"name": "Гость", "email": "g@example.com", "message": "1"})
+    assert bad.status_code == 422
+
+
+def test_feedback_with_invalid_token_is_still_accepted(client):
+    res = client.post(
+        "/api/feedback",
+        json={"name": "Гость", "email": "g@example.com", "message": "Сообщение"},
+        headers=auth_header("expired"),
+    )
+    assert res.status_code == 201
