@@ -1,0 +1,72 @@
+# 04. Модель предметной области (ПР5)
+
+Классы-сущности хранят данные (таблицы БД), классы управления содержат логику ключевых прецедентов (сервисы на backend). Имена - как в коде. Видимость: `-` закрытый, `+` открытый. У каждой сущности есть `id`.
+
+## Классы-сущности
+| Класс | Атрибуты | Операции |
+|---|---|---|
+| **Account** {abstract} | email, passwordHash, createdAt | login(email, pwd): bool, logout(), changePassword(newPwd) |
+| **User** : Account | name, studyPace (часов/нед, 2-40), remindersOn | selectAreas(areas), setTargetDirection(d), setTarget(p, pace), updateProfile(name), deleteAccount() |
+| **ContentManager** : Account | - | editDirection(d), publishDirectory(), addMaterial(m) |
+| **Administrator** : Account | - | blockAccount(a), unblockAccount(a) |
+| **Direction** | title, description, typicalTasks, entryThreshold (порог входа, 1-3), demand (востребованность, 1-3), version | getSkills(), publish() |
+| **InterestArea** | title, description | getDirections() |
+| **Skill** | title, section, weight, hoursPerLevel (часов на один уровень) | getPrerequisites(), getMaterials() |
+| **Position** | title (джун, мидл) | requirements() |
+| **SkillRequirement** | requiredLevel (0-3), mandatory (обязательный для позиции) | isMet(level): bool |
+| **Material** | title, type (MaterialType: статья, курс, видео, документация), url, difficulty | archive() |
+| **SkillAssessment** | date, directoryVersion, readiness (%) | saveAnswer(skill, level), complete(), getGaps(p): List<Skill> |
+| **AssessmentAnswer** | level (0-3) | setLevel(level) |
+| **CareerPlan** | pace, createdAt, targetDate | activate(), archive(), recalculate(pace), getProgress(): int |
+| **PlanStep** | order, expectedResult, laborHours, dueDate, targetLevel, optional, done | markDone() |
+| **Status** | code, title, entityType | getTitle() |
+
+## Правила расчёта (решения этапа 0.3, 07.12)
+- **Обязательные навыки (ПЛ3 А3).** Навык обязателен, если для целевой позиции у его SkillRequirement `mandatory = true`. Шаг плана по необязательному навыку: `PlanStep.optional = not mandatory`.
+- **Трудоёмкость шага.** `PlanStep.laborHours = Skill.hoursPerLevel × (targetLevel - currentLevel)`.
+- **F3.** В расчёт входят только навыки, у которых `requiredLevel > 0` для целевой позиции.
+- **Версия справочника.** `SkillAssessment.directoryVersion` = `Direction.version` целевого направления на момент оценки.
+- **Текущий уровень навыка (ПЛ6).** Завершённая оценка не меняется. Текущий уровень = max(уровень из последней завершённой оценки, `targetLevel` выполненных шагов активного плана). Готовность после отметки шага считается по текущим уровням.
+
+## Справочник статусов (Status)
+Статусы вынесены в один справочник; каждый объект ссылается на одну строку (n - 1). Новый статус добавляется записью, без изменения кода (S3).
+
+| entityType | Значения |
+|---|---|
+| Учётная запись | не подтверждена, активна, заблокирована, удалена |
+| Направление, Материал | черновик, опубликовано, в архиве |
+| Оценка | в процессе, завершена |
+| План | активен, в архиве (+ «выполнен», см. `06-states.md`) |
+
+## Связи (1 - один, n - много)
+| Связь | Тип | Кратность | Смысл |
+|---|---|---|---|
+| User, ContentManager, Administrator → Account | обобщение | - | общие данные и вход |
+| User → Direction | ассоциация | n - 1 | целевое направление |
+| User → InterestArea | ассоциация | n - n | отмеченные области |
+| Direction - InterestArea | ассоциация | n - n | по связи подбираются направления |
+| Direction ◇ Skill | агрегация | n - n | навык может входить в несколько направлений |
+| Skill → Skill | ассоциация | n | «зависит от» (предварительные навыки) |
+| Skill - SkillRequirement - Position | ассоциация | 1 - n - 1 | требуемый уровень для пары навык-позиция |
+| Skill - Material | ассоциация | n - n | материалы по навыку |
+| User - SkillAssessment | ассоциация | 1 - n | история оценок |
+| SkillAssessment ◆ AssessmentAnswer | композиция | 1 - n | ответы удаляются вместе с оценкой |
+| AssessmentAnswer → Skill | ассоциация | n - 1 | ответ про один навык |
+| User - CareerPlan | ассоциация | 1 - n | активный и архивные планы |
+| CareerPlan ◆ PlanStep | композиция | 1 - n | шаги только внутри плана |
+| CareerPlan → SkillAssessment | ассоциация | n - 1 | план основан на оценке |
+| CareerPlan → Position | ассоциация | n - 1 | целевая позиция |
+| PlanStep → Skill | ассоциация | n - 1 | шаг развивает навык |
+| PlanStep → Material | ассоциация | n - n | рекомендованные материалы |
+| Account, Direction, Material, SkillAssessment, CareerPlan → Status | ассоциация | n - 1 | текущий статус |
+
+## Классы управления (сервисы)
+| Класс | Атрибуты | Операции | Прецедент |
+|---|---|---|---|
+| **DirectionMatcher** | minAreas = 3, maxResults = 3 | match(areas): List<Direction>, countMatches(d) | ПЛ1 |
+| **ReadinessCalculator** | - | calculate(a: SkillAssessment, p: Position): int (формула F3), round() | ПЛ3, ПЛ6, ПЛ12 |
+| **PlanBuilder** | minPace = 2, maxPace = 40 | build(a, p, pace): CareerPlan, findGaps(a), orderSkills(gaps), distributeSteps(plan) (F4) | ПЛ5 |
+| **«interface» Notifier** | - | send(to: Account, subject, text) | F5 |
+| **EmailNotifier** : Notifier | smtpHost | send(...) - в MVP заглушка: письмо записывается в журнал писем (таблица) и в лог, без реальной отправки | F5 |
+
+Зависимости: DirectionMatcher использует InterestArea и Direction; ReadinessCalculator - SkillAssessment и SkillRequirement; PlanBuilder использует SkillAssessment, SkillRequirement, Material и **создаёт** CareerPlan; CareerPlan использует Notifier для напоминаний. Уведомления через интерфейс, чтобы канал (почта, Telegram) можно было заменить без изменения остального кода.
