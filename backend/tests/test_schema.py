@@ -53,11 +53,11 @@ def data(conn):
     d = {}
     d["direction"] = _insert(
         conn,
-        "INSERT INTO directions (code, title, entry_threshold, demand, status_id) VALUES ('fe', 'Frontend', 2, 3, %s) RETURNING id",
+        "INSERT INTO directions (code, title, entry_threshold, demand, status_id) VALUES ('t-fe', 'Тест', 2, 3, %s) RETURNING id",
         (_status(conn, "direction", "published"),),
     )
-    d["skill"] = _insert(conn, "INSERT INTO skills (code, title, section, weight, hours_per_level) VALUES ('html', 'HTML', 'Основы', 1, 10) RETURNING id")
-    d["skill2"] = _insert(conn, "INSERT INTO skills (code, title, section, weight, hours_per_level) VALUES ('js', 'JS', 'Основы', 2, 20) RETURNING id")
+    d["skill"] = _insert(conn, "INSERT INTO skills (code, title, section, weight, hours_per_level) VALUES ('t-html', 'Тест HTML', 'Основы', 1, 10) RETURNING id")
+    d["skill2"] = _insert(conn, "INSERT INTO skills (code, title, section, weight, hours_per_level) VALUES ('t-js', 'Тест JS', 'Основы', 2, 20) RETURNING id")
     d["position"] = _insert(conn, "INSERT INTO positions (direction_id, code, title) VALUES (%s, 'junior', 'Джун') RETURNING id", (d["direction"],))
     d["material"] = _insert(
         conn,
@@ -183,17 +183,18 @@ def test_unique_and_self_reference(conn, data):
 def test_composition_cascades(conn, data):
     conn.execute("DELETE FROM career_plans WHERE id = %s", (data["plan"],))
     assert _count(conn, "plan_steps") == 0 and _count(conn, "plan_step_material") == 0
-    assert _count(conn, "materials") == 1
+    assert _count(conn, "materials", "id = %s", (data["material"],)) == 1
     conn.execute("DELETE FROM skill_assessments WHERE id = %s", (data["assessment"],))
     assert _count(conn, "assessment_answers") == 0
 
 
 def test_account_deletion_removes_user_data(conn, data):
-    area = _insert(conn, "INSERT INTO interest_areas (title) VALUES ('Веб') RETURNING id")
+    area = _insert(conn, "INSERT INTO interest_areas (title) VALUES ('Тестовая область') RETURNING id")
     conn.execute("INSERT INTO user_interest_area (account_id, interest_area_id) VALUES (%s, %s)", (data["account"], area))
     conn.execute("INSERT INTO email_outbox (account_id, to_email, subject, body, kind) VALUES (%s, 'u@x.ru', 's', 'b', 'reminder')", (data["account"],))
     conn.execute("DELETE FROM accounts WHERE id = %s", (data["account"],))
     for table in ("skill_assessments", "assessment_answers", "career_plans", "plan_steps", "user_interest_area"):
         assert _count(conn, table) == 0, table
     assert _count(conn, "email_outbox", "account_id IS NULL") == 1
-    assert _count(conn, "directions") == 1 and _count(conn, "interest_areas") == 1
+    assert _count(conn, "directions", "id = %s", (data["direction"],)) == 1
+    assert _count(conn, "interest_areas", "id = %s", (area,)) == 1
