@@ -38,6 +38,15 @@ def test_direction_fields_and_positions():
     assert d["interest_areas"] == [5]
 
 
+def test_skills_ordered_by_junior_importance():
+    rows = sample_rows()
+    # css обязателен для джуна, html - нет: css идёт первым, хотя его id больше.
+    rows["requirements"] = [(100, 10, 1, False), (100, 11, 1, True), (101, 10, 2, True), (101, 11, 2, True)]
+    assert build_directory(rows)["directions"][0]["skills"] == ["css", "html"]
+    rows["requirements"] = [(100, 10, 1, False), (100, 11, 2, False)]
+    assert build_directory(rows)["directions"][0]["skills"] == ["css", "html"]
+
+
 def test_prerequisites_only_inside_direction():
     d = build_directory(sample_rows())["directions"][0]
     assert d["prerequisites"] == [["css", "html"]]

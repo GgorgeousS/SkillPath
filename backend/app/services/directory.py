@@ -60,7 +60,14 @@ def build_directory(rows: Dict[str, List[tuple]]) -> Dict[str, Any]:
     used_skills = set()
     direction_codes = {}
     for d_id, code, title, description, tasks, entry, demand, version in rows["directions"]:
-        own = skills_of.get(d_id, [])
+        junior = next((p["requirements"] for p in positions_of.get(d_id, []) if p["code"] == "junior"), {})
+
+        def importance(skill_id: int, junior=junior):
+            r = junior.get(skill_code[skill_id], {"required_level": 0, "mandatory": False})
+            return (not r["mandatory"], -r["required_level"], skill_id)
+
+        # Порядок навыков: обязательные для джуна, затем по убыванию требуемого уровня.
+        own = sorted(skills_of.get(d_id, []), key=importance)
         own_set = set(own)
         used_skills.update(own)
         direction_codes[d_id] = code
