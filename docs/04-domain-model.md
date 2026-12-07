@@ -1,6 +1,6 @@
 # 04. Модель предметной области (ПР5)
 
-Классы-сущности хранят данные (таблицы БД), классы управления содержат логику ключевых прецедентов (сервисы на backend). Имена - как в коде. Видимость: `-` закрытый, `+` открытый. У каждой сущности есть `id`.
+Классы-сущности хранят данные (таблицы БД, миграция `backend/migrations/002_domain_model.sql`), классы управления содержат логику ключевых прецедентов (сервисы на backend). Имена - как в коде. Видимость: `-` закрытый, `+` открытый. У каждой сущности есть `id`. У Direction и Skill есть технический ключ `code` (например, `frontend`, `git`) для seed и адресов API. Подклассы Account хранятся в одной таблице `accounts` с полем `role`.
 
 ## Классы-сущности
 | Класс | Атрибуты | Операции |
@@ -12,7 +12,7 @@
 | **Direction** | title, description, typicalTasks, entryThreshold (порог входа, 1-3), demand (востребованность, 1-3), version | getSkills(), publish() |
 | **InterestArea** | title, description | getDirections() |
 | **Skill** | title, section, weight, hoursPerLevel (часов на один уровень) | getPrerequisites(), getMaterials() |
-| **Position** | title (джун, мидл) | requirements() |
+| **Position** | title (джун, мидл); позиция принадлежит направлению | requirements() |
 | **SkillRequirement** | requiredLevel (0-3), mandatory (обязательный для позиции) | isMet(level): bool |
 | **Material** | title, type (MaterialType: статья, курс, видео, документация), url, difficulty | archive() |
 | **SkillAssessment** | date, directoryVersion, readiness (%) | saveAnswer(skill, level), complete(), getGaps(p): List<Skill> |
@@ -47,6 +47,7 @@
 | Direction - InterestArea | ассоциация | n - n | по связи подбираются направления |
 | Direction ◇ Skill | агрегация | n - n | навык может входить в несколько направлений |
 | Skill → Skill | ассоциация | n | «зависит от» (предварительные навыки) |
+| Direction - Position | ассоциация | 1 - n | позиции (джун, мидл) задаются в каждом направлении (решение 07.12, задача 1.1) |
 | Skill - SkillRequirement - Position | ассоциация | 1 - n - 1 | требуемый уровень для пары навык-позиция |
 | Skill - Material | ассоциация | n - n | материалы по навыку |
 | User - SkillAssessment | ассоциация | 1 - n | история оценок |
