@@ -23,8 +23,9 @@
             title: i.title,
             summary: i.summary,
             tasks: i.tasks,
-            skills: i.skills.map((s) => (D.SKILL_INFO[s] ? D.SKILL_INFO[s].label : s)),
+            skills: i.keySkills.map(D.skillLabel),
             entry: i.entry,
+            demand: i.demandText,
           };
         });
       });
@@ -58,7 +59,7 @@
 
             <div class="content compact">
               <div class="hint" role="note">
-                <strong>Подсказка.</strong> Сравните направления по задачам, навыкам и порогу входа, затем выберите подходящее. Рекомендованные по вашему опросу отмечены и стоят выше.
+                <strong>Подсказка.</strong> Сравните направления по задачам, ключевым навыкам, порогу входа и востребованности, затем выберите подходящее. Рекомендованные по вашему опросу отмечены и стоят выше.
               </div>
 
               <div class="table-wrap" tabindex="0" role="region" aria-label="Таблица сравнения направлений">
@@ -70,6 +71,7 @@
                       <th scope="col">Примеры задач</th>
                       <th scope="col">Ключевые навыки</th>
                       <th scope="col">Порог входа</th>
+                      <th scope="col">Востребованность</th>
                       <th scope="col"><span class="sr-only">Действие</span></th>
                     </tr>
                   </thead>
@@ -87,6 +89,7 @@
                       </td>
                       <td>{{ r.skills.join(', ') }}</td>
                       <td>{{ r.entry }}</td>
+                      <td>{{ r.demand }}</td>
                       <td>
                         <button class="btn btn-small" type="button" @click="choose(r.key)" :aria-label="'Выбрать направление: ' + r.title">Выбрать</button>
                       </td>

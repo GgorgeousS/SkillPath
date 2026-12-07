@@ -68,7 +68,7 @@
           }
 
           // Направление, выбранное до входа (экран сравнения), применяем и ведём на оценку навыков.
-          const pending = Auth.consumePendingDirection();
+          const pending = SkillPathDirections.normalizeCode(Auth.consumePendingDirection());
           if (pending) {
             SkillPathStore.state.selected_direction = pending;
             SkillPathStore.logEvent('direction', 'Выбрано направление: ' + SkillPathDirections.title(pending));

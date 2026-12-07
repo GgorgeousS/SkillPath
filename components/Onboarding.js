@@ -39,8 +39,6 @@
     { icon: '○', title: 'Без установки', text: 'Работает в браузере на компьютере, планшете и смартфоне.' },
   ];
 
-  const DIRECTIONS = ['Frontend', 'Backend', 'QA Manual', 'UI/UX', 'Data Analyst', 'DevOps', 'Mobile', 'Кибербезопасность'];
-
   // Демонстрационные отзывы на основе персон продукта (не реальные пользователи).
   const REVIEWS = [
     { initial: 'А', name: 'Аня', role: 'студентка 2 курса', text: 'Наконец поняла, чем отличаются направления, и выбрала своё. Тревоги стало меньше.' },
@@ -59,6 +57,7 @@
       const router = VueRouter.useRouter();
       const state = SkillPathStore.state;
       const root = Vue.ref(null);
+      const DIRECTIONS = SkillPathDirections.ALL.map(SkillPathDirections.title);
 
       const auth = SkillPathAuth.auth;
       const loggedIn = Vue.computed(() => !!auth.user);

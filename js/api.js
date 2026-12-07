@@ -116,5 +116,6 @@
     putState: (state, opts) => request('PUT', '/api/me/state', { state }, opts),
     deleteAccount: () => request('DELETE', '/api/me'),
     sendFeedback: (payload) => request('POST', '/api/feedback', payload),
+    getDirectory: () => request('GET', '/api/directory'),
   };
 })();
