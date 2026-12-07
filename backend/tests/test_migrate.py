@@ -7,7 +7,8 @@ from .conftest import requires_db
 
 pytestmark = requires_db
 
-EXPECTED_TABLES = {"users", "sessions", "user_state", "feedback", "schema_migrations"}
+EXPECTED_TABLES = {"accounts", "sessions", "user_state", "feedback", "schema_migrations"}
+ALL_VERSIONS = ["001_initial", "002_domain_model"]
 
 
 def _tables(conn):
@@ -17,7 +18,7 @@ def _tables(conn):
 
 def test_initial_migration_and_rerun(db_url):
     with psycopg.connect(db_url, autocommit=True) as conn:
-        assert apply_migrations(conn) == ["001_initial"]
+        assert apply_migrations(conn) == ALL_VERSIONS
         assert EXPECTED_TABLES <= _tables(conn)
         assert apply_migrations(conn) == []
 
@@ -29,8 +30,8 @@ def test_existing_schema_without_journal(db_url):
     with psycopg.connect(db_url, autocommit=True) as conn:
         conn.execute((MIGRATIONS_DIR / "001_initial.sql").read_text(encoding="utf-8"))
         conn.execute("INSERT INTO users (email, name, password_hash) VALUES ('a@b.c', 'A', 'x')")
-        assert apply_migrations(conn) == ["001_initial"]
-        assert conn.execute("SELECT count(*) FROM users").fetchone()[0] == 1
+        assert apply_migrations(conn) == ALL_VERSIONS
+        assert conn.execute("SELECT count(*) FROM accounts").fetchone()[0] == 1
 
 
 def test_new_migrations_applied_in_order(db_url, tmp_path):
