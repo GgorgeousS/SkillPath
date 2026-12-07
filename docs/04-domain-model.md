@@ -5,7 +5,7 @@
 ## Классы-сущности
 | Класс | Атрибуты | Операции |
 |---|---|---|
-| **Account** {abstract} | email, passwordHash, createdAt | login(email, pwd): bool, logout(), changePassword(newPwd) |
+| **Account** {abstract} | email, passwordHash, createdAt, pdConsentAt (дата согласия на обработку ПДн, задача 1.4) | login(email, pwd): bool, logout(), changePassword(newPwd) |
 | **User** : Account | name, studyPace (часов/нед, 2-40), remindersOn | selectAreas(areas), setTargetDirection(d), setTarget(p, pace), updateProfile(name), deleteAccount() |
 | **ContentManager** : Account | - | editDirection(d), publishDirectory(), addMaterial(m) |
 | **Administrator** : Account | - | blockAccount(a), unblockAccount(a) |
