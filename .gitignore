@@ -14,3 +14,7 @@ node_modules/
 # Tests
 .coverage
 .pytest_cache/
+
+# Резервные копии БД (содержат ПДн)
+backups/
+*.dump
