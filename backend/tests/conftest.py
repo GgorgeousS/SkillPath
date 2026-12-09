@@ -33,8 +33,11 @@ def client(db_url):
         yield c
 
 
-def register(client, email="user@example.com", password="secret123", name="Катя"):
-    return client.post("/api/auth/register", json={"email": email, "password": password, "name": name})
+def register(client, email="user@example.com", password="secret123", name="Катя", pd_consent=True):
+    body = {"email": email, "password": password, "name": name}
+    if pd_consent is not None:
+        body["pd_consent"] = pd_consent
+    return client.post("/api/auth/register", json=body)
 
 
 def auth_header(token):
