@@ -68,7 +68,8 @@
 | **DirectionMatcher** | minAreas = 3, maxResults = 3 | match(areas): List<Direction>, countMatches(d) | ПЛ1 |
 | **ReadinessCalculator** | - | calculate(a: SkillAssessment, p: Position): int (формула F3), round() | ПЛ3, ПЛ6, ПЛ12 |
 | **PlanBuilder** | minPace = 2, maxPace = 40 | build(a, p, pace): CareerPlan, findGaps(a), orderSkills(gaps), distributeSteps(plan) (F4) | ПЛ5 |
-| **«interface» Notifier** | - | send(to: Account, subject, text) | F5 |
+| **«interface» Notifier** | - | send(to: Account, subject, text, kind): bool - kind: тип письма (напоминание, подтверждение email, восстановление пароля, ответ на обращение); ошибка доставки не пробрасывается | F5 |
 | **EmailNotifier** : Notifier | smtpHost | send(...) - в MVP заглушка: письмо записывается в журнал писем (таблица) и в лог, без реальной отправки | F5 |
+| **ReminderService** | repeatDays = 6, lagDays = 14 | sendWeeklyReminders(notifier: Notifier): отправлено / пропущено / ошибок - письмо пользователям с включёнными напоминаниями, активной учётной записью и активным планом с невыполненными шагами; не чаще раза в repeatDays дней; при отставании > lagDays - совет изменить темп | F5, ПЛ6 |
 
-Зависимости: DirectionMatcher использует InterestArea и Direction; ReadinessCalculator - SkillAssessment и SkillRequirement; PlanBuilder использует SkillAssessment, SkillRequirement, Material и **создаёт** CareerPlan; CareerPlan использует Notifier для напоминаний. Уведомления через интерфейс, чтобы канал (почта, Telegram) можно было заменить без изменения остального кода.
+Зависимости: DirectionMatcher использует InterestArea и Direction; ReadinessCalculator - SkillAssessment и SkillRequirement; PlanBuilder использует SkillAssessment, SkillRequirement, Material и **создаёт** CareerPlan; ReminderService использует Notifier, CareerPlan и PlanStep для еженедельных напоминаний: правило «кому и когда» - в ReminderService, канал доставки - в Notifier. Уведомления через интерфейс, чтобы канал (почта, Telegram) можно было заменить без изменения остального кода.
