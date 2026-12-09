@@ -117,5 +117,8 @@
     deleteAccount: () => request('DELETE', '/api/me'),
     sendFeedback: (payload) => request('POST', '/api/feedback', payload),
     getDirectory: () => request('GET', '/api/directory'),
+    matchDirections: (areaIds) => request('POST', '/api/directions/match', { area_ids: areaIds }),
+    setDirection: (direction, areaIds) =>
+      request('PUT', '/api/me/direction', areaIds ? { direction, area_ids: areaIds } : { direction }),
   };
 })();

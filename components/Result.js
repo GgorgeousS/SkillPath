@@ -10,35 +10,37 @@
       const state = SkillPathStore.state;
       const D = window.SkillPathDirections;
 
-      // Рекомендации — 2–3 направления; остальные доступны на экране сравнения.
+      // Результат подбора (ПЛ1): 2-3 направления; целевое пользователь выбирает сам.
       const directions = Vue.computed(() => (state.recommended_directions || []).slice(0, 3));
-      const selected = Vue.computed({
-        get: () => state.selected_direction,
-        set: (v) => {
-          state.selected_direction = String(v || '');
-        },
-      });
+      const initial = state.selected_direction;
+      const selected = Vue.ref(directions.value.includes(initial) ? initial : '');
+      const saving = Vue.ref(false);
+      const saveError = Vue.ref('');
 
       const openDetails = Vue.ref('');
 
-      Vue.watch(
-        directions,
-        (list) => {
-          if (!Array.isArray(list) || !list.length) return;
-          if (!selected.value || !list.includes(selected.value)) selected.value = list[0];
-        },
-        { immediate: true }
-      );
-
-      function buildPlan() {
-        if (!selected.value) return;
-        SkillPathStore.logEvent('direction', 'Выбрано направление: ' + D.title(selected.value));
+      async function buildPlan() {
+        if (!selected.value || saving.value) return;
+        saving.value = true;
+        saveError.value = '';
+        const res = await SkillPathAuth.saveDirection(selected.value, state.survey.interests);
+        saving.value = false;
+        if (res.error) {
+          saveError.value = 'Не удалось сохранить выбор: ' + res.error.message;
+          return;
+        }
         router.push('/skills');
       }
 
       function goCompare() {
         router.push('/compare');
       }
+
+      function changeChoice() {
+        router.push('/survey');
+      }
+
+      const matchesOf = (direction) => (state.direction_matches || {})[direction] || 0;
 
       function toggleDetails(direction) {
         openDetails.value = openDetails.value === direction ? '' : direction;
@@ -50,7 +52,7 @@
 
       const keySkillsOf = (direction) => infoFor(direction).keySkills.map(D.skillLabel).join(', ');
 
-      return { directions, selected, openDetails, buildPlan, goCompare, toggleDetails, infoFor, keySkillsOf };
+      return { directions, selected, saving, saveError, openDetails, buildPlan, goCompare, changeChoice, toggleDetails, infoFor, keySkillsOf, matchesOf };
     },
     template: `
       <main class="page" id="main">
@@ -67,11 +69,11 @@
                 />
               </div>
             </div>
-            <p class="subtitle">Направления на основе ваших ответов</p>
+            <p class="subtitle">Направления по выбранным областям интересов</p>
 
             <div class="content compact">
               <div class="hint" role="note">
-                <strong>Шаг 1 из 4.</strong> Выберите одно направление — по нему построим оценку навыков и план. Если сомневаетесь, откройте сравнение всех направлений.
+                <strong>Шаг 1 из 4.</strong> Выберите одно направление целевым - по нему построим оценку навыков и план. Если сомневаетесь, сравните направления.
               </div>
 
               <div class="grid cols-3" v-if="directions.length" role="radiogroup" aria-label="Рекомендованные направления">
@@ -91,6 +93,7 @@
                   <div class="direction-body">
                     <div style="min-width:0;">
                       <div class="h2">{{ infoFor(d).title }}</div>
+                      <p class="small">Совпадений с вашими областями: {{ matchesOf(d) }}</p>
                       <p class="small">{{ infoFor(d).summary }}</p>
                     </div>
                   </div>
@@ -117,16 +120,26 @@
               </div>
 
               <div class="note" v-else>
-                Рекомендации пока не рассчитаны. Вернитесь на опрос и выберите интересы.
+                Направления пока не подобраны. Отметьте области интересов и нажмите «Подобрать направления».
+              </div>
+
+              <div v-if="saveError" class="note error" role="alert">
+                <div>{{ saveError }}</div>
+                <div class="actions" style="margin-top:10px">
+                  <button type="button" class="btn-ghost" :disabled="saving" @click="buildPlan">Повторить</button>
+                </div>
               </div>
 
               <div class="actions" style="justify-content:center">
-                <button type="button" class="btn-ghost" @click="goCompare">Сравнить все направления</button>
+                <button type="button" class="btn-ghost" @click="goCompare">Сравнить направления</button>
+                <button type="button" class="btn-ghost" @click="changeChoice">Изменить выбор</button>
               </div>
             </div>
 
             <div class="sticky-footer">
-              <button class="btn btn-primary" :disabled="!selected" @click="buildPlan">Оценить навыки</button>
+              <button class="btn btn-primary" :disabled="!selected || saving" @click="buildPlan">
+                {{ saving ? 'Сохраняем…' : 'Оценить навыки' }}
+              </button>
             </div>
           </div>
         </div>
