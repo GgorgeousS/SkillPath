@@ -43,7 +43,7 @@
 | F2 Справочники | нет | см. КМ1 | Справочника в БД нет; статусов «Черновик → Опубликовано» и версий нет. |
 | F3 Процент готовности | нет | см. ПЛ12 | Формула не соответствует: нет wᵢ, rᵢ и min(lᵢ, rᵢ). Не на backend, автотестов нет. |
 | F4 Карьерный план | нет | см. ПЛ5 | Топосортировка есть, но по захардкоженному графу и без приоритета вес × разрыв; срок не из трудоёмкости / темп. На клиенте, автотестов нет. |
-| F5 Уведомления по email | нет | - | Нет Notifier, писем, напоминаний, переключателя в профиле. |
+| F5 Уведомления по email | частично | `backend/app/services/notifier.py`, `reminders.py` | Задача 4.4: EmailNotifier-заглушка (журнал `email_outbox` и лог), ReminderService. Нет кнопки ручного запуска (8.2), писем подтверждения и восстановления (6.3), ответа на обращение (8.3), переключателя в профиле (7.2). |
 | F6 Журнал аудита | нет | - | Нет таблицы и записи действий. Есть только пользовательская «история обучения» в JSON (это ПЛ8, не F6). |
 
 ## 4. Нефункциональные требования (кратко)
@@ -82,7 +82,8 @@
 | DirectionMatcher | частично | `computeDirections` в [recommendations.js](../js/recommendations.js) | На клиенте, по весам, без minAreas = 3, maxResults дополняется заглушками. |
 | ReadinessCalculator | частично | [Roadmap.js:175-183](../components/Roadmap.js#L175-L183), [Profile.js:41-49](../components/Profile.js#L41-L49) | Не F3, на клиенте, продублирован. |
 | PlanBuilder | частично | `buildPlanModel`, `_topoOrder` в [Plan.js](../components/Plan.js) | На клиенте; не следует `05-interactions.md` (нет getGaps(p), requirements(), getMaterials(), distributeSteps по темпу). |
-| Notifier / EmailNotifier | нет | - | |
+| Notifier / EmailNotifier | есть | `backend/app/services/notifier.py` | Задача 4.4. Атрибута smtpHost нет: реальной отправки в MVP нет. |
+| ReminderService | есть | `backend/app/services/reminders.py` | Задача 4.4, класс добавлен в модель 09.12. |
 
 ## 6. Расхождения внутри спецификации
 
