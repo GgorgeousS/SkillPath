@@ -117,6 +117,9 @@
     deleteAccount: () => request('DELETE', '/api/me'),
     sendFeedback: (payload) => request('POST', '/api/feedback', payload),
     getDirectory: () => request('GET', '/api/directory'),
+    getCurrentAssessment: () => request('GET', '/api/assessments/current'),
+    saveAnswer: (skill, level) =>
+      request('PUT', '/api/assessments/current/answers/' + encodeURIComponent(skill), { level }),
     matchDirections: (areaIds) => request('POST', '/api/directions/match', { area_ids: areaIds }),
     setDirection: (direction, areaIds) =>
       request('PUT', '/api/me/direction', areaIds ? { direction, area_ids: areaIds } : { direction }),
