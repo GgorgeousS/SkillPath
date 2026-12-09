@@ -227,6 +227,17 @@ a:hover{color:var(--accent)}
   }
 }
 
+/* Чек-лист оценки (ПЛ3): навык, описание и четыре уровня с переносом */
+.skill-section{margin-top:16px}
+.skill-section > .h2{margin-bottom:8px}
+.skill-list .skill-item{flex-direction:column;align-items:stretch;gap:6px}
+.skill-item .skill-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.skill-item .skill-status{white-space:nowrap}
+.skill-item .levels{flex-wrap:wrap;justify-content:flex-start;border-radius:12px}
+.skill-item .level{flex:0 1 auto;justify-content:flex-start}
+.skill-item.is-error{border-color:rgba(255, 99, 99, .55)}
+.level-legend{display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:4px 12px;margin-top:8px}
+
 input[type="checkbox"]{
   width:18px;
   height:18px;
