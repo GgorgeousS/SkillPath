@@ -16,8 +16,17 @@ def ids(areas, *titles):
     return [areas[t] for t in titles]
 
 
-def test_match_for_guest_on_directory(client, areas):
-    res = client.post("/api/directions/match", json={"area_ids": ids(areas, "Интерфейсы сайтов и приложений", "Дизайн и визуальная эстетика", "Исследования и работа с людьми")})
+@pytest.fixture
+def h(client):
+    return auth_header(register(client).json()["token"])
+
+
+def test_match_requires_login(client, areas):
+    assert client.post("/api/directions/match", json={"area_ids": list(areas.values())[:3]}).status_code == 401
+
+
+def test_match_on_directory(client, areas, h):
+    res = client.post("/api/directions/match", headers=h, json={"area_ids": ids(areas, "Интерфейсы сайтов и приложений", "Дизайн и визуальная эстетика", "Исследования и работа с людьми")})
     assert res.status_code == 200
     # QA, Mobile и Data Analyst - по 1 совпадению; выше QA: порог входа 1.
     assert res.json()["directions"] == [
@@ -27,23 +36,23 @@ def test_match_for_guest_on_directory(client, areas):
     ]
 
 
-def test_match_validation(client, areas):
+def test_match_validation(client, areas, h):
     one = ids(areas, "Мобильные приложения")
     for body, text in (
         ({"area_ids": one * 3}, "Выберите не менее трёх областей"),
         ({"area_ids": one + [999999, 999998]}, "Неизвестная область интересов"),
     ):
-        res = client.post("/api/directions/match", json=body)
+        res = client.post("/api/directions/match", headers=h, json=body)
         assert res.status_code == 422 and res.json()["detail"] == text
-    assert client.post("/api/directions/match", json={}).status_code == 422
+    assert client.post("/api/directions/match", headers=h, json={}).status_code == 422
 
 
-def test_match_ignores_draft_direction(client, areas, db_url):
+def test_match_ignores_draft_direction(client, areas, db_url, h):
     with psycopg.connect(db_url, autocommit=True) as c:
         status = c.execute("SELECT id FROM statuses WHERE entity_type = 'direction' AND code = 'draft'").fetchone()[0]
         d = c.execute("INSERT INTO directions (code, title, entry_threshold, demand, status_id) VALUES ('draft-dir', 'Черновик', 1, 3, %s) RETURNING id", (status,)).fetchone()[0]
         c.execute("INSERT INTO direction_interest_area (direction_id, interest_area_id) SELECT %s, id FROM interest_areas", (d,))
-    res = client.post("/api/directions/match", json={"area_ids": list(areas.values())[:3]})
+    res = client.post("/api/directions/match", headers=h, json={"area_ids": list(areas.values())[:3]})
     assert "draft-dir" not in [x["code"] for x in res.json()["directions"]]
 
 
