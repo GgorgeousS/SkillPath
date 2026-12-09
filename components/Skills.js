@@ -22,6 +22,9 @@
       const skillsForDirection = Vue.computed(() => D.skillsOf(selectedDirection.value));
       Vue.watch(skillsForDirection, (list) => SkillPathStore.ensureSkills(list.map((s) => s.key)), { immediate: true });
       const recommendedTitles = Vue.computed(() => (state.recommended_directions || []).map(D.title).join(', '));
+      const interestTitles = Vue.computed(() =>
+        D.AREAS.filter((a) => (state.survey.interests || []).includes(a.id)).map((a) => a.title).join(', ')
+      );
 
       function next() {
         const list = skillsForDirection.value;
@@ -41,6 +44,7 @@
         primaryDirectionTitle,
         skillsHeroSrc,
         recommendedTitles,
+        interestTitles,
       };
     },
     template: `
@@ -94,7 +98,7 @@
                   <div class="h2">Ваш выбор</div>
                   <div class="note" style="margin-top:8px">
                     <div><strong>Направление:</strong> {{ primaryDirectionTitle }}</div>
-                    <div style="margin-top:6px"><strong>Интересы:</strong> {{ (state.survey.interests || []).join(', ') || '—' }}</div>
+                    <div style="margin-top:6px"><strong>Интересы:</strong> {{ interestTitles || '-' }}</div>
                     <div style="margin-top:6px"><strong>Рекомендации:</strong> {{ recommendedTitles || '-' }}</div>
                   </div>
                   <p class="small" style="margin-top:12px">

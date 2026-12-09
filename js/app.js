@@ -23,7 +23,6 @@
     if (!window.VueRouter) missing.push('VueRouter');
     if (!window.SkillPathComponents) missing.push('SkillPathComponents');
     if (!window.SkillPathStore) missing.push('SkillPathStore');
-    if (!window.SkillPathRecommend) missing.push('SkillPathRecommend');
     if (!window.SkillPathDirections) missing.push('SkillPathDirections');
     if (!window.SkillPathUI) missing.push('SkillPathUI');
     if (!window.SkillPathAPI) missing.push('SkillPathAPI');
@@ -46,7 +45,7 @@
   const routes = [
     { path: '/', component: C.Onboarding, meta: { title: 'SkillPath — ваш путь в IT' } },
     { path: '/auth', component: C.Auth, meta: { title: 'Вход и регистрация — SkillPath', guestOnly: true } },
-    { path: '/survey', component: C.Survey, meta: { title: 'Опрос по интересам — SkillPath', requiresAuth: true } },
+    { path: '/survey', component: C.Survey, meta: { title: 'Выбор направления — SkillPath', requiresAuth: true } },
     { path: '/result', component: C.Result, meta: { title: 'Рекомендованные направления — SkillPath', requiresAuth: true } },
     { path: '/compare', component: C.Compare, meta: { title: 'Сравнение направлений — SkillPath' } },
     { path: '/skills', component: C.Skills, meta: { title: 'Оценка навыков — SkillPath', requiresAuth: true } },

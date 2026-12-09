@@ -30,19 +30,29 @@
         });
       });
 
-      function choose(key) {
+      const saving = Vue.ref('');
+      const saveError = Vue.ref('');
+
+      async function choose(key) {
         // Без аккаунта выбор запоминаем, регистрируем пользователя и после входа продолжаем с этого места.
         if (!SkillPathAuth.auth.user) {
           SkillPathAuth.setPendingDirection(key);
           router.push({ path: '/auth', query: { mode: 'register', redirect: '/skills' } });
           return;
         }
-        state.selected_direction = key;
-        SkillPathStore.logEvent('direction', 'Выбрано направление: ' + D.title(key));
+        if (saving.value) return;
+        saving.value = key;
+        saveError.value = '';
+        const res = await SkillPathAuth.saveDirection(key);
+        saving.value = '';
+        if (res.error) {
+          saveError.value = 'Не удалось сохранить выбор: ' + res.error.message;
+          return;
+        }
         router.push('/skills');
       }
 
-      return { rows, choose };
+      return { rows, choose, saving, saveError };
     },
     template: `
       <main class="page" id="main">
@@ -59,8 +69,10 @@
 
             <div class="content compact">
               <div class="hint" role="note">
-                <strong>Подсказка.</strong> Сравните направления по задачам, ключевым навыкам, порогу входа и востребованности, затем выберите подходящее. Рекомендованные по вашему опросу отмечены и стоят выше.
+                <strong>Подсказка.</strong> Сравните направления по задачам, ключевым навыкам, порогу входа и востребованности, затем выберите подходящее. Подобранные по вашим областям интересов отмечены и стоят выше.
               </div>
+
+              <div v-if="saveError" class="note error" role="alert">{{ saveError }}</div>
 
               <div class="table-wrap" tabindex="0" role="region" aria-label="Таблица сравнения направлений">
                 <table class="compare">
@@ -91,7 +103,7 @@
                       <td>{{ r.entry }}</td>
                       <td>{{ r.demand }}</td>
                       <td>
-                        <button class="btn btn-small" type="button" @click="choose(r.key)" :aria-label="'Выбрать направление: ' + r.title">Выбрать</button>
+                        <button class="btn btn-small" type="button" :disabled="!!saving" @click="choose(r.key)" :aria-label="'Выбрать направление: ' + r.title">Выбрать</button>
                       </td>
                     </tr>
                   </tbody>
