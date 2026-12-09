@@ -14,6 +14,7 @@
     'Profile',
     'Support',
     'Auth',
+    'Privacy',
   ];
 
   function ensureGlobals() {
@@ -55,6 +56,7 @@
     { path: '/knowledge', component: C.Knowledge, meta: { title: 'База знаний — SkillPath' } },
     { path: '/profile', component: C.Profile, meta: { title: 'Личный кабинет — SkillPath', requiresAuth: true } },
     { path: '/support', component: C.Support, meta: { title: 'Контакты и поддержка — SkillPath' } },
+    { path: '/privacy', component: C.Privacy, meta: { title: 'Политика обработки персональных данных - SkillPath' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ];
 
@@ -117,7 +119,10 @@
         main.setAttribute('tabindex', '-1');
         main.focus();
       }
-      return { auth, nav, isDark, toggleTheme, skipToContent };
+      const route = VueRouter.useRoute();
+      // На главной свой подвал (Onboarding.js).
+      const showFooter = Vue.computed(() => route.path !== '/');
+      return { auth, nav, isDark, toggleTheme, skipToContent, showFooter };
     },
     template: `
       <a class="skip-link" href="#main" @click.prevent="skipToContent">К содержимому</a>
@@ -136,6 +141,10 @@
         >{{ isDark ? '☀' : '☾' }}</button>
       </div>
       <router-view />
+      <footer class="sitefooter" v-if="showFooter">
+        <span>SkillPath</span>
+        <router-link to="/privacy">Политика обработки персональных данных</router-link>
+      </footer>
     `,
   };
 
