@@ -42,12 +42,20 @@
     if (!st.profile.name) st.profile.name = auth.user.name;
   }
 
-  async function pullState() {
+  // Целевое направление и области интересов хранятся в профиле на сервере (ПЛ1, ПЛ10), в state - копия.
+  function applyChoice(me) {
+    const st = store().state;
+    if (me && me.target_direction) st.selected_direction = me.target_direction;
+    if (me && Array.isArray(me.interest_areas) && me.interest_areas.length) st.survey.interests = me.interest_areas.slice();
+  }
+
+  async function pullState(me) {
     const res = await window.SkillPathAPI.getState();
     if (res.error) return res;
     await applyState(res.data && res.data.state);
     applying = true;
     syncProfileWithAccount();
+    applyChoice(me);
     await Vue.nextTick();
     await Vue.nextTick();
     applying = false;
@@ -110,7 +118,7 @@
       return;
     }
     auth.user = me.data;
-    await pullState();
+    await pullState(me.data);
     auth.ready = true;
   }
 
@@ -145,7 +153,8 @@
     if (res.error) return { error: res.error };
     window.SkillPathAPI.setToken(res.data.token);
     auth.user = res.data.user;
-    const pulled = await pullState();
+    const me = await window.SkillPathAPI.me();
+    const pulled = await pullState(me.data);
     if (pulled.error) return { error: pulled.error };
     return { user: res.data.user };
   }
@@ -169,6 +178,18 @@
     const res = await window.SkillPathAPI.deleteAccount();
     if (res.error) return { error: res.error };
     await localLogout();
+    return {};
+  }
+
+  // Сохранение целевого направления (и областей из ПЛ1) в профиле; при ошибке выбор не меняется (ПЛ1 А5).
+  async function saveDirection(direction, areaIds) {
+    const res = await window.SkillPathAPI.setDirection(direction, areaIds);
+    if (res.error) {
+      if (res.error.status === 401) await localLogout();
+      return { error: res.error };
+    }
+    store().state.selected_direction = direction;
+    store().logEvent('direction', 'Выбрано направление: ' + window.SkillPathDirections.title(direction));
     return {};
   }
 
@@ -207,6 +228,7 @@
     validCredentials,
     setPendingDirection,
     consumePendingDirection,
+    saveDirection,
     saveNow: save,
   };
 })();
