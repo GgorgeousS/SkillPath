@@ -118,7 +118,7 @@ def test_existing_accounts_survive_migration(db_url, tmp_path):
 
     with TestClient(create_app(db_url)) as client:
         me = client.get("/api/me", headers=auth_header(token))
-        assert me.status_code == 200 and me.json() == {"id": uid, "email": "old@x.ru", "name": "Старый"}
+        assert me.status_code == 200 and me.json() == {"id": uid, "email": "old@x.ru", "name": "Старый", "target_direction": None, "interest_areas": []}
         assert client.get("/api/me/state", headers=auth_header(token)).json()["state"] == {"k": 1}
         assert client.post("/api/auth/login", json={"email": "old@x.ru", "password": "oldpass123"}).status_code == 200
 

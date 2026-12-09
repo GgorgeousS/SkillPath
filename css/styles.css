@@ -252,6 +252,9 @@ input[type="radio"]{
   box-shadow:0 14px 34px rgba(108,92,231,.12);
 }
 .direction-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.area-card{display:block;cursor:pointer}
+.area-card .direction-head{gap:10px}
+.area-card .h2{font-size:15px}
 .tag{
   font-size:11px;
   padding:3px 8px;
