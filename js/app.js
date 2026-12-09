@@ -14,6 +14,7 @@
     'Profile',
     'Support',
     'Auth',
+    'Privacy',
   ];
 
   function ensureGlobals() {
@@ -24,6 +25,7 @@
     if (!window.SkillPathStore) missing.push('SkillPathStore');
     if (!window.SkillPathRecommend) missing.push('SkillPathRecommend');
     if (!window.SkillPathDirections) missing.push('SkillPathDirections');
+    if (!window.SkillPathUI) missing.push('SkillPathUI');
     if (!window.SkillPathAPI) missing.push('SkillPathAPI');
     if (!window.SkillPathAuth) missing.push('SkillPathAuth');
     if (window.SkillPathComponents) {
@@ -54,6 +56,7 @@
     { path: '/knowledge', component: C.Knowledge, meta: { title: 'База знаний — SkillPath' } },
     { path: '/profile', component: C.Profile, meta: { title: 'Личный кабинет — SkillPath', requiresAuth: true } },
     { path: '/support', component: C.Support, meta: { title: 'Контакты и поддержка — SkillPath' } },
+    { path: '/privacy', component: C.Privacy, meta: { title: 'Политика обработки персональных данных - SkillPath' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ];
 
@@ -116,7 +119,10 @@
         main.setAttribute('tabindex', '-1');
         main.focus();
       }
-      return { auth, nav, isDark, toggleTheme, skipToContent };
+      const route = VueRouter.useRoute();
+      // На главной свой подвал (Onboarding.js).
+      const showFooter = Vue.computed(() => route.path !== '/');
+      return { auth, nav, isDark, toggleTheme, skipToContent, showFooter };
     },
     template: `
       <a class="skip-link" href="#main" @click.prevent="skipToContent">К содержимому</a>
@@ -135,15 +141,43 @@
         >{{ isDark ? '☀' : '☾' }}</button>
       </div>
       <router-view />
+      <footer class="sitefooter" v-if="showFooter">
+        <span>SkillPath</span>
+        <router-link to="/privacy">Политика обработки персональных данных</router-link>
+      </footer>
     `,
   };
 
-  // Сначала проверяем сохранённую сессию и загружаем данные пользователя, затем показываем приложение.
-  window.SkillPathAuth.init()
-    .catch((e) => console.error('Auth init failed:', e))
-    .finally(() => {
-      const app = Vue.createApp(App);
-      app.use(router);
-      app.mount('#app');
-    });
+  function mountApp() {
+    const app = Vue.createApp(App);
+    app.use(router);
+    app.mount('#app');
+  }
+
+  function showLoadError(message) {
+    const box = document.getElementById('app');
+    box.innerHTML =
+      '<div class="loading" role="alert">' +
+      '<p>Не удалось загрузить справочник направлений.</p>' +
+      '<p class="small"></p>' +
+      '<button class="btn btn-primary" type="button">Повторить</button>' +
+      '</div>';
+    box.querySelector('.small').textContent = message;
+    box.querySelector('button').addEventListener('click', start);
+  }
+
+  // Сначала справочник (нужен всем экранам и при разборе данных пользователя), затем сессия, затем приложение.
+  function start() {
+    const box = document.getElementById('app');
+    box.innerHTML = '<div class="loading">Загрузка… Сервер может просыпаться до минуты.</div>';
+    window.SkillPathDirections.load()
+      .then(() =>
+        window.SkillPathAuth.init()
+          .catch((e) => console.error('Auth init failed:', e))
+          .then(mountApp)
+      )
+      .catch((e) => showLoadError(e && e.message ? e.message : String(e)));
+  }
+
+  start();
 })();

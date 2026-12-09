@@ -3,144 +3,14 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
+  // Граф порядка изучения: узлы - навыки направления, ребро [A, B] - «A изучается раньше B».
   function graphFor(direction) {
-    // Small DAG per trajectory: nodes match skill keys used in Skills screen.
-    // Edges mean "learn A before B".
-    if (direction === 'Backend') {
-      return {
-        nodes: [
-          { id: 'git', label: 'Git' },
-          { id: 'python', label: 'Python' },
-          { id: 'sql', label: 'SQL' },
-          { id: 'api', label: 'API' },
-          { id: 'node', label: 'Node.js' },
-        ],
-        edges: [
-          ['git', 'api'],
-          ['python', 'api'],
-          ['sql', 'api'],
-          ['node', 'api'],
-        ],
-      };
-    }
-    if (direction === 'QA Manual') {
-      return {
-        nodes: [
-          { id: 'testing', label: 'Testing' },
-          { id: 'testcases', label: 'Test cases' },
-          { id: 'bugreports', label: 'Bug reports' },
-          { id: 'api', label: 'API' },
-          { id: 'sql', label: 'SQL' },
-        ],
-        edges: [
-          ['testing', 'testcases'],
-          ['testing', 'bugreports'],
-          ['api', 'bugreports'],
-          ['sql', 'api'],
-        ],
-      };
-    }
-    if (direction === 'UI/UX') {
-      return {
-        nodes: [
-          { id: 'uxresearch', label: 'UX‑исследования' },
-          { id: 'wireframes', label: 'Вайрфреймы' },
-          { id: 'prototyping', label: 'Прототипирование' },
-          { id: 'ui', label: 'UI‑композиция' },
-          { id: 'figma', label: 'Figma' },
-        ],
-        edges: [
-          ['uxresearch', 'wireframes'],
-          ['wireframes', 'prototyping'],
-          ['prototyping', 'ui'],
-          ['figma', 'prototyping'],
-        ],
-      };
-    }
-    if (direction === 'Data Analyst') {
-      return {
-        nodes: [
-          { id: 'excel', label: 'Excel' },
-          { id: 'statistics', label: 'Статистика' },
-          { id: 'sql', label: 'SQL' },
-          { id: 'python', label: 'Python' },
-          { id: 'dataviz', label: 'Data viz' },
-        ],
-        edges: [
-          ['excel', 'dataviz'],
-          ['statistics', 'dataviz'],
-          ['sql', 'python'],
-          ['python', 'dataviz'],
-        ],
-      };
-    }
-    if (direction === 'DevOps') {
-      return {
-        nodes: [
-          { id: 'linux', label: 'Linux' },
-          { id: 'docker', label: 'Docker' },
-          { id: 'cicd', label: 'CI/CD' },
-          { id: 'cloud', label: 'Cloud' },
-          { id: 'networking', label: 'Networking' },
-        ],
-        edges: [
-          ['linux', 'docker'],
-          ['docker', 'cicd'],
-          ['cicd', 'cloud'],
-          ['networking', 'cloud'],
-        ],
-      };
-    }
-    if (direction === 'Mobile') {
-      return {
-        nodes: [
-          { id: 'git', label: 'Git' },
-          { id: 'api', label: 'API' },
-          { id: 'kotlin', label: 'Kotlin' },
-          { id: 'swift', label: 'Swift' },
-          { id: 'flutter', label: 'Flutter' },
-        ],
-        edges: [
-          ['git', 'api'],
-          ['kotlin', 'api'],
-          ['swift', 'api'],
-          ['flutter', 'api'],
-        ],
-      };
-    }
-    if (direction === 'Cybersecurity') {
-      return {
-        nodes: [
-          { id: 'networking', label: 'Networking' },
-          { id: 'linux', label: 'Linux' },
-          { id: 'owasp', label: 'OWASP' },
-          { id: 'threats', label: 'Threat models' },
-          { id: 'sectools', label: 'Security tools' },
-        ],
-        edges: [
-          ['networking', 'owasp'],
-          ['linux', 'sectools'],
-          ['owasp', 'sectools'],
-          ['networking', 'threats'],
-        ],
-      };
-    }
-
-    // Frontend (default)
+    const D = window.SkillPathDirections;
+    const info = D.info(direction);
+    if (!info) return { nodes: [], edges: [] };
     return {
-      nodes: [
-        { id: 'html', label: 'HTML' },
-        { id: 'css', label: 'CSS' },
-        { id: 'javascript', label: 'JavaScript' },
-        { id: 'git', label: 'Git' },
-        { id: 'api', label: 'API' },
-      ],
-      edges: [
-        ['html', 'css'],
-        ['css', 'javascript'],
-        ['javascript', 'api'],
-        ['git', 'api'],
-      ],
+      nodes: D.skillsOf(direction).map((s) => ({ id: s.key, label: s.label })),
+      edges: info.prerequisites.map(([skill, pre]) => [pre, skill]),
     };
   }
 
@@ -157,16 +27,9 @@
       const state = SkillPathStore.state;
       const D = window.SkillPathDirections;
 
-      const direction = Vue.computed(
-        () => state.selected_direction || (state.recommended_directions || [])[0] || 'Frontend'
-      );
-
-      const skillKeys = Vue.computed(() => {
-        const info = D.info(direction.value) || D.info('Frontend');
-        return info.skills;
-      });
-
-      const labelOf = (key) => (D.SKILL_INFO[key] ? D.SKILL_INFO[key].label : key);
+      const direction = Vue.computed(() => SkillPathStore.currentDirection());
+      const skillKeys = Vue.computed(() => D.info(direction.value).skills);
+      const labelOf = D.skillLabel;
 
       const strengths = Vue.computed(() => skillKeys.value.filter((k) => state.skills[k] === 'yes').map(labelOf));
       const gaps = Vue.computed(() => skillKeys.value.filter((k) => state.skills[k] === 'no').map(labelOf));

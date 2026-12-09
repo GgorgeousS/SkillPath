@@ -25,16 +25,16 @@ def create_feedback(
     authorization: Optional[str] = Header(default=None),
     pool: ConnectionPool = Depends(get_pool),
 ) -> Dict[str, Any]:
-    user_id = None
+    account_id = None
     token = bearer_token(authorization)
     try:
         if token:
             row = user_by_token(pool, token)
-            user_id = row[0] if row else None
+            account_id = row[0] if row else None
         with pool.connection(timeout=5) as conn:
             row = conn.execute(
-                "INSERT INTO feedback (user_id, name, email, message) VALUES (%s, %s, %s, %s) RETURNING id, created_at",
-                (user_id, body.name.strip(), body.email.strip(), body.message.strip()),
+                "INSERT INTO feedback (account_id, name, email, message) VALUES (%s, %s, %s, %s) RETURNING id, created_at",
+                (account_id, body.name.strip(), body.email.strip(), body.message.strip()),
             ).fetchone()
     except Exception:
         log.exception("Database error")

@@ -8,6 +8,7 @@
     setup() {
       const D = window.SkillPathDirections;
       const query = Vue.ref('');
+      const TYPE_TITLES = { article: 'статья', course: 'курс', video: 'видео', documentation: 'документация' };
 
       const items = Vue.computed(() => {
         const q = query.value.trim().toLowerCase();
@@ -17,15 +18,15 @@
             key,
             title: i.title,
             summary: i.summary,
-            tools: i.tools,
             tasks: i.tasks,
-            resources: i.resources,
+            resources: D.materialsOf(key).map((m) => ({ ...m, typeTitle: TYPE_TITLES[m.type] || m.type })),
             skills: i.skills.map((s) => D.SKILL_INFO[s]).filter(Boolean),
           };
         }).filter((it) => {
           if (!q) return true;
-          const hay = [it.title, it.summary, it.tools.join(' '), it.tasks.join(' ')]
+          const hay = [it.title, it.summary, it.tasks.join(' ')]
             .concat(it.skills.map((s) => s.label + ' ' + s.desc))
+            .concat(it.resources.map((r) => r.title))
             .join(' ')
             .toLowerCase();
           return hay.includes(q);
@@ -62,11 +63,6 @@
                   <summary class="kb-item__title">{{ it.title }}</summary>
                   <p class="small kb-p">{{ it.summary }}</p>
 
-                  <div class="h2 kb-h">Инструменты</div>
-                  <div class="chip-list">
-                    <span class="chip" v-for="t in it.tools" :key="t">{{ t }}</span>
-                  </div>
-
                   <div class="h2 kb-h">Навыки</div>
                   <dl class="kb-skills">
                     <template v-for="s in it.skills" :key="s.label">
@@ -82,8 +78,9 @@
 
                   <div class="h2 kb-h">Где изучать</div>
                   <ul class="plain-list">
-                    <li v-for="r in it.resources" :key="r.url">
+                    <li v-for="r in it.resources" :key="r.id">
                       <a :href="r.url" target="_blank" rel="noopener noreferrer">{{ r.title }}</a>
+                      <span class="small"> - {{ r.typeTitle }}</span>
                     </li>
                   </ul>
                 </details>

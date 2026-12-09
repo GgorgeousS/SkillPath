@@ -63,7 +63,7 @@
 
   function errorMessage(res, json) {
     if (json && typeof json.detail === 'string') return json.detail;
-    if (res.status === 422) return 'Проверьте введённые данные: email, пароль (от 8 символов), имя.';
+    if (res.status === 422) return 'Проверьте введённые данные: email, пароль (от 8 символов, буквы и цифры), имя.';
     return 'Ошибка сервера (HTTP ' + res.status + ')';
   }
 
@@ -116,5 +116,6 @@
     putState: (state, opts) => request('PUT', '/api/me/state', { state }, opts),
     deleteAccount: () => request('DELETE', '/api/me'),
     sendFeedback: (payload) => request('POST', '/api/feedback', payload),
+    getDirectory: () => request('GET', '/api/directory'),
   };
 })();

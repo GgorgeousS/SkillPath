@@ -5,8 +5,8 @@
 
   window.SkillPathPlan = window.SkillPathPlan || {};
 
-  function _dirKey(state) {
-    return state.selected_direction || (state.recommended_directions || [])[0] || 'Frontend';
+  function _dirKey() {
+    return SkillPathStore.currentDirection();
   }
 
   function _topoOrder(nodes, edges) {
@@ -47,18 +47,6 @@
       if (!out.includes(id)) out.push(id);
     });
     return out;
-  }
-
-  function _titleFor(d) {
-    if (d === 'Frontend') return 'Frontend‑разработчиком';
-    if (d === 'Backend') return 'Backend‑разработчиком';
-    if (d === 'QA Manual') return 'QA Manual специалистом';
-    if (d === 'UI/UX') return 'UI/UX дизайнером';
-    if (d === 'Data Analyst') return 'Data Analyst';
-    if (d === 'DevOps') return 'DevOps инженером';
-    if (d === 'Mobile') return 'Mobile‑разработчиком';
-    if (d === 'Cybersecurity') return 'специалистом по кибербезопасности';
-    return d;
   }
 
   function _ensurePlanChecks(state) {
@@ -117,13 +105,12 @@
     const core = gaps.length ? gaps : all;
     const coreLabels = core.map((s) => s.label);
 
-    const title = 'План становления ' + _titleFor(dir) + ' — ' + total + ' дней';
+    const dirTitle = window.SkillPathDirections.title(dir);
+    const title = 'Карьерный план: ' + dirTitle + ' - ' + total + ' дней';
     const shown = coreLabels.slice(0, 6);
     const more = coreLabels.length > shown.length ? ' и др.' : '';
     const goal =
-      'Стать junior ' +
-      _titleFor(dir).replace('‑', '-') +
-      ' за ' + total + ' дней (≈ ' + pace.hours + ' ч в день): ' +
+      'Позиция junior, направление «' + dirTitle + '», за ' + total + ' дней (≈ ' + pace.hours + ' ч в день): ' +
       shown.join(', ') +
       more +
       ', практика, мини‑проект, портфолио.';

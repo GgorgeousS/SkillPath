@@ -3,65 +3,6 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
-  const SKILLS_BY_DIRECTION = {
-    Frontend: [
-      { key: 'html', label: 'HTML' },
-      { key: 'css', label: 'CSS' },
-      { key: 'javascript', label: 'JavaScript' },
-      { key: 'git', label: 'Git' },
-      { key: 'api', label: 'API' },
-    ],
-    Backend: [
-      { key: 'python', label: 'Язык (Python)' },
-      { key: 'node', label: 'Node.js (база)' },
-      { key: 'sql', label: 'SQL' },
-      { key: 'api', label: 'API (HTTP)' },
-      { key: 'git', label: 'Git' },
-    ],
-    'QA Manual': [
-      { key: 'testing', label: 'Тестирование (база)' },
-      { key: 'testcases', label: 'Тест‑кейсы' },
-      { key: 'bugreports', label: 'Баг‑репорты' },
-      { key: 'sql', label: 'SQL' },
-      { key: 'api', label: 'API (Postman)' },
-    ],
-    'UI/UX': [
-      { key: 'figma', label: 'Figma' },
-      { key: 'uxresearch', label: 'UX‑исследования' },
-      { key: 'wireframes', label: 'Вайрфреймы' },
-      { key: 'prototyping', label: 'Прототипирование' },
-      { key: 'ui', label: 'UI‑композиция' },
-    ],
-    'Data Analyst': [
-      { key: 'sql', label: 'SQL' },
-      { key: 'excel', label: 'Excel / Google Sheets' },
-      { key: 'statistics', label: 'Статистика (база)' },
-      { key: 'dataviz', label: 'Визуализация данных' },
-      { key: 'python', label: 'Python (анализ)' },
-    ],
-    DevOps: [
-      { key: 'linux', label: 'Linux' },
-      { key: 'docker', label: 'Docker' },
-      { key: 'cicd', label: 'CI/CD' },
-      { key: 'cloud', label: 'Облака (база)' },
-      { key: 'networking', label: 'Сети (база)' },
-    ],
-    Mobile: [
-      { key: 'kotlin', label: 'Kotlin (Android)' },
-      { key: 'swift', label: 'Swift (iOS)' },
-      { key: 'flutter', label: 'Flutter (опционально)' },
-      { key: 'api', label: 'API (HTTP)' },
-      { key: 'git', label: 'Git' },
-    ],
-    Cybersecurity: [
-      { key: 'networking', label: 'Сети (база)' },
-      { key: 'linux', label: 'Linux (база)' },
-      { key: 'owasp', label: 'OWASP / уязвимости' },
-      { key: 'threats', label: 'Модели угроз (база)' },
-      { key: 'sectools', label: 'Инструменты безопасности' },
-    ],
-  };
-
   const LEVELS = [
     { value: 'yes', label: 'Отлично знаю' },
     { value: 'mid', label: 'Имею уверенную базу' },
@@ -74,36 +15,13 @@
       const state = SkillPathStore.state;
       const router = VueRouter.useRouter();
 
-      const selectedDirection = Vue.computed(
-        () => state.selected_direction || (state.recommended_directions || [])[0] || 'Frontend'
-      );
-
-      const primaryDirectionTitle = Vue.computed(() => {
-        const d = selectedDirection.value;
-        if (d === 'Frontend') return 'Frontend‑разработчик';
-        if (d === 'Backend') return 'Backend‑разработчик';
-        if (d === 'QA Manual') return 'QA Manual';
-        if (d === 'UI/UX') return 'UI/UX дизайнер';
-        if (d === 'Data Analyst') return 'Data Analyst';
-        if (d === 'DevOps') return 'DevOps';
-        if (d === 'Mobile') return 'Mobile‑разработка';
-        if (d === 'Cybersecurity') return 'Кибербезопасность';
-        return d;
-      });
-
-      function coverFor(direction) {
-        if (direction === 'Frontend') return './assets/cover-frontend.svg';
-        if (direction === 'Backend') return './assets/cover-frontend.svg';
-        if (direction === 'QA Manual') return './assets/cover-qa.svg';
-        if (direction === 'DevOps') return './assets/cover-qa.svg';
-        if (direction === 'Cybersecurity') return './assets/cover-qa.svg';
-        return './assets/cover-ux.svg';
-      }
-      const skillsHeroSrc = Vue.computed(() => coverFor(selectedDirection.value));
-
-      const skillsForDirection = Vue.computed(() => {
-        return SKILLS_BY_DIRECTION[selectedDirection.value] || SKILLS_BY_DIRECTION.Frontend;
-      });
+      const D = window.SkillPathDirections;
+      const selectedDirection = Vue.computed(() => SkillPathStore.currentDirection());
+      const primaryDirectionTitle = Vue.computed(() => D.title(selectedDirection.value));
+      const skillsHeroSrc = Vue.computed(() => D.info(selectedDirection.value).cover);
+      const skillsForDirection = Vue.computed(() => D.skillsOf(selectedDirection.value));
+      Vue.watch(skillsForDirection, (list) => SkillPathStore.ensureSkills(list.map((s) => s.key)), { immediate: true });
+      const recommendedTitles = Vue.computed(() => (state.recommended_directions || []).map(D.title).join(', '));
 
       function next() {
         const list = skillsForDirection.value;
@@ -122,6 +40,7 @@
         next,
         primaryDirectionTitle,
         skillsHeroSrc,
+        recommendedTitles,
       };
     },
     template: `
@@ -176,7 +95,7 @@
                   <div class="note" style="margin-top:8px">
                     <div><strong>Направление:</strong> {{ primaryDirectionTitle }}</div>
                     <div style="margin-top:6px"><strong>Интересы:</strong> {{ (state.survey.interests || []).join(', ') || '—' }}</div>
-                    <div style="margin-top:6px"><strong>Рекомендации:</strong> {{ (state.recommended_directions || []).join(', ') || '—' }}</div>
+                    <div style="margin-top:6px"><strong>Рекомендации:</strong> {{ recommendedTitles || '-' }}</div>
                   </div>
                   <p class="small" style="margin-top:12px">
                     Ответы сохраняются в вашем личном кабинете автоматически. На следующем шаге вы увидите roadmap с темами.
