@@ -16,6 +16,10 @@
     'Roadmap и рекомендации строятся под вас',
   ];
 
+  // Как на backend (ГС1): хотя бы одна буква (латиница или кириллица) и одна цифра.
+  const PASSWORD_LETTER = /[A-Za-zА-Яа-яЁё]/;
+  const PASSWORD_DIGIT = /[0-9]/;
+
   // Возвращаем пользователя туда, куда он шёл, но только на внутренние страницы сайта.
   function safeRedirect(value) {
     const v = typeof value === 'string' ? value : '';
@@ -30,7 +34,7 @@
       const Auth = window.SkillPathAuth;
 
       const mode = Vue.ref(route.query.mode === 'login' ? 'login' : 'register');
-      const form = Vue.reactive({ name: '', email: '', password: '', persona_type: 'student' });
+      const form = Vue.reactive({ name: '', email: '', password: '', persona_type: 'student', pd_consent: false });
       const showPassword = Vue.ref(false);
       const loading = Vue.ref(false);
       const error = Vue.ref('');
@@ -47,7 +51,11 @@
         if (isRegister.value && form.name.trim().length < 1) return 'Укажите имя.';
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return 'Укажите корректный email.';
         if (isRegister.value && form.password.length < 8) return 'Пароль должен содержать не меньше 8 символов.';
+        if (isRegister.value && !(PASSWORD_LETTER.test(form.password) && PASSWORD_DIGIT.test(form.password))) {
+          return 'Пароль должен содержать буквы и цифры.';
+        }
         if (!isRegister.value && !form.password) return 'Введите пароль.';
+        if (isRegister.value && !form.pd_consent) return 'Нужно согласие на обработку персональных данных.';
         return '';
       }
 
@@ -155,7 +163,7 @@
                           <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
                         </button>
                       </div>
-                      <span class="small" id="a-pass-hint" v-if="isRegister">Не меньше 8 символов.</span>
+                      <span class="small" id="a-pass-hint" v-if="isRegister">Не меньше 8 символов, буквы и цифры.</span>
                     </div>
                     <div class="field" v-if="isRegister">
                       <label class="label" for="a-persona">Кто вы</label>
@@ -167,6 +175,14 @@
                           <option v-for="p in PERSONAS" :key="p.value" :value="p.value">{{ p.label }}</option>
                         </select>
                       </div>
+                    </div>
+
+                    <div class="field auth__consent" v-if="isRegister">
+                      <input id="a-consent" type="checkbox" v-model="form.pd_consent" />
+                      <label for="a-consent" class="small">
+                        Я согласен(-на) на обработку персональных данных (email и имя) в соответствии с
+                        <router-link to="/privacy" target="_blank" rel="noopener">политикой обработки персональных данных</router-link>.
+                      </label>
                     </div>
 
                     <div v-if="error" class="note error" role="alert">{{ error }}</div>

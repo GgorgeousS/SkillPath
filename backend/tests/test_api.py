@@ -1,3 +1,8 @@
+from datetime import timedelta
+
+import psycopg
+import pytest
+
 from .conftest import auth_header, register, requires_db
 
 pytestmark = requires_db
@@ -31,6 +36,35 @@ def test_register_validation(client):
     assert register(client, password="short").status_code == 422
     assert register(client, email="not-an-email").status_code == 422
     assert register(client, name="").status_code == 422
+
+
+@pytest.mark.parametrize(
+    "password, detail",
+    [("abcdefgh", "Пароль должен содержать буквы и цифры"), ("12345678", "Пароль должен содержать буквы и цифры")],
+)
+def test_register_password_needs_letters_and_digits(client, password, detail):
+    res = register(client, password=password)
+    assert res.status_code == 422
+    assert res.json()["detail"] == detail
+
+
+@pytest.mark.parametrize("consent", [None, False])
+def test_register_requires_pd_consent(client, db_url, consent):
+    res = register(client, pd_consent=consent)
+    assert res.status_code == 422
+    assert res.json()["detail"] == "Нужно согласие на обработку персональных данных"
+    with psycopg.connect(db_url) as c:
+        assert c.execute("SELECT count(*) FROM accounts").fetchone()[0] == 0
+
+
+def test_register_stores_pd_consent_date(client, db_url):
+    assert register(client, password="пароль2026").status_code == 201
+    with psycopg.connect(db_url) as c:
+        consent_at, lag = c.execute(
+            "SELECT pd_consent_at, now() - pd_consent_at FROM accounts WHERE email = 'user@example.com'"
+        ).fetchone()
+    assert consent_at is not None
+    assert timedelta(0) <= lag < timedelta(minutes=1)
 
 
 def test_login_wrong_password_and_unknown_email(client):

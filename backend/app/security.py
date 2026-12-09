@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import os
+import re
 import time
 from collections import defaultdict, deque
 from typing import Callable, Deque, Dict, Optional
@@ -10,6 +11,20 @@ from typing import Callable, Deque, Dict, Optional
 from fastapi import HTTPException, Request
 
 from .config import PBKDF2_ITERATIONS
+
+
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_LETTER = re.compile(r"[A-Za-zА-Яа-яЁё]")
+PASSWORD_DIGIT = re.compile(r"[0-9]")
+
+
+def password_problem(password: str) -> Optional[str]:
+    """Правило ГС1: не меньше 8 символов, хотя бы одна буква и одна цифра. None - пароль подходит."""
+    if len(password) < PASSWORD_MIN_LENGTH:
+        return "Пароль должен содержать не меньше 8 символов"
+    if not PASSWORD_LETTER.search(password) or not PASSWORD_DIGIT.search(password):
+        return "Пароль должен содержать буквы и цифры"
+    return None
 
 
 def hash_password(password: str) -> str:

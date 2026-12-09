@@ -63,7 +63,7 @@
 
   function errorMessage(res, json) {
     if (json && typeof json.detail === 'string') return json.detail;
-    if (res.status === 422) return 'Проверьте введённые данные: email, пароль (от 8 символов), имя.';
+    if (res.status === 422) return 'Проверьте введённые данные: email, пароль (от 8 символов, буквы и цифры), имя.';
     return 'Ошибка сервера (HTTP ' + res.status + ')';
   }
 

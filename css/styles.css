@@ -762,6 +762,20 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
 .auth__card{max-width:none;display:flex;flex-direction:column;justify-content:center}
 .auth__title{margin:18px 0 4px;font-size:22px}
 .auth__switch{margin:14px 0 0;text-align:center;font-size:14px}
+.auth__consent{flex-direction:row;align-items:flex-start;gap:10px}
+.auth__consent input{flex:0 0 auto;margin:1px 0 0}
+.auth__consent label{line-height:1.45;cursor:pointer}
+.auth__consent a{color:var(--accentA)}
+
+/* ===== Privacy policy, site footer ===== */
+.legal{max-width:760px;margin:0 auto;line-height:1.55}
+.legal h2{margin:22px 0 8px}
+.legal p,.legal ul{margin:0 0 10px}
+.legal ul{padding-left:20px}
+.legal li{margin:4px 0}
+.sitefooter{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;padding:18px 16px 28px;font-size:13px;color:var(--muted)}
+.sitefooter a{color:inherit}
+.sitefooter a:hover{color:var(--accentA)}
 .btn-block{width:100%}
 .link-btn{
   appearance:none;border:0;background:none;padding:0;
