@@ -22,7 +22,7 @@
     idle: 'Данные хранятся в вашем аккаунте',
     saving: 'Сохранение…',
     saved: 'Все изменения сохранены',
-    error: 'Не удалось сохранить — попробуем ещё раз автоматически',
+    error: 'Не удалось сохранить - попробуем ещё раз автоматически',
   };
 
   // Личный кабинет: сводка по обучению, данные профиля, история и управление аккаунтом.
@@ -168,11 +168,11 @@
                 </div>
                 <div class="panel cab-stat">
                   <span class="small">Готовность к junior</span>
-                  <strong class="cab-stat__value">{{ readiness === null ? '—' : readiness + '%' }}</strong>
+                  <strong class="cab-stat__value">{{ readiness === null ? '-' : readiness + '%' }}</strong>
                 </div>
                 <div class="panel cab-stat">
                   <span class="small">Выполнено заданий</span>
-                  <strong class="cab-stat__value">{{ planStats ? planStats.done + ' из ' + planStats.total : '—' }}</strong>
+                  <strong class="cab-stat__value">{{ planStats ? planStats.done + ' из ' + planStats.total : '-' }}</strong>
                 </div>
               </div>
 
@@ -224,7 +224,7 @@
                       <span class="small history__when">{{ e.when }}</span>
                     </li>
                   </ol>
-                  <div class="note" v-else>Пока пусто. Пройдите опрос — и здесь появятся ваши шаги.</div>
+                  <div class="note" v-else>Пока пусто. Пройдите опрос - и здесь появятся ваши шаги.</div>
                 </div>
               </div>
 

@@ -26,7 +26,7 @@
       });
 
 
-      // Краткая сводка roadmap: раздел → процент изучения (подробно — на экране Roadmap).
+      // Краткая сводка roadmap: раздел → процент изучения (подробно - на экране Roadmap).
       const roadmapSections = Vue.computed(() => {
         const helper = window.SkillPathPlan;
         return helper && typeof helper.buildRoadmapSections === 'function' ? helper.buildRoadmapSections(state) : [];
@@ -83,7 +83,7 @@
         const lines = [];
         const m = planModelFull.value;
         if (!hasSavedPlan.value) {
-          lines.push('Сформируйте и сохраните карьерный план — так вы сможете отмечать шаги и видеть динамику.');
+          lines.push('Сформируйте и сохраните карьерный план - так вы сможете отмечать шаги и видеть динамику.');
         } else if (m) {
           let next = null;
           (m.weeks || []).some((w) =>
@@ -96,14 +96,14 @@
             })
           );
           if (next) {
-            lines.push('Следующий шаг: ' + next.header + (next.skillLabel ? ' — ' + next.skillLabel : '') + '.');
+            lines.push('Следующий шаг: ' + next.header + (next.skillLabel ? ' - ' + next.skillLabel : '') + '.');
           } else {
             lines.push('Все задания плана выполнены. Соберите портфолио и переходите к откликам на вакансии.');
           }
         }
         const rest = remaining.value.slice(0, 3);
         if (rest.length) lines.push('Приоритетные навыки: ' + rest.join(', ') + '. Закрепляйте их практикой и мини‑проектами.');
-        else lines.push('Навыки направления освоены — закрепляйте знания через проекты и повторение.');
+        else lines.push('Навыки направления освоены - закрепляйте знания через проекты и повторение.');
         return lines;
       });
 
@@ -160,7 +160,7 @@
 
             <div class="content compact">
               <div class="hint" role="note">
-                <strong>Шаг 4 из 4.</strong> Отмечайте выполненные задания прямо в плане — индикатор обновится сам. Полный план открывается по нажатию на карточку.
+                <strong>Шаг 4 из 4.</strong> Отмечайте выполненные задания прямо в плане - индикатор обновится сам. Полный план открывается по нажатию на карточку.
               </div>
               <div class="panel">
                 <div class="h2">Прогресс</div>
@@ -173,7 +173,7 @@
                   <div class="progress-bar" role="progressbar" aria-label="Выполнение плана" :aria-valuenow="progressPercent" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar__fill" :style="{ width: progressPercent + '%' }"></div>
                   </div>
-                  <p class="small" v-if="!hasSavedPlan">План ещё не сохранён — откройте «Ваш карьерный план» и нажмите «Сохранить план».</p>
+                  <p class="small" v-if="!hasSavedPlan">План ещё не сохранён - откройте «Ваш карьерный план» и нажмите «Сохранить план».</p>
                 </div>
 
                 <div style="margin-top:14px">
@@ -189,7 +189,7 @@
                   <div class="chip-list" v-if="remaining.length">
                     <span class="chip" v-for="s in remaining" :key="s">{{ s }}</span>
                   </div>
-                  <div class="note" v-else>Всё выполнено — отличный прогресс.</div>
+                  <div class="note" v-else>Всё выполнено - отличный прогресс.</div>
                 </div>
 
                 <div style="margin-top:16px">
@@ -225,7 +225,7 @@
                         <div class="plan-md__section" v-for="w in displayPlanModel.weeks" :key="w.title">
                           <div class="plan-md__week"><strong>{{ w.title }}</strong></div>
                           <div class="plan-md__day" v-for="d in w.days" :key="d.day">
-                            <div class="plan-md__dayTitle"><strong>{{ d.header }}</strong><span v-if="d.skillLabel"> — {{ d.skillLabel }}</span></div>
+                            <div class="plan-md__dayTitle"><strong>{{ d.header }}</strong><span v-if="d.skillLabel"> - {{ d.skillLabel }}</span></div>
                             <ul class="task-list" @click.stop>
                               <li v-for="(t, idx) in d.tasks" :key="idx">
                                 <label class="task-label" @click.stop>

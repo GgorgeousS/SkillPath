@@ -43,18 +43,18 @@
 
   // requiresAuth: экраны, доступные только после входа в аккаунт.
   const routes = [
-    { path: '/', component: C.Onboarding, meta: { title: 'SkillPath — ваш путь в IT' } },
-    { path: '/auth', component: C.Auth, meta: { title: 'Вход и регистрация — SkillPath', guestOnly: true } },
-    { path: '/survey', component: C.Survey, meta: { title: 'Выбор направления — SkillPath', requiresAuth: true } },
-    { path: '/result', component: C.Result, meta: { title: 'Рекомендованные направления — SkillPath', requiresAuth: true } },
-    { path: '/compare', component: C.Compare, meta: { title: 'Сравнение направлений — SkillPath' } },
-    { path: '/skills', component: C.Skills, meta: { title: 'Оценка навыков — SkillPath', requiresAuth: true } },
-    { path: '/roadmap', component: C.Roadmap, meta: { title: 'Roadmap — SkillPath', requiresAuth: true } },
-    { path: '/plan', component: C.Plan, meta: { title: 'Карьерный план — SkillPath', requiresAuth: true } },
-    { path: '/progress', component: C.Progress, meta: { title: 'Прогресс — SkillPath', requiresAuth: true } },
-    { path: '/knowledge', component: C.Knowledge, meta: { title: 'База знаний — SkillPath' } },
-    { path: '/profile', component: C.Profile, meta: { title: 'Личный кабинет — SkillPath', requiresAuth: true } },
-    { path: '/support', component: C.Support, meta: { title: 'Контакты и поддержка — SkillPath' } },
+    { path: '/', component: C.Onboarding, meta: { title: 'SkillPath - ваш путь в IT' } },
+    { path: '/auth', component: C.Auth, meta: { title: 'Вход и регистрация - SkillPath', guestOnly: true } },
+    { path: '/survey', component: C.Survey, meta: { title: 'Выбор направления - SkillPath', requiresAuth: true } },
+    { path: '/result', component: C.Result, meta: { title: 'Рекомендованные направления - SkillPath', requiresAuth: true } },
+    { path: '/compare', component: C.Compare, meta: { title: 'Сравнение направлений - SkillPath' } },
+    { path: '/skills', component: C.Skills, meta: { title: 'Оценка навыков - SkillPath', requiresAuth: true } },
+    { path: '/roadmap', component: C.Roadmap, meta: { title: 'Roadmap - SkillPath', requiresAuth: true } },
+    { path: '/plan', component: C.Plan, meta: { title: 'Карьерный план - SkillPath', requiresAuth: true } },
+    { path: '/progress', component: C.Progress, meta: { title: 'Прогресс - SkillPath', requiresAuth: true } },
+    { path: '/knowledge', component: C.Knowledge, meta: { title: 'База знаний - SkillPath' } },
+    { path: '/profile', component: C.Profile, meta: { title: 'Личный кабинет - SkillPath', requiresAuth: true } },
+    { path: '/support', component: C.Support, meta: { title: 'Контакты и поддержка - SkillPath' } },
     { path: '/privacy', component: C.Privacy, meta: { title: 'Политика обработки персональных данных - SkillPath' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ];
@@ -108,7 +108,7 @@
         try {
           localStorage.setItem('skillpath_theme', isDark.value ? 'dark' : 'light');
         } catch (_) {
-          /* хранилище недоступно — тема просто не запомнится */
+          /* хранилище недоступно - тема просто не запомнится */
         }
       }
 

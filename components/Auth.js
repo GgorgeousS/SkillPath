@@ -112,7 +112,7 @@
                 <aside class="auth__aside">
                   <div class="auth__aside-inner">
                     <span class="auth__kicker">SkillPath</span>
-                    <h2 class="auth__headline">Ваш путь в IT — <span>под вашим контролем</span></h2>
+                    <h2 class="auth__headline">Ваш путь в IT - <span>под вашим контролем</span></h2>
                     <ul class="auth__perks">
                       <li v-for="p in PERKS" :key="p"><span class="auth__perk-icon" aria-hidden="true">✓</span>{{ p }}</li>
                     </ul>
