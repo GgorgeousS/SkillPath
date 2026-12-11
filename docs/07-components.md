@@ -26,6 +26,7 @@
 | AssessmentsRouter | `app/routers/assessments.py` | Текущая оценка, ответы, завершение, история (ПЛ3) | оба |
 | DirectoryRouter | `app/routers/directory.py` | Выдача справочника | оба |
 | HealthRouter | `app/routers/health.py` | Проверка доступности API и базы | оба |
+| SkillMapRouter | `app/routers/skill_map.py` | Карта навыков и готовности (ПЛ4) | оба |
 | Deps | `app/deps.py` | Общие зависимости маршрутов: пул БД, текущий пользователь | оба |
 | Security | `app/security.py` | Хеш пароля (PBKDF2), правило пароля, хеш токена, ограничитель частоты | оба |
 | Config | `app/config.py` | Настройки из переменных окружения | независимый |
@@ -34,20 +35,21 @@
 | DirectionMatcher | `app/services/direction_matcher.py` | Подбор 2-3 направлений по числу совпадений (ПЛ1) | независимый |
 | AssessmentService | `app/services/assessments.py` | Создание оценки, ответы, проверка обязательных, завершение (ПЛ3) | оба |
 | ReadinessCalculator | `app/services/readiness.py` | Готовность по F3 в точных дробях (ПЛ12) | независимый |
+| SkillMapService | `app/services/skill_map.py` | Карта навыков: текущие уровни, статусы, процент, динамика, приоритетные пробелы (ПЛ4) | оба |
 | ReminderService | `app/services/reminders.py` | Еженедельные напоминания: кому и что отправить (F5) | оба |
 | EmailNotifier | `app/services/notifier.py` | Заглушка уведомлений: письмо в `email_outbox` и в лог | оба |
 | ConnectionPool | библиотека `psycopg_pool` | Пул соединений с PostgreSQL | оба |
 | DB | PostgreSQL (Neon), база SkillPath | Учётные записи, сессии, справочник, оценки, планы, обращения, журнал писем | независимый |
 | PlanBuilder | в разработке, задача 4.1 | Построение карьерного плана (ПЛ5, F4); вызывается роутером так же, как DirectionMatcher и AssessmentService | зависимый |
 
-Итого 27 реализованных компонентов и 1 в разработке.
+Итого 29 реализованных компонентов и 1 в разработке (в ПР8 - 27: SkillMapRouter и SkillMapService добавлены в задаче 3.3).
 
 ## Интерфейсы
 | Интерфейс | Предоставляет | Использует | Операции |
 |---|---|---|---|
-| SkillPathAPI | ApiClient | AuthService, DirectoryLoader, Views | register, login, logout, me, getState, putState, deleteAccount, sendFeedback, getDirectory, matchDirections, setDirection, getCurrentAssessment, saveAnswer, completeAssessment, getAssessments |
+| SkillPathAPI | ApiClient | AuthService, DirectoryLoader, Views | register, login, logout, me, getState, putState, deleteAccount, sendFeedback, getDirectory, matchDirections, setDirection, getCurrentAssessment, saveAnswer, completeAssessment, getAssessments, getSkillMap |
 | SkillPathAuth | AuthService | Router, Views | init, register, login, logout, deleteAccount, saveDirection, setPendingDirection, consumePendingDirection, auth (текущий пользователь) |
-| SkillPathStore | Store | AuthService, Views | state, reset, replaceState, logEvent, currentDirection, ensureSkills (удаляется в 3.3) |
+| SkillPathStore | Store | AuthService, Views | state, reset, replaceState, logEvent, currentDirection, skillMap, loadSkillMap, skillStatus |
 | SkillPathDirections | DirectoryLoader | Router, Store, Views | load, ALL, AREAS, info, title, skillLabel, skillsOf, materialsOf |
 | SkillPathUI | UIAssets | DirectoryLoader, Views | coverOf, iconOf, topicsOf |
 | IAuthApi | AuthRouter | ApiClient | `POST /api/auth/register`, `/login`, `/logout` |
@@ -57,6 +59,7 @@
 | IAssessmentsApi | AssessmentsRouter | ApiClient | `GET /api/assessments/current`, `PUT /api/assessments/current/answers/{skill}`, `POST /api/assessments/current/complete`, `GET /api/assessments`, `GET /api/assessments/{id}` |
 | IDirectoryApi | DirectoryRouter | ApiClient | `GET /api/directory` |
 | IHealthApi | HealthRouter | платформа Render | `GET /health` |
+| ISkillMapApi | SkillMapRouter | ApiClient | `GET /api/skill-map` |
 | IDeps | Deps | все роутеры | get_pool, require_user, user_by_token, db_error |
 | ISecurity | Security | App, AuthRouter, Deps, FeedbackRouter | hash_password, verify_password, password_problem, token_hash, bearer_token, RateLimiter |
 | ISettings | Config | App, Security, Migrator, роутеры | database_url, allowed_origins, MIGRATIONS_DIR, PBKDF2_ITERATIONS, SESSION_TTL_SECONDS |
@@ -64,22 +67,23 @@
 | IDirectoryService | DirectoryService | DirectoryRouter | load_directory(conn) |
 | IDirectionMatcher | DirectionMatcher | DirectionsRouter | match(area_ids), count_matches(direction) |
 | IAssessmentService | AssessmentService | AssessmentsRouter | get_current, save_answer, complete, list_completed, get_assessment |
-| IReadiness | ReadinessCalculator | AssessmentService | calculate(levels, requirements), round() |
+| IReadiness | ReadinessCalculator | AssessmentService, SkillMapService | calculate(levels, requirements), round() |
+| ISkillMapService | SkillMapService | SkillMapRouter | build, current_levels, skill_status, priority_gaps |
 | IReminderService | ReminderService | панель администратора (задача 8.2) | send_weekly_reminders(notifier) |
 | «interface» Notifier | EmailNotifier | ReminderService | send(to, subject, text, kind) |
 | IPool | ConnectionPool | Deps, ReminderService, EmailNotifier (пул создаёт App) | connection() |
 | SQL/TLS | DB | ConnectionPool | SQL-запросы по защищённому соединению |
 
-Семь REST-интерфейсов роутеров (IAuthApi - IHealthApi) вместе образуют REST API. Клиент обращается к данным только через них (X3), поэтому клиент и сервер разрабатываются и развёртываются отдельно. Модули клиента подключаются тегами `script` и публикуют интерфейсы глобальными объектами `window.SkillPathAPI`, `window.SkillPathAuth` и т. д. На сервере интерфейс модуля - набор его функций.
+Восемь REST-интерфейсов роутеров (IAuthApi - ISkillMapApi) вместе образуют REST API. Клиент обращается к данным только через них (X3), поэтому клиент и сервер разрабатываются и развёртываются отдельно. Модули клиента подключаются тегами `script` и публикуют интерфейсы глобальными объектами `window.SkillPathAPI`, `window.SkillPathAuth` и т. д. На сервере интерфейс модуля - набор его функций.
 
-Цепочка вызова: Views → ApiClient → роутер → сервис → ConnectionPool → DB. Роутер получает пул и пользователя через IDeps и передаёт соединение сервису: DirectionsRouter - DirectionMatcher, AssessmentsRouter - AssessmentService (при завершении оценки она вызывает ReadinessCalculator), DirectoryRouter - DirectoryService. Правило рассылки «кому и когда» - в ReminderService, канал доставки - за интерфейсом Notifier: канал (почта, Telegram) заменяется без изменения остального кода.
+Цепочка вызова: Views → ApiClient → роутер → сервис → ConnectionPool → DB. Роутер получает пул и пользователя через IDeps и передаёт соединение сервису: DirectionsRouter - DirectionMatcher, AssessmentsRouter - AssessmentService (при завершении оценки она вызывает ReadinessCalculator), DirectoryRouter - DirectoryService, SkillMapRouter - SkillMapService (она берёт текущие уровни и считает процент через ReadinessCalculator). Правило рассылки «кому и когда» - в ReminderService, канал доставки - за интерфейсом Notifier: канал (почта, Telegram) заменяется без изменения остального кода.
 
 ## Узлы развёртывания
 | Узел | Размещено | Связи |
 |---|---|---|
 | Устройство пользователя (браузер) | Клиентские компоненты; `localStorage`: токен сессии, копия справочника | HTTPS с Vercel (файлы клиента), HTTPS REST/JSON с Render |
 | Vercel | Артефакт фронтенда: `index.html`, `js`, `components`, `css`, `assets` | HTTPS с браузером; деплой из GitHub (ветка `main`) |
-| Render (план free) | Python 3.12, `uvicorn main:app`: App, 7 роутеров, Deps, Security, Config, Migrator, ConnectionPool и сервисы | REST/JSON с браузером; PostgreSQL по TLS с Neon; деплой из GitHub (ветка `main`) |
+| Render (план free) | Python 3.12, `uvicorn main:app`: App, 8 роутеров, Deps, Security, Config, Migrator, ConnectionPool и сервисы | REST/JSON с браузером; PostgreSQL по TLS с Neon; деплой из GitHub (ветка `main`) |
 | Neon | PostgreSQL, база SkillPath: таблицы миграций 001-004, `schema_migrations`, `email_outbox` | PostgreSQL по TLS с Render |
 | GitHub | Репозиторий (`main`, `dev`, `feature/*`), GitHub Actions: pytest с PostgreSQL 16 | Деплой на Vercel и Render |
 
