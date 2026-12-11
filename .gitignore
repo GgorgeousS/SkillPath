@@ -18,3 +18,4 @@ node_modules/
 # Резервные копии БД (содержат ПДн)
 backups/
 *.dump
+

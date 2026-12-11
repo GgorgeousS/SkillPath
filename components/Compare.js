@@ -12,7 +12,7 @@
 
       const rows = Vue.computed(() => {
         const recommended = (state.recommended_directions || []).slice(0, 3);
-        // Рекомендованные направления поднимаем наверх, остальные — в исходном порядке.
+        // Рекомендованные направления поднимаем наверх, остальные - в исходном порядке.
         const order = recommended.concat(D.ALL.filter((d) => !recommended.includes(d)));
         return order.map((key) => {
           const i = D.info(key);

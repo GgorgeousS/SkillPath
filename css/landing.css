@@ -1,5 +1,5 @@
-/* Лендинг. Светлая тема — исходная палитра SkillPath (сиреневый → голубой),
-   тёмная — «Space gradients» (тёмно-синий → фиолетовый → розовый).
+/* Лендинг. Светлая тема - исходная палитра SkillPath (сиреневый → голубой),
+   тёмная - «Space gradients» (тёмно-синий → фиолетовый → розовый).
    Все цвета заданы переменными: тёмные значения переопределяются в конце файла. */
 
 .lp{
@@ -188,7 +188,7 @@
 .lp-hero__grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr);gap:40px;align-items:end}
 .lp-hero__side{display:grid;gap:16px}
 .lp-stat{padding:24px;display:flex;flex-direction:column;gap:6px}
-/* Карточки лежат поверх шара — фон плотнее, чтобы текст читался */
+/* Карточки лежат поверх шара - фон плотнее, чтобы текст читался */
 .lp-hero__side .lp-glass,.lp-mini .lp-glass{background:var(--lp-card-hero)}
 .lp-stat__label{font-size:12px;color:var(--lp-muted)}
 .lp-stat__num{font-size:clamp(34px,4vw,50px);font-weight:600;letter-spacing:-.03em;line-height:1.05}
