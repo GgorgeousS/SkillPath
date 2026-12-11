@@ -16,6 +16,8 @@
         interests: [],
       },
       recommended_directions: [],
+      // Число совпадений с областями по коду направления (результат подбора).
+      direction_matches: {},
       selected_direction: '',
       roadmap: {
         strengths: [],
@@ -50,13 +52,20 @@
       state.profile.persona_type = String(parsed.profile.persona_type || 'student');
     }
     if (parsed.survey && typeof parsed.survey === 'object') {
+      // Области интересов - id из справочника; старые теги опроса (строки) отбрасываются.
       state.survey.interests = Array.isArray(parsed.survey.interests)
-        ? parsed.survey.interests.filter(Boolean)
+        ? parsed.survey.interests.filter((x) => Number.isInteger(x) && x > 0)
         : [];
     }
     const code = window.SkillPathDirections.normalizeCode;
     if (Array.isArray(parsed.recommended_directions)) {
       state.recommended_directions = parsed.recommended_directions.filter(Boolean).map(code);
+    }
+    if (parsed.direction_matches && typeof parsed.direction_matches === 'object') {
+      Object.keys(parsed.direction_matches).forEach((k) => {
+        const n = Number(parsed.direction_matches[k]);
+        if (n > 0) state.direction_matches[code(k)] = n;
+      });
     }
     if (typeof parsed.selected_direction === 'string') {
       state.selected_direction = code(parsed.selected_direction);
