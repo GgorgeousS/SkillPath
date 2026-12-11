@@ -54,6 +54,22 @@
         return helper.planStats(helper.buildPlanModel(state));
       });
 
+      // История оценок (ПЛ3): завершённые оценки с сервера.
+      const assessments = Vue.ref([]);
+      const assessmentsError = Vue.ref('');
+      async function loadAssessments() {
+        const res = await window.SkillPathAPI.getAssessments();
+        if (res.error) {
+          assessmentsError.value = res.error.message;
+          return;
+        }
+        assessments.value = res.data.assessments.map((a) => ({
+          ...a,
+          when: new Date(a.completed_at).toLocaleDateString('ru-RU', { dateStyle: 'medium' }),
+        }));
+      }
+      Vue.onMounted(loadAssessments);
+
       const hasSavedPlan = Vue.computed(() => !!(state.plan && state.plan.saved_at));
       const hasDirection = Vue.computed(() => !!directionKey.value);
 
@@ -110,6 +126,8 @@
         hasSavedPlan,
         nextAction,
         history,
+        assessments,
+        assessmentsError,
         syncText,
         busy,
         error,
@@ -183,6 +201,18 @@
                       <option v-for="p in PERSONAS" :key="p.value" :value="p.value">{{ p.label }}</option>
                     </select>
                   </div>
+                </div>
+
+                <div class="panel">
+                  <div class="h2">История оценок</div>
+                  <ol class="assessment-history" v-if="assessments.length">
+                    <li v-for="a in assessments" :key="a.id">
+                      <span>{{ a.direction.title }}, {{ a.position ? a.position.title : '' }}: <strong>{{ a.readiness }} %</strong></span>
+                      <span class="small">{{ a.when }}</span>
+                    </li>
+                  </ol>
+                  <div class="note error" v-else-if="assessmentsError" role="alert">Не удалось загрузить историю оценок: {{ assessmentsError }}</div>
+                  <div class="note" v-else>Завершённых оценок пока нет.</div>
                 </div>
 
                 <div class="panel">

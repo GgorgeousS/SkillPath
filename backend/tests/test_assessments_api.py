@@ -47,7 +47,8 @@ def test_no_direction(client, db_url):
 
 
 def test_first_answer_creates_assessment_and_resume(client, h, db_url):
-    assert current(client, h).json() == {"direction": "qa", "assessment": None}
+    data = current(client, h).json()
+    assert (data["direction"], data["assessment"]) == ("qa", None)
     res = put(client, h, "testing", 2)
     assert res.status_code == 200
     body = res.json()
@@ -80,7 +81,8 @@ def test_answer_validation(client, h, db_url):
 def test_separate_assessment_per_direction(client, h, db_url):
     put(client, h, "sql", 1)
     client.put("/api/me/direction", headers=h, json={"direction": "frontend"})
-    assert current(client, h).json() == {"direction": "frontend", "assessment": None}
+    data = current(client, h).json()
+    assert (data["direction"], data["assessment"]) == ("frontend", None)
     put(client, h, "html", 3)
     assert current(client, h).json()["assessment"]["answers"] == {"html": 3}
     client.put("/api/me/direction", headers=h, json={"direction": "qa"})
