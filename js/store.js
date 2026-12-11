@@ -19,10 +19,6 @@
       // Число совпадений с областями по коду направления (результат подбора).
       direction_matches: {},
       selected_direction: '',
-      roadmap: {
-        strengths: [],
-        gaps: [],
-      },
       plan: {
         duration_months: 6,
         text: '',
@@ -32,8 +28,6 @@
         pace: 'normal',
       },
       history: [],
-      // Уровень навыка по коду справочника; навыка нет в объекте - значит «не знаю».
-      skills: {},
     };
   }
 
@@ -71,13 +65,6 @@
       state.selected_direction = code(parsed.selected_direction);
     }
 
-    if (parsed.roadmap && typeof parsed.roadmap === 'object') {
-      state.roadmap.strengths = Array.isArray(parsed.roadmap.strengths)
-        ? parsed.roadmap.strengths.filter(Boolean)
-        : [];
-      state.roadmap.gaps = Array.isArray(parsed.roadmap.gaps) ? parsed.roadmap.gaps.filter(Boolean) : [];
-    }
-
     if (parsed.plan && typeof parsed.plan === 'object') {
       state.plan.duration_months = Number(parsed.plan.duration_months || 6) || 6;
       state.plan.text = String(parsed.plan.text || '');
@@ -95,16 +82,6 @@
         .map((e) => ({ ts: String(e.ts || ''), type: String(e.type || ''), text: String(e.text) }))
         .slice(-HISTORY_LIMIT);
     }
-    if (parsed.skills && typeof parsed.skills === 'object') {
-      Object.keys(parsed.skills).forEach((k) => {
-        if (!/^[a-z0-9-]{1,40}$/.test(k)) return;
-        const v = parsed.skills[k];
-        if (v === true) state.skills[k] = 'yes';
-        else if (v === 'mid' || v === 'yes') state.skills[k] = v;
-        else state.skills[k] = 'no';
-      });
-    }
-
     return state;
   }
 
@@ -132,8 +109,42 @@
     }
   }
 
+  // Карта навыков (ПЛ4) с сервера: статусы навыков по последней завершённой оценке. В user_state не сохраняется.
+  const skillMap = Vue.reactive({ data: null, loading: false, error: null });
+  let mapRequest = 0;
+
+  async function loadSkillMap() {
+    const my = ++mapRequest;
+    skillMap.loading = true;
+    skillMap.error = null;
+    const res = await window.SkillPathAPI.getSkillMap();
+    if (my !== mapRequest) return;
+    skillMap.loading = false;
+    if (res.error) {
+      skillMap.error = res.error;
+      skillMap.data = null;
+      return;
+    }
+    skillMap.data = res.data;
+  }
+
+  // Статус навыка на карте: mastered | in_progress | gap | not_required; '' - оценки нет.
+  function skillStatus(code) {
+    const d = skillMap.data;
+    if (!d) return '';
+    for (const sec of d.sections) {
+      const s = sec.skills.find((x) => x.code === code);
+      if (s) return s.status;
+    }
+    return '';
+  }
+
   function reset() {
     assign(defaultState());
+    mapRequest++;
+    skillMap.data = null;
+    skillMap.loading = false;
+    skillMap.error = null;
   }
 
   // Направление, с которым работают экраны: выбранное, иначе первое рекомендованное, иначе первое в справочнике.
@@ -143,19 +154,14 @@
     return D.info(d) ? d : D.defaultCode();
   }
 
-  // Навыки без оценки получают уровень «не знаю», чтобы переключатели в чек-листе были заполнены.
-  function ensureSkills(codes) {
-    (codes || []).forEach((k) => {
-      if (!state.skills[k]) state.skills[k] = 'no';
-    });
-  }
-
   window.SkillPathStore = {
     state,
     reset,
     replaceState,
     logEvent,
     currentDirection,
-    ensureSkills,
+    skillMap,
+    loadSkillMap,
+    skillStatus,
   };
 })();

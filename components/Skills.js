@@ -11,14 +11,10 @@
     { value: 3, label: '3', text: 'Уверенно владею' },
   ];
 
-  // Копия для экранов на старой шкале (карта, план, прогресс, профиль) - удалить в задаче 3.3.
-  const LEGACY = ['no', 'mid', 'mid', 'yes'];
-
   // ПЛ3: чек-лист по разделам с автосохранением ответов (SAVE_ANSWER), завершение по F3; А1 - А4.
   window.SkillPathComponents.Skills = {
     name: 'Skills',
     setup() {
-      const state = SkillPathStore.state;
       const router = VueRouter.useRouter();
       const D = window.SkillPathDirections;
 
@@ -62,10 +58,6 @@
       });
       const answered = Vue.computed(() => skills.value.filter((s) => answers[s.key] !== undefined).length);
 
-      function mirror(code, level) {
-        state.skills[code] = LEGACY[level];
-      }
-
       async function load() {
         loading.value = true;
         loadError.value = '';
@@ -85,9 +77,7 @@
         Object.keys(saved).forEach((k) => {
           answers[k] = saved[k];
           status[k] = 'saved';
-          mirror(k, saved[k]);
         });
-        SkillPathStore.ensureSkills(skills.value.map((s) => s.key));
       }
 
       async function save(code, level) {
@@ -102,7 +92,6 @@
           return;
         }
         status[code] = 'saved';
-        mirror(code, level);
         missing.value = missing.value.filter((k) => k !== code);
       }
 
@@ -129,6 +118,7 @@
           return;
         }
         result.value = res.data;
+        SkillPathStore.loadSkillMap();
         SkillPathStore.logEvent(
           'skills',
           'Оценка навыков завершена (' + info.value.title + '): готовность ' + res.data.readiness + ' %'

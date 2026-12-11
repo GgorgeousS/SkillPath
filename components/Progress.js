@@ -13,17 +13,12 @@
       const direction = Vue.computed(() => SkillPathStore.currentDirection());
       const trackedSkills = Vue.computed(() => D.skillsOf(direction.value));
 
-      const done = Vue.computed(() => {
-        return trackedSkills.value
-          .filter((s) => state.skills[s.key] === 'yes')
-          .map((s) => s.label);
-      });
-
-      const remaining = Vue.computed(() => {
-        return trackedSkills.value
-          .filter((s) => state.skills[s.key] !== 'yes')
-          .map((s) => s.label);
-      });
+      // Статус «освоено» из /api/skill-map временно, до PlanBuilder (задача 4.1).
+      Vue.onMounted(SkillPathStore.loadSkillMap);
+      const mastered = (code) => SkillPathStore.skillStatus(code) === 'mastered';
+      const done = Vue.computed(() => trackedSkills.value.filter((s) => mastered(s.key)).map((s) => s.label));
+      const needed = (code) => !['mastered', 'not_required'].includes(SkillPathStore.skillStatus(code));
+      const remaining = Vue.computed(() => trackedSkills.value.filter((s) => needed(s.key)).map((s) => s.label));
 
 
       // Краткая сводка roadmap: раздел → процент изучения (подробно - на экране Roadmap).

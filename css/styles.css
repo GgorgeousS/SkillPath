@@ -728,8 +728,23 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
 .rm__meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
 .rm__percent{font-weight:800;font-size:14px;color:#4a3cc2}
 .rm__level{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:var(--chip)}
-.rm__level--yes{background:rgba(108,92,231,.12);border-color:rgba(108,92,231,.35);color:#4a3cc2}
-.rm__level--mid{background:rgba(77,163,255,.14);border-color:rgba(77,163,255,.4);color:#0b5cad}
+.rm__level--mastered{background:rgba(76,217,100,.12);border-color:rgba(76,217,100,.45);color:#116b2e}
+.rm__level--in_progress{background:rgba(77,163,255,.14);border-color:rgba(77,163,255,.4);color:#0b5cad}
+.rm__level--gap{background:rgba(255,99,99,.10);border-color:rgba(255,99,99,.40);color:#8b0000}
+
+/* Карта навыков (ПЛ4) */
+.map-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.map-section{margin-top:14px}
+.map-skills,.map-gaps{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.map-skills li,.map-gaps li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 10px;border:1px solid var(--border);border-radius:12px}
+.map-skills li > span:first-child,.map-gaps li > span:first-child{flex:1 1 160px;min-width:0}
+.map-skills li.is-mastered{border-color:rgba(76,217,100,.45)}
+.map-skills li.is-gap{border-color:rgba(255,99,99,.40)}
+.map-skills li.is-not_required{opacity:.7}
+.map-history__list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.map-history__list li{display:grid;grid-template-columns:110px 1fr 48px;align-items:center;gap:8px}
+.map-history__bar{height:8px;border-radius:999px;background:var(--chip);overflow:hidden;border:1px solid var(--border)}
+.map-history__bar span{display:block;height:100%;background:linear-gradient(90deg,#6c5ce7,#4da3ff)}
 .rm__desc{margin:12px 0 0;font-size:14px;line-height:1.4;color:var(--muted)}
 .rm__bar{height:8px;margin-top:12px}
 

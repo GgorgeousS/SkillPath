@@ -38,15 +38,6 @@
       const directionKey = Vue.computed(() => state.selected_direction || '');
       const directionTitle = Vue.computed(() => (directionKey.value ? D.title(directionKey.value) : 'Не выбрано'));
 
-      const readiness = Vue.computed(() => {
-        const info = D.info(directionKey.value);
-        if (!info || !info.skills.length) return null;
-        const sum = info.skills.reduce((acc, k) => {
-          const v = state.skills[k];
-          return acc + (v === 'yes' ? 1 : v === 'mid' ? 0.5 : 0);
-        }, 0);
-        return Math.round((sum / info.skills.length) * 100);
-      });
 
       const planStats = Vue.computed(() => {
         const helper = window.SkillPathPlan;
@@ -69,6 +60,14 @@
         }));
       }
       Vue.onMounted(loadAssessments);
+      Vue.onMounted(SkillPathStore.loadSkillMap);
+
+      // Готовность (F3) - по последней завершённой оценке целевого направления; без оценки - «-».
+      const lastAssessment = Vue.computed(() => assessments.value.find((a) => a.direction.code === directionKey.value) || null);
+      const readiness = Vue.computed(() => (lastAssessment.value ? lastAssessment.value.readiness : null));
+      const readinessLabel = Vue.computed(() =>
+        lastAssessment.value && lastAssessment.value.position ? 'Готовность к позиции «' + lastAssessment.value.position.title + '»' : 'Готовность к позиции'
+      );
 
       const hasSavedPlan = Vue.computed(() => !!(state.plan && state.plan.saved_at));
       const hasDirection = Vue.computed(() => !!directionKey.value);
@@ -122,6 +121,7 @@
         displayName,
         directionTitle,
         readiness,
+        readinessLabel,
         planStats,
         hasSavedPlan,
         nextAction,
@@ -167,7 +167,7 @@
                   <strong class="cab-stat__value">{{ directionTitle }}</strong>
                 </div>
                 <div class="panel cab-stat">
-                  <span class="small">Готовность к junior</span>
+                  <span class="small">{{ readinessLabel }}</span>
                   <strong class="cab-stat__value">{{ readiness === null ? '-' : readiness + '%' }}</strong>
                 </div>
                 <div class="panel cab-stat">
