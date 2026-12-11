@@ -63,6 +63,7 @@
 
   function errorMessage(res, json) {
     if (json && typeof json.detail === 'string') return json.detail;
+    if (json && json.detail && typeof json.detail.message === 'string') return json.detail.message;
     if (res.status === 422) return 'Проверьте введённые данные: email, пароль (от 8 символов, буквы и цифры), имя.';
     return 'Ошибка сервера (HTTP ' + res.status + ')';
   }
@@ -97,7 +98,7 @@
     }
 
     if (!res.ok) {
-      return { data: null, error: { message: errorMessage(res, json), status: res.status } };
+      return { data: null, error: { message: errorMessage(res, json), status: res.status, detail: json && json.detail } };
     }
     return { data: json, error: null };
   }
@@ -118,6 +119,8 @@
     sendFeedback: (payload) => request('POST', '/api/feedback', payload),
     getDirectory: () => request('GET', '/api/directory'),
     getCurrentAssessment: () => request('GET', '/api/assessments/current'),
+    completeAssessment: () => request('POST', '/api/assessments/current/complete'),
+    getAssessments: () => request('GET', '/api/assessments'),
     saveAnswer: (skill, level) =>
       request('PUT', '/api/assessments/current/answers/' + encodeURIComponent(skill), { level }),
     matchDirections: (areaIds) => request('POST', '/api/directions/match', { area_ids: areaIds }),

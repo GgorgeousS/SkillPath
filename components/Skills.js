@@ -14,7 +14,7 @@
   // Копия для экранов на старой шкале (карта, план, прогресс, профиль) - удалить в задаче 3.3.
   const LEGACY = ['no', 'mid', 'mid', 'yes'];
 
-  // ПЛ3 п.1-4: чек-лист по разделам с автосохранением каждого ответа (SAVE_ANSWER), А1, А2.
+  // ПЛ3: чек-лист по разделам с автосохранением ответов (SAVE_ANSWER), завершение по F3; А1 - А4.
   window.SkillPathComponents.Skills = {
     name: 'Skills',
     setup() {
@@ -30,12 +30,25 @@
       // Состояние сохранения по навыку: 'saving' | 'saved' | 'error'.
       const status = Vue.reactive({});
       const errors = Vue.reactive({});
+      const position = Vue.ref(null);
+      const mandatory = Vue.ref([]);
+      const missing = Vue.ref([]);
+      const completing = Vue.ref(false);
+      const completeError = Vue.ref('');
+      const calcError = Vue.ref(false);
+      const result = Vue.ref(null);
 
       const info = Vue.computed(() => D.info(direction.value) || { title: '', cover: '' });
       const skills = Vue.computed(() =>
         (info.value.skills || []).map((code) => {
           const s = D.SKILL_INFO[code] || {};
-          return { key: code, label: s.label || code, desc: s.desc || '', section: s.section || 'Другое' };
+          return {
+            key: code,
+            label: s.label || code,
+            desc: s.desc || '',
+            section: s.section || 'Другое',
+            mandatory: mandatory.value.includes(code),
+          };
         })
       );
       const sections = Vue.computed(() => {
@@ -65,6 +78,8 @@
           return;
         }
         direction.value = res.data.direction;
+        position.value = res.data.position;
+        mandatory.value = res.data.mandatory || [];
         Object.keys(answers).forEach((k) => delete answers[k]);
         const saved = (res.data.assessment && res.data.assessment.answers) || {};
         Object.keys(saved).forEach((k) => {
@@ -88,19 +103,52 @@
         }
         status[code] = 'saved';
         mirror(code, level);
+        missing.value = missing.value.filter((k) => k !== code);
       }
 
-      function next() {
+      // ПЛ3 п.5-8: проверка обязательных (А3), расчёт F3 на сервере, ошибка расчёта (А4).
+      async function complete() {
+        if (completing.value) return;
+        completing.value = true;
+        completeError.value = '';
+        calcError.value = false;
+        const res = await window.SkillPathAPI.completeAssessment();
+        completing.value = false;
+        if (res.error) {
+          const detail = res.error.detail;
+          if (res.error.status === 422 && detail && Array.isArray(detail.missing)) {
+            missing.value = detail.missing;
+            completeError.value = 'Укажите уровень для обязательных навыков: ' + detail.missing.length;
+            await Vue.nextTick();
+            const first = document.querySelector('.skill-item.is-missing');
+            if (first && first.scrollIntoView) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+          }
+          if (res.error.status === 503 || res.error.status === 0) calcError.value = true;
+          completeError.value = res.error.message;
+          return;
+        }
+        result.value = res.data;
         SkillPathStore.logEvent(
           'skills',
-          'Оценка навыков (' + info.value.title + '): отвечено ' + answered.value + ' из ' + skills.value.length
+          'Оценка навыков завершена (' + info.value.title + '): готовность ' + res.data.readiness + ' %'
         );
+      }
+
+      const resultDate = Vue.computed(() =>
+        result.value ? new Date(result.value.completed_at).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' }) : ''
+      );
+
+      function next() {
         router.push('/roadmap');
       }
 
       Vue.onMounted(load);
 
-      return { LEVELS, loading, loadError, noDirection, info, sections, skills, answers, status, errors, answered, load, save, next };
+      return {
+        LEVELS, loading, loadError, noDirection, info, sections, skills, answers, status, errors, answered,
+        position, missing, completing, completeError, calcError, result, resultDate, load, save, next, complete,
+      };
     },
     template: `
       <main class="page" id="main">
@@ -133,13 +181,26 @@
                 </div>
               </div>
 
+              <template v-else-if="result">
+                <div class="note success" role="status">
+                  <div class="h2">Оценка завершена</div>
+                  <p style="margin-top:6px">
+                    Готовность к позиции «{{ result.position.title }}» по направлению {{ result.direction.title }}:
+                    <strong>{{ result.readiness }} %</strong>
+                  </p>
+                  <p class="small">{{ resultDate }}. Результат сохранён в истории оценок.</p>
+                </div>
+              </template>
+
               <template v-else>
                 <div class="hint" role="note">
                   <strong>Шаг 2 из 4.</strong> Укажите уровень каждого навыка. Ответы сохраняются сразу - можно прерваться и продолжить позже.
                 </div>
 
                 <div class="h2" style="margin-top:12px">{{ info.title }}</div>
-                <p class="small" aria-live="polite">Отвечено {{ answered }} из {{ skills.length }}</p>
+                <p class="small" aria-live="polite">
+                  Отвечено {{ answered }} из {{ skills.length }}<span v-if="position">. Готовность считается для позиции «{{ position.title }}», обязательные навыки отмечены</span>
+                </p>
 
                 <div class="note level-legend">
                   <div v-for="l in LEVELS" :key="l.value"><strong>{{ l.label }}</strong> - {{ l.text }}</div>
@@ -148,15 +209,21 @@
                 <section v-for="sec in sections" :key="sec.title" class="skill-section">
                   <h2 class="h2">{{ sec.title }}</h2>
                   <div class="list skill-list">
-                    <div v-for="s in sec.skills" :key="s.key" class="list-item skill-item" :class="{ 'is-error': status[s.key] === 'error' }">
+                    <div
+                      v-for="s in sec.skills"
+                      :key="s.key"
+                      class="list-item skill-item"
+                      :class="{ 'is-error': status[s.key] === 'error', 'is-missing': missing.includes(s.key) }"
+                    >
                       <div class="skill-head">
-                        <span class="title">{{ s.label }}</span>
+                        <span class="title">{{ s.label }} <span v-if="s.mandatory" class="tag">обязательный</span></span>
                         <span class="small skill-status" aria-live="polite">
                           <template v-if="status[s.key] === 'saving'">Сохраняем…</template>
                           <template v-else-if="status[s.key] === 'saved'">Сохранено</template>
                         </span>
                       </div>
                       <p class="small">{{ s.desc }}</p>
+                      <p v-if="missing.includes(s.key)" class="small skill-missing">Укажите уровень - навык обязательный</p>
                       <div class="levels" role="radiogroup" :aria-label="'Уровень: ' + s.label">
                         <label v-for="l in LEVELS" :key="s.key + '-' + l.value" class="level" :title="l.text">
                           <input
@@ -176,11 +243,21 @@
                     </div>
                   </div>
                 </section>
+
+                <div v-if="completeError" class="note error" role="alert" style="margin-top:12px">
+                  <div>{{ completeError }}</div>
+                  <div v-if="calcError" class="actions" style="margin-top:10px">
+                    <button type="button" class="btn-ghost" :disabled="completing" @click="complete">Повторить расчёт</button>
+                  </div>
+                </div>
               </template>
             </div>
 
             <div class="sticky-footer" v-if="!loading && !noDirection && !loadError">
-              <button class="btn btn-primary" type="button" @click="next">Далее</button>
+              <button v-if="result" class="btn btn-primary" type="button" @click="next">К карте навыков</button>
+              <button v-else class="btn btn-primary" type="button" :disabled="completing" @click="complete">
+                {{ completing ? 'Считаем…' : 'Завершить оценку' }}
+              </button>
             </div>
           </div>
         </div>
