@@ -235,7 +235,12 @@ a:hover{color:var(--accent)}
 .skill-item .skill-status{white-space:nowrap}
 .skill-item .levels{flex-wrap:wrap;justify-content:flex-start;border-radius:12px}
 .skill-item .level{flex:0 1 auto;justify-content:flex-start}
-.skill-item.is-error{border-color:rgba(255, 99, 99, .55)}
+.skill-item.is-error,.skill-item.is-missing{border-color:rgba(255, 99, 99, .55)}
+.skill-item.is-missing{background:rgba(255, 99, 99, .06)}
+.skill-missing{color:#b00020;font-weight:600}
+html[data-theme="dark"] .skill-missing{color:#ff8a8a}
+.assessment-history{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.assessment-history li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .level-legend{display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:4px 12px;margin-top:8px}
 
 input[type="checkbox"]{
