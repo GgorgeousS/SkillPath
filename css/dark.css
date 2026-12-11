@@ -1,5 +1,5 @@
 /* Тёмная тема (переключается кнопкой в меню, значение хранится в localStorage).
-   Палитра — «Space gradients»: #03042C / #172090 / #483ACC / #935AF0 / #F897FE. */
+   Палитра - «Space gradients»: #03042C / #172090 / #483ACC / #935AF0 / #F897FE. */
 
 html[data-theme="dark"]{
   color-scheme:dark;
@@ -70,7 +70,7 @@ html[data-theme="dark"] .sitenav__links a{color:#DDE0FF}
 html[data-theme="dark"] .sitenav__links a:hover{background:rgba(255,255,255,.1)}
 html[data-theme="dark"] .sitenav__links a[aria-current="page"]{color:#03042C;background:linear-gradient(100deg,#F897FE,#935AF0)}
 
-/* иллюстрации направлений нарисованы на светлом фоне — слегка приглушаем */
+/* иллюстрации направлений нарисованы на светлом фоне - слегка приглушаем */
 html[data-theme="dark"] .media-img{filter:brightness(.86) saturate(1.05)}
 
 /* auth + cabinet */
@@ -89,12 +89,12 @@ html[data-theme="dark"] .auth__aside::before,
 html[data-theme="dark"] .auth__aside::after{background:rgba(3,4,44,.10)}
 html[data-theme="dark"] .input-icon__toggle:hover{background:rgba(255,255,255,.08)}
 
-/* основная кнопка: как на лендинге — розово-фиолетовый градиент и тёмный текст */
+/* основная кнопка: как на лендинге - розово-фиолетовый градиент и тёмный текст */
 html[data-theme="dark"] .btn-primary,
 html[data-theme="dark"] a.btn.btn-primary{background:linear-gradient(100deg,#F897FE,#935AF0);color:#03042C}
 html[data-theme="dark"] .tabs__tab{color:#B4B8E6}
 
-/* логотип чёрный — на тёмном фоне делаем его белым и добавляем мягкое свечение */
+/* логотип чёрный - на тёмном фоне делаем его белым и добавляем мягкое свечение */
 html[data-theme="dark"] .logo-mini{
   filter:invert(1) drop-shadow(0 0 6px rgba(248,151,254,.75)) drop-shadow(0 0 16px rgba(147,90,240,.6));
 }
