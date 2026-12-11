@@ -61,8 +61,9 @@ html[data-theme="dark"] .btn-danger{color:#FF9AA8;border-color:#FF9AA8}
 
 /* roadmap */
 html[data-theme="dark"] .rm__percent{color:#D2C4FF}
-html[data-theme="dark"] .rm__level--yes{color:#D9CCFF}
-html[data-theme="dark"] .rm__level--mid{color:#A9D6FF}
+html[data-theme="dark"] .rm__level--mastered{color:#9EE6B0}
+html[data-theme="dark"] .rm__level--in_progress{color:#A9D6FF}
+html[data-theme="dark"] .rm__level--gap{color:#FF9AA8}
 
 /* navigation */
 html[data-theme="dark"] .sitenav{background:rgba(3,4,44,.82);border-bottom-color:rgba(147,90,240,.3)}

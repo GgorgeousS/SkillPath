@@ -3,10 +3,12 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
+  // Статусы карты навыков (ПЛ4).
   const LEVEL_LABELS = {
-    yes: 'Освоено',
-    mid: 'Есть база',
-    no: 'Нужно изучить',
+    mastered: 'Освоено',
+    in_progress: 'В процессе',
+    gap: 'Пробел',
+    not_required: 'Не требуется',
   };
 
   // Вертикальный timeline: разделы (навыки) чередуются слева и справа от линии,
@@ -34,7 +36,7 @@
               <div class="rm__headtext">
                 <h3 class="rm__title">{{ s.title }}</h3>
                 <div class="rm__meta">
-                  <span class="rm__level" v-if="s.id !== 'project'" :class="'rm__level--' + s.level">{{ LEVEL_LABELS[s.level] }}</span>
+                  <span class="rm__level" v-if="s.id !== 'project' && LEVEL_LABELS[s.level]" :class="'rm__level--' + s.level">{{ LEVEL_LABELS[s.level] }}</span>
                   <span class="rm__percent">{{ s.percent }}%</span>
                 </div>
               </div>
