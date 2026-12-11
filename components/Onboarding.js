@@ -9,8 +9,8 @@
     {
       n: '01',
       title: 'Выбор направления',
-      text: 'Отметьте интересы и получите 2–3 подходящих направления в IT с примерами задач специалиста.',
-      tags: ['Опрос по интересам', '2–3 рекомендации', 'Сравнение направлений'],
+      text: 'Отметьте интересы и получите 2-3 подходящих направления в IT с примерами задач специалиста.',
+      tags: ['Опрос по интересам', '2-3 рекомендации', 'Сравнение направлений'],
     },
     {
       n: '02',
@@ -27,13 +27,13 @@
     {
       n: '04',
       title: 'Трекинг прогресса',
-      text: 'Отмечайте выполненные задания — проценты по темам и разделам roadmap обновляются сами.',
+      text: 'Отмечайте выполненные задания - проценты по темам и разделам roadmap обновляются сами.',
       tags: ['Отметки заданий', 'Проценты по темам', 'История обучения'],
     },
   ];
 
   const BENEFITS = [
-    { icon: '◆', title: 'Всё в одном месте', text: 'Профориентация, оценка навыков, план и трекер — не нужно собирать данные из разных сервисов.' },
+    { icon: '◆', title: 'Всё в одном месте', text: 'Профориентация, оценка навыков, план и трекер - не нужно собирать данные из разных сервисов.' },
     { icon: '◇', title: 'Понятная оценка', text: 'Roadmap и процент готовности к junior показывают, что доучить в первую очередь.' },
     { icon: '✦', title: 'Личный план', text: 'Шаги строятся под ваше направление, уровень навыков и выбранный темп.' },
     { icon: '○', title: 'Без установки', text: 'Работает в браузере на компьютере, планшете и смартфоне.' },
@@ -132,12 +132,12 @@
                 <button v-if="hasProgress" class="lp-btn lp-btn--ghost" type="button" @click="resume">Продолжить обучение</button>
                 <button v-if="!loggedIn" class="lp-btn lp-btn--ghost" type="button" @click="scrollToHow">Как это работает</button>
               </div>
-              <p class="lp-auth-note" v-if="!loggedIn">Чтобы пройти опрос и сохранять прогресс, понадобится аккаунт — регистрация займёт минуту.</p>
+              <p class="lp-auth-note" v-if="!loggedIn">Чтобы пройти опрос и сохранять прогресс, понадобится аккаунт - регистрация займёт минуту.</p>
 
               <div class="lp-mini">
                 <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Направления</span><span class="lp-mini__num">8</span></div>
                 <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Навыки</span><span class="lp-mini__num">30+</span></div>
-                <div class="lp-glass lp-mini__card"><span class="lp-mini__label">План</span><span class="lp-mini__num">14–60<small> дн.</small></span></div>
+                <div class="lp-glass lp-mini__card"><span class="lp-mini__label">План</span><span class="lp-mini__num">14-60<small> дн.</small></span></div>
               </div>
             </div>
 
@@ -145,7 +145,7 @@
               <div class="lp-glass lp-stat">
                 <span class="lp-stat__label">Первый опрос</span>
                 <span class="lp-stat__num">5 мин</span>
-                <span class="lp-stat__text">и вы получите 2–3 рекомендованных направления</span>
+                <span class="lp-stat__text">и вы получите 2-3 рекомендованных направления</span>
               </div>
               <div class="lp-glass lp-stat">
                 <span class="lp-stat__num">4 шага</span>
@@ -164,7 +164,7 @@
           <div class="lp-wrap lp-about__grid">
             <span class="lp-pill lp-pill--small" data-reveal><i class="lp-pill__dot"></i>О сервисе</span>
             <h2 class="lp-statement" id="about-title" data-reveal>
-              Мы помогаем <span class="lp-accent">выбрать направление</span>, честно <span class="lp-accent">оценить навыки</span> и пройти путь до первой работы — с <span class="lp-accent">планом</span>, который подстраивается под ваш темп.
+              Мы помогаем <span class="lp-accent">выбрать направление</span>, честно <span class="lp-accent">оценить навыки</span> и пройти путь до первой работы - с <span class="lp-accent">планом</span>, который подстраивается под ваш темп.
             </h2>
           </div>
         </section>
@@ -174,7 +174,7 @@
           <div class="lp-wrap lp-bento">
             <article class="lp-glass lp-bento__big" data-reveal>
               <span class="lp-pill lp-pill--small"><i class="lp-pill__dot"></i>Без установки и регистрации</span>
-              <h2 class="lp-h2">Откройте в браузере — <span class="lp-grad">и начните</span></h2>
+              <h2 class="lp-h2">Откройте в браузере - <span class="lp-grad">и начните</span></h2>
               <button class="lp-btn lp-btn--dark" type="button" @click="start">Начать опрос</button>
 
               <div class="lp-mock" aria-label="Пример карточек roadmap">
@@ -268,11 +268,11 @@
           <div class="lp-wrap">
             <div class="lp-cta__box" data-reveal>
               <h2 class="lp-h2" id="cta-title">Готовы выбрать<br /><span class="lp-grad">своё направление?</span></h2>
-              <p class="lp-text">Пройдите короткий опрос — и уже через 5 минут увидите подходящие направления.</p>
+              <p class="lp-text">Пройдите короткий опрос - и уже через 5 минут увидите подходящие направления.</p>
               <button class="lp-btn lp-btn--primary" type="button" @click="start">Пройти опрос</button>
             </div>
             <footer class="lp-footer">
-              <span>SkillPath — ваш путь в IT</span>
+              <span>SkillPath - ваш путь в IT</span>
               <nav aria-label="Дополнительные ссылки">
                 <router-link to="/knowledge">База знаний</router-link>
                 <router-link to="/compare">Направления</router-link>

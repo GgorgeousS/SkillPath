@@ -86,7 +86,7 @@
 
     if (!helper || typeof helper.graphFor !== 'function') {
       return {
-        title: 'План обучения — ' + total + ' дней',
+        title: 'План обучения - ' + total + ' дней',
         goal: 'Сформируйте карту навыков, чтобы получить план по дням.',
         weeks: [],
         flatDays: [],
@@ -99,7 +99,7 @@
     const idToLabel = Object.create(null);
     g.nodes.forEach((n) => (idToLabel[n.id] = n.label));
 
-    // Уже освоенные навыки в план не включаем; если освоено всё — повторяем весь набор.
+    // Уже освоенные навыки в план не включаем; если освоено всё - повторяем весь набор.
     const all = orderIds.map((id) => ({ id, label: idToLabel[id] || id }));
     const gaps = all.filter((s) => !state.skills || state.skills[s.id] !== 'yes');
     const core = gaps.length ? gaps : all;
@@ -149,13 +149,13 @@
         return mk(day, [
           'Повторение: пройтись по всем темам и пробелам',
           'Подготовить резюме + короткий рассказ о проекте',
-          'План на следующий период: усилить 1–2 слабых навыка',
+          'План на следующий период: усилить 1-2 слабых навыка',
         ], { kind: 'project' });
       }
       if (day % 7 === 0) {
         return mk(day, [
           'Повторение недели: тезисы + конспект',
-          'Практика: 3–5 задач по темам недели',
+          'Практика: 3-5 задач по темам недели',
           'Итог недели: отметить, что уже уверенно получается',
         ]);
       }
@@ -181,10 +181,10 @@
       }
 
       const raw = [
-        'Теория: ' + skill.label + ' — ' + stage,
-        'Практика: 3–5 упражнений по ' + skill.label,
+        'Теория: ' + skill.label + ' - ' + stage,
+        'Практика: 3-5 упражнений по ' + skill.label,
         'Мини‑задача: применить ' + skill.label + ' в маленьком кейсе',
-        'Конспект: выписать 5–7 ключевых пунктов',
+        'Конспект: выписать 5-7 ключевых пунктов',
       ];
       return mk(day, raw.slice(0, pace.tasksPerDay), extra);
     }
@@ -206,9 +206,9 @@
     for (let w = 0; w < weekCount; w += 1) {
       const from = w * 7 + 1;
       const to = Math.min((w + 1) * 7, lastStudyDay);
-      weeks.push({ title: 'Неделя ' + (w + 1) + ' — ' + weekFocus(from, to), days: [], from, to });
+      weeks.push({ title: 'Неделя ' + (w + 1) + ' - ' + weekFocus(from, to), days: [], from, to });
     }
-    weeks.push({ title: 'Финал — проект и портфолио', days: [], from: projectDay, to: finalDay });
+    weeks.push({ title: 'Финал - проект и портфолио', days: [], from: projectDay, to: finalDay });
 
     const flatDays = [];
     for (let day = 1; day <= total; day += 1) {
@@ -237,7 +237,7 @@
     return total ? Math.round((done / total) * 100) : 0;
   }
 
-  // Делим задания раздела на n подряд идущих групп — по одной на тему.
+  // Делим задания раздела на n подряд идущих групп - по одной на тему.
   function _chunkTopics(titles, tasks) {
     const n = Math.min(titles.length, tasks.length);
     const topics = [];
@@ -263,7 +263,7 @@
       const level = state.skills && state.skills[id] ? state.skills[id] : 'no';
       const tasks = days.filter((d) => d.skillId === id).reduce((acc, d) => acc.concat(d.tasks), []);
 
-      // Навык, который пользователь уже освоил, в план не попал — показываем его как пройденный.
+      // Навык, который пользователь уже освоил, в план не попал - показываем его как пройденный.
       if (!tasks.length) {
         const known = level === 'yes';
         return {
@@ -401,7 +401,7 @@
 
             <div class="content compact">
               <div class="hint" role="note">
-                <strong>Шаг 3 из 4.</strong> Выберите темп обучения — план пересчитается. Уже освоенные навыки в план не попадают. Сохраните план, чтобы отслеживать прогресс.
+                <strong>Шаг 3 из 4.</strong> Выберите темп обучения - план пересчитается. Уже освоенные навыки в план не попадают. Сохраните план, чтобы отслеживать прогресс.
               </div>
 
               <div class="panel">
@@ -432,7 +432,7 @@
                       <div class="plan-md__week"><strong>{{ w.title }}</strong></div>
 
                       <div class="plan-md__day" v-for="d in w.days" :key="d.day">
-                        <div class="plan-md__dayTitle"><strong>{{ d.header }}</strong><span v-if="d.skillLabel"> — {{ d.skillLabel }}</span></div>
+                        <div class="plan-md__dayTitle"><strong>{{ d.header }}</strong><span v-if="d.skillLabel"> - {{ d.skillLabel }}</span></div>
                         <ul class="task-list">
                           <li v-for="(t, idx) in d.tasks" :key="idx">
                             <label class="task-label">
@@ -444,7 +444,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="note" v-else>План пока не построен — вернитесь на карту навыков.</div>
+                  <div class="note" v-else>План пока не построен - вернитесь на карту навыков.</div>
                 </div>
 
                 <div class="note success" v-if="saveStatus" role="status">{{ saveStatus }}</div>

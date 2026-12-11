@@ -1,7 +1,7 @@
 {
   "name": "skillpath",
   "version": "1.0.0",
-  "description": "SkillPath — профориентационный сервис на Vue 3 CDN",
+  "description": "SkillPath - профориентационный сервис на Vue 3 CDN",
   "type": "module",
   "scripts": {
     "dev": "python -m http.server 5173",

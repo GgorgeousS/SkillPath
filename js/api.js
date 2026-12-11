@@ -68,7 +68,7 @@
     return 'Ошибка сервера (HTTP ' + res.status + ')';
   }
 
-  // opts.keepalive — для отправки данных при закрытии вкладки.
+  // opts.keepalive - для отправки данных при закрытии вкладки.
   async function request(method, path, body, opts) {
     const options = opts || {};
     const base = baseUrl();
