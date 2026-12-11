@@ -99,9 +99,10 @@
     const idToLabel = Object.create(null);
     g.nodes.forEach((n) => (idToLabel[n.id] = n.label));
 
-    // Уже освоенные навыки в план не включаем; если освоено всё - повторяем весь набор.
+    // В план - только пробелы (не освоено и нужно позиции); если пробелов нет - повторяем весь набор.
+    // Статус берётся из /api/skill-map временно, до PlanBuilder (задача 4.1).
     const all = orderIds.map((id) => ({ id, label: idToLabel[id] || id }));
-    const gaps = all.filter((s) => !state.skills || state.skills[s.id] !== 'yes');
+    const gaps = all.filter((s) => !['mastered', 'not_required'].includes(SkillPathStore.skillStatus(s.id)));
     const core = gaps.length ? gaps : all;
     const coreLabels = core.map((s) => s.label);
 
@@ -260,12 +261,12 @@
 
     const sections = order.map((id) => {
       const info = D.SKILL_INFO[id] || { label: id, desc: '', icon: '📘', topics: [] };
-      const level = state.skills && state.skills[id] ? state.skills[id] : 'no';
+      const level = SkillPathStore.skillStatus(id);
       const tasks = days.filter((d) => d.skillId === id).reduce((acc, d) => acc.concat(d.tasks), []);
 
       // Навык, который пользователь уже освоил, в план не попал - показываем его как пройденный.
       if (!tasks.length) {
-        const known = level === 'yes';
+        const known = level === 'mastered';
         return {
           id, title: info.label, icon: info.icon || '📘', desc: info.desc, level,
           percent: known ? 100 : 0,
@@ -284,7 +285,7 @@
     if (finalTasks.length) {
       const done = finalTasks.filter((t) => t.done).length;
       sections.push({
-        id: 'project', title: 'Проект и портфолио', icon: '🚀', level: 'no',
+        id: 'project', title: 'Проект и портфолио', icon: '🚀', level: '',
         desc: 'Соберите мини‑проект, оформите портфолио и подготовьтесь к собеседованиям.',
         percent: _pct(done, finalTasks.length),
         topics: _chunkTopics(PROJECT_TOPICS, finalTasks),
@@ -336,6 +337,7 @@
     setup() {
       const router = VueRouter.useRouter();
       const state = SkillPathStore.state;
+      Vue.onMounted(SkillPathStore.loadSkillMap);
 
       const paces = Object.values(PACES);
       const pace = Vue.computed({

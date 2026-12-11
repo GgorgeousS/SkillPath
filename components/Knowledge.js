@@ -7,7 +7,8 @@
     name: 'Knowledge',
     setup() {
       const D = window.SkillPathDirections;
-      const query = Vue.ref('');
+      const route = VueRouter.useRoute();
+      const query = Vue.ref(typeof route.query.q === 'string' ? route.query.q : '');
       const TYPE_TITLES = { article: 'статья', course: 'курс', video: 'видео', documentation: 'документация' };
 
       const items = Vue.computed(() => {
