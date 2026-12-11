@@ -1,0 +1,95 @@
+# 07. Компоненты и развёртывание (ПР8)
+
+Физическое представление системы: из каких модулей кода состоит SkillPath, через какие интерфейсы они связаны и на каких узлах работают. Компонент - модуль исходного кода (JS-файл клиента или Python-модуль сервера). Имена компонентов - по ролям модулей; классы управления из `04-domain-model.md` стали серверными компонентами-сервисами с теми же именами.
+
+Вид компонента: **независимый** - предоставляет интерфейс и не требует чужих; **зависимый** - только использует интерфейсы других; **оба** - предоставляет одни и использует другие.
+
+## Компоненты клиента (браузер)
+| Компонент | Файл | Назначение | Вид |
+|---|---|---|---|
+| Router | `js/app.js` | Приложение Vue и маршруты; при запуске загружает справочник и проверяет вход | зависимый |
+| Views | `components/*.js` | Экраны: области интересов, результат подбора, сравнение, чек-лист, карта, план, прогресс, база знаний, профиль, поддержка | зависимый |
+| AuthService | `js/auth.js` | Регистрация, вход, выход, удаление аккаунта, синхронизация состояния с сервером | оба |
+| Store | `js/store.js` | Состояние пользователя на клиенте | оба |
+| DirectoryLoader | `js/directions.js` | Справочник из `GET /api/directory`, копия в `localStorage` | оба |
+| UIAssets | `js/ui-assets.js` | Обложки, иконки, темы навыков | независимый |
+| ApiClient | `js/api.js` | Запросы к REST API, хранение токена сессии | оба |
+
+## Компоненты сервера (FastAPI)
+| Компонент | Файл | Назначение | Вид |
+|---|---|---|---|
+| App | `backend/main.py`, `app/factory.py` | `create_app()`: пул соединений, миграции при запуске, CORS, ограничитель частоты, подключение роутеров | зависимый |
+| AuthRouter | `app/routers/auth.py` | Регистрация, вход, выход | оба |
+| MeRouter | `app/routers/me.py` | Данные пользователя, целевое направление и области, состояние, удаление аккаунта | оба |
+| FeedbackRouter | `app/routers/feedback.py` | Приём обращений, вход необязателен | оба |
+| DirectionsRouter | `app/routers/directions.py` | Подбор направлений (ПЛ1) | оба |
+| AssessmentsRouter | `app/routers/assessments.py` | Текущая оценка, ответы, завершение, история (ПЛ3) | оба |
+| DirectoryRouter | `app/routers/directory.py` | Выдача справочника | оба |
+| HealthRouter | `app/routers/health.py` | Проверка доступности API и базы | оба |
+| Deps | `app/deps.py` | Общие зависимости маршрутов: пул БД, текущий пользователь | оба |
+| Security | `app/security.py` | Хеш пароля (PBKDF2), правило пароля, хеш токена, ограничитель частоты | оба |
+| Config | `app/config.py` | Настройки из переменных окружения | независимый |
+| Migrator | `app/migrate.py` | SQL-миграции, таблица `schema_migrations` | независимый |
+| DirectoryService | `app/services/directory.py` | Чтение опубликованного справочника | независимый |
+| DirectionMatcher | `app/services/direction_matcher.py` | Подбор 2-3 направлений по числу совпадений (ПЛ1) | независимый |
+| AssessmentService | `app/services/assessments.py` | Создание оценки, ответы, проверка обязательных, завершение (ПЛ3) | оба |
+| ReadinessCalculator | `app/services/readiness.py` | Готовность по F3 в точных дробях (ПЛ12) | независимый |
+| ReminderService | `app/services/reminders.py` | Еженедельные напоминания: кому и что отправить (F5) | оба |
+| EmailNotifier | `app/services/notifier.py` | Заглушка уведомлений: письмо в `email_outbox` и в лог | оба |
+| ConnectionPool | библиотека `psycopg_pool` | Пул соединений с PostgreSQL | оба |
+| DB | PostgreSQL (Neon), база SkillPath | Учётные записи, сессии, справочник, оценки, планы, обращения, журнал писем | независимый |
+| PlanBuilder | в разработке, задача 4.1 | Построение карьерного плана (ПЛ5, F4); вызывается роутером так же, как DirectionMatcher и AssessmentService | зависимый |
+
+Итого 27 реализованных компонентов и 1 в разработке.
+
+## Интерфейсы
+| Интерфейс | Предоставляет | Использует | Операции |
+|---|---|---|---|
+| SkillPathAPI | ApiClient | AuthService, DirectoryLoader, Views | register, login, logout, me, getState, putState, deleteAccount, sendFeedback, getDirectory, matchDirections, setDirection, getCurrentAssessment, saveAnswer, completeAssessment, getAssessments |
+| SkillPathAuth | AuthService | Router, Views | init, register, login, logout, deleteAccount, saveDirection, setPendingDirection, consumePendingDirection, auth (текущий пользователь) |
+| SkillPathStore | Store | AuthService, Views | state, reset, replaceState, logEvent, currentDirection, ensureSkills (удаляется в 3.3) |
+| SkillPathDirections | DirectoryLoader | Router, Store, Views | load, ALL, AREAS, info, title, skillLabel, skillsOf, materialsOf |
+| SkillPathUI | UIAssets | DirectoryLoader, Views | coverOf, iconOf, topicsOf |
+| IAuthApi | AuthRouter | ApiClient | `POST /api/auth/register`, `/login`, `/logout` |
+| IProfileApi | MeRouter | ApiClient | `GET /api/me`, `DELETE /api/me`, `PUT /api/me/direction`, `GET` и `PUT /api/me/state` |
+| IFeedbackApi | FeedbackRouter | ApiClient | `POST /api/feedback` |
+| IDirectionsApi | DirectionsRouter | ApiClient | `POST /api/directions/match` |
+| IAssessmentsApi | AssessmentsRouter | ApiClient | `GET /api/assessments/current`, `PUT /api/assessments/current/answers/{skill}`, `POST /api/assessments/current/complete`, `GET /api/assessments`, `GET /api/assessments/{id}` |
+| IDirectoryApi | DirectoryRouter | ApiClient | `GET /api/directory` |
+| IHealthApi | HealthRouter | платформа Render | `GET /health` |
+| IDeps | Deps | все роутеры | get_pool, require_user, user_by_token, db_error |
+| ISecurity | Security | App, AuthRouter, Deps, FeedbackRouter | hash_password, verify_password, password_problem, token_hash, bearer_token, RateLimiter |
+| ISettings | Config | App, Security, Migrator, роутеры | database_url, allowed_origins, MIGRATIONS_DIR, PBKDF2_ITERATIONS, SESSION_TTL_SECONDS |
+| IMigrations | Migrator | App | apply_migrations(conn) |
+| IDirectoryService | DirectoryService | DirectoryRouter | load_directory(conn) |
+| IDirectionMatcher | DirectionMatcher | DirectionsRouter | match(area_ids), count_matches(direction) |
+| IAssessmentService | AssessmentService | AssessmentsRouter | get_current, save_answer, complete, list_completed, get_assessment |
+| IReadiness | ReadinessCalculator | AssessmentService | calculate(levels, requirements), round() |
+| IReminderService | ReminderService | панель администратора (задача 8.2) | send_weekly_reminders(notifier) |
+| «interface» Notifier | EmailNotifier | ReminderService | send(to, subject, text, kind) |
+| IPool | ConnectionPool | Deps, ReminderService, EmailNotifier (пул создаёт App) | connection() |
+| SQL/TLS | DB | ConnectionPool | SQL-запросы по защищённому соединению |
+
+Семь REST-интерфейсов роутеров (IAuthApi - IHealthApi) вместе образуют REST API. Клиент обращается к данным только через них (X3), поэтому клиент и сервер разрабатываются и развёртываются отдельно. Модули клиента подключаются тегами `script` и публикуют интерфейсы глобальными объектами `window.SkillPathAPI`, `window.SkillPathAuth` и т. д. На сервере интерфейс модуля - набор его функций.
+
+Цепочка вызова: Views → ApiClient → роутер → сервис → ConnectionPool → DB. Роутер получает пул и пользователя через IDeps и передаёт соединение сервису: DirectionsRouter - DirectionMatcher, AssessmentsRouter - AssessmentService (при завершении оценки она вызывает ReadinessCalculator), DirectoryRouter - DirectoryService. Правило рассылки «кому и когда» - в ReminderService, канал доставки - за интерфейсом Notifier: канал (почта, Telegram) заменяется без изменения остального кода.
+
+## Узлы развёртывания
+| Узел | Размещено | Связи |
+|---|---|---|
+| Устройство пользователя (браузер) | Клиентские компоненты; `localStorage`: токен сессии, копия справочника | HTTPS с Vercel (файлы клиента), HTTPS REST/JSON с Render |
+| Vercel | Артефакт фронтенда: `index.html`, `js`, `components`, `css`, `assets` | HTTPS с браузером; деплой из GitHub (ветка `main`) |
+| Render (план free) | Python 3.12, `uvicorn main:app`: App, 7 роутеров, Deps, Security, Config, Migrator, ConnectionPool и сервисы | REST/JSON с браузером; PostgreSQL по TLS с Neon; деплой из GitHub (ветка `main`) |
+| Neon | PostgreSQL, база SkillPath: таблицы миграций 001-004, `schema_migrations`, `email_outbox` | PostgreSQL по TLS с Render |
+| GitHub | Репозиторий (`main`, `dev`, `feature/*`), GitHub Actions: pytest с PostgreSQL 16 | Деплой на Vercel и Render |
+
+Миграции применяются при запуске сервера, поэтому схема базы соответствует коду. Новые компоненты (PlanBuilder и др.) размещаются на узле Render.
+
+## Почта
+Почтового сервера среди узлов нет. EmailNotifier в MVP - заглушка: письмо записывается в `email_outbox` и в лог (без адреса и текста). На бесплатном плане Render исходящие SMTP-порты 25, 465 и 587 закрыты, поэтому реальная отправка в будущем - через HTTP API почтового сервиса: новая реализация интерфейса Notifier вместо EmailNotifier, без изменения ReminderService и остального кода.
+
+## Связь с другими моделями
+- Классы-сущности (`04-domain-model.md`, ПР5) хранятся в базе SkillPath; классы управления - серверные сервисы.
+- Сообщения диаграмм последовательности (`05-interactions.md`, ПР6) проходят по цепочке Views - ApiClient - роутер - сервис - ConnectionPool - DB.
+- Смена состояний учётной записи, оценки и плана (`06-states.md`, ПР7) выполняется в сервисах и роутерах и сохраняется в базе.
+- При добавлении модуля, роутера или узла эта таблица обновляется в той же задаче.
