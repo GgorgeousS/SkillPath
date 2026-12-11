@@ -1,14 +1,15 @@
 import json
 import logging
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..config import MAX_STATE_BYTES
 from ..deps import db_error, get_pool, require_user
+from ..services.direction_matcher import DirectionMatcher
 
 log = logging.getLogger("skillpath.api")
 router = APIRouter(prefix="/api/me")
@@ -18,9 +19,70 @@ class StateIn(BaseModel):
     state: Dict[str, Any]
 
 
+class DirectionIn(BaseModel):
+    direction: str = Field(min_length=1, max_length=50)
+    area_ids: Optional[List[int]] = Field(default=None, max_length=50)
+
+
 @router.get("")
-def me(user: Dict[str, Any] = Depends(require_user)) -> Dict[str, Any]:
-    return {"id": user["id"], "email": user["email"], "name": user["name"]}
+def me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
+    try:
+        with pool.connection(timeout=5) as conn:
+            direction = conn.execute(
+                "SELECT d.code FROM accounts a JOIN directions d ON d.id = a.target_direction_id WHERE a.id = %s",
+                (user["id"],),
+            ).fetchone()
+            areas = conn.execute(
+                "SELECT interest_area_id FROM user_interest_area WHERE account_id = %s ORDER BY 1", (user["id"],)
+            ).fetchall()
+    except Exception:
+        log.exception("Database error")
+        raise db_error()
+    return {
+        "id": user["id"],
+        "email": user["email"],
+        "name": user["name"],
+        "target_direction": direction[0] if direction else None,
+        "interest_areas": [r[0] for r in areas],
+    }
+
+
+@router.put("/direction")
+def put_direction(
+    body: DirectionIn, user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)
+) -> Dict[str, Any]:
+    """ПЛ10: целевое направление; из ПЛ1 - вместе с отмеченными областями (selectAreas, setTargetDirection)."""
+    areas = sorted(set(body.area_ids)) if body.area_ids is not None else None
+    try:
+        with pool.connection(timeout=5) as conn:
+            row = conn.execute(
+                """
+                SELECT d.id FROM directions d JOIN statuses s ON s.id = d.status_id
+                WHERE d.code = %s AND s.entity_type = 'direction' AND s.code = 'published'
+                """,
+                (body.direction,),
+            ).fetchone()
+            if not row:
+                raise HTTPException(status_code=422, detail="Неизвестное направление")
+            if areas is not None:
+                known = conn.execute("SELECT count(*) FROM interest_areas WHERE id = ANY(%s)", (areas,)).fetchone()[0]
+                if known != len(areas):
+                    raise HTTPException(status_code=422, detail="Неизвестная область интересов")
+                if len(areas) < DirectionMatcher.min_areas:
+                    raise HTTPException(status_code=422, detail="Выберите не менее трёх областей")
+                conn.execute("DELETE FROM user_interest_area WHERE account_id = %s", (user["id"],))
+                with conn.cursor() as cur:
+                    cur.executemany(
+                        "INSERT INTO user_interest_area (account_id, interest_area_id) VALUES (%s, %s)",
+                        [(user["id"], a) for a in areas],
+                    )
+            conn.execute("UPDATE accounts SET target_direction_id = %s WHERE id = %s", (row[0], user["id"]))
+    except HTTPException:
+        raise
+    except Exception:
+        log.exception("Database error")
+        raise db_error()
+    return {"target_direction": body.direction, "interest_areas": areas}
 
 
 @router.get("/state")
