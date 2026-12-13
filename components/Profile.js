@@ -39,11 +39,12 @@
       const directionTitle = Vue.computed(() => (directionKey.value ? D.title(directionKey.value) : 'Не выбрано'));
 
 
-      const planStats = Vue.computed(() => {
-        const helper = window.SkillPathPlan;
-        if (!helper || !directionKey.value) return null;
-        return helper.planStats(helper.buildPlanModel(state));
-      });
+      // Шаги активного плана (ПЛ5); без плана - «-».
+      const activePlan = SkillPathStore.activePlan;
+      Vue.onMounted(SkillPathStore.loadActivePlan);
+      const planStats = Vue.computed(() =>
+        activePlan.data ? { done: activePlan.data.steps_done, total: activePlan.data.steps.length } : null
+      );
 
       // История оценок (ПЛ3): завершённые оценки с сервера.
       const assessments = Vue.ref([]);
@@ -60,7 +61,6 @@
         }));
       }
       Vue.onMounted(loadAssessments);
-      Vue.onMounted(SkillPathStore.loadSkillMap);
 
       // Готовность (F3) - по последней завершённой оценке целевого направления; без оценки - «-».
       const lastAssessment = Vue.computed(() => assessments.value.find((a) => a.direction.code === directionKey.value) || null);
@@ -69,7 +69,7 @@
         lastAssessment.value && lastAssessment.value.position ? 'Готовность к позиции «' + lastAssessment.value.position.title + '»' : 'Готовность к позиции'
       );
 
-      const hasSavedPlan = Vue.computed(() => !!(state.plan && state.plan.saved_at));
+      const hasSavedPlan = Vue.computed(() => !!activePlan.data || activePlan.legacy);
       const hasDirection = Vue.computed(() => !!directionKey.value);
 
       // Главное действие: продолжить с того места, где остановились.
@@ -164,7 +164,7 @@
                   <strong class="cab-stat__value">{{ readiness === null ? '-' : readiness + '%' }}</strong>
                 </div>
                 <div class="panel cab-stat">
-                  <span class="small">Выполнено заданий</span>
+                  <span class="small">Выполнено шагов плана</span>
                   <strong class="cab-stat__value">{{ planStats ? planStats.done + ' из ' + planStats.total : '-' }}</strong>
                 </div>
               </div>

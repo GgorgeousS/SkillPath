@@ -144,6 +144,7 @@
       <main class="page" id="main">
         <div class="shell">
           <div class="phone">
+            <span class="dash__eyebrow">Шаг 2 из 4</span>
             <h1 class="page-title">Оценка навыков</h1>
 
             <div class="content compact">
@@ -177,7 +178,7 @@
 
               <template v-else>
                 <div class="hint" role="note">
-                  <strong>Шаг 2 из 4.</strong> Укажите уровень каждого навыка. Ответы сохраняются сразу - можно прерваться и продолжить позже.
+                  Укажите уровень каждого навыка. Ответы сохраняются сразу - можно прерваться и продолжить позже.
                 </div>
 
                 <div class="h2" style="margin-top:12px">{{ info.title }}</div>

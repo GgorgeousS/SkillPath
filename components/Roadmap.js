@@ -3,23 +3,6 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
-  // Граф порядка изучения: узлы - навыки направления, ребро [A, B] - «A изучается раньше B».
-  function graphFor(direction) {
-    const D = window.SkillPathDirections;
-    const info = D.info(direction);
-    if (!info) return { nodes: [], edges: [] };
-    return {
-      nodes: D.skillsOf(direction).map((s) => ({ id: s.key, label: s.label })),
-      edges: info.prerequisites.map(([skill, pre]) => [pre, skill]),
-    };
-  }
-
-  // Порядок изучения навыков направления используется и в плане (Plan.js).
-  window.SkillPathRoadmapGraph = {
-    graphFor,
-  };
-
-
   const STATUS_TEXT = { mastered: 'Освоено', in_progress: 'В процессе', gap: 'Пробел', not_required: 'Не требуется' };
   const STATUS_ORDER = ['mastered', 'in_progress', 'gap', 'not_required'];
   const STATUS_ICON = { mastered: 'circle-check', in_progress: 'circle-dot', gap: 'circle-alert', not_required: 'circle-minus' };

@@ -62,7 +62,11 @@
 
       const auth = SkillPathAuth.auth;
       const loggedIn = Vue.computed(() => !!auth.user);
-      const hasProgress = Vue.computed(() => loggedIn.value && !!(state.plan && state.plan.saved_at));
+      const activePlan = SkillPathStore.activePlan;
+      Vue.onMounted(() => {
+        if (loggedIn.value && !activePlan.loaded) SkillPathStore.loadActivePlan();
+      });
+      const hasProgress = Vue.computed(() => loggedIn.value && (!!activePlan.data || activePlan.legacy));
 
       // Опрос доступен только после входа: гостя ведём на регистрацию, а затем возвращаем к опросу.
       function start() {
