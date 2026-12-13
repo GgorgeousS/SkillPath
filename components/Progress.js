@@ -3,270 +3,191 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
+  const NEXT_LIMIT = 4;
+
+  // ПЛ6 (частично, до 4.3): выполнение клиентского плана, ближайшие задания с отметкой, разделы плана.
   window.SkillPathComponents.Progress = {
     name: 'Progress',
+    components: {
+      Icon: window.SkillPathIcons.Icon,
+      DashRing: window.SkillPathComponents.DashRing,
+      StatTile: window.SkillPathComponents.StatTile,
+    },
     setup() {
       const router = VueRouter.useRouter();
       const state = SkillPathStore.state;
-
       const D = window.SkillPathDirections;
+      const P = window.SkillPathPlan;
       const direction = Vue.computed(() => SkillPathStore.currentDirection());
+      const directionTitle = Vue.computed(() => D.title(direction.value));
       const trackedSkills = Vue.computed(() => D.skillsOf(direction.value));
 
       // Статус «освоено» из /api/skill-map временно, до PlanBuilder (задача 4.1).
       Vue.onMounted(SkillPathStore.loadSkillMap);
-      const mastered = (code) => SkillPathStore.skillStatus(code) === 'mastered';
-      const done = Vue.computed(() => trackedSkills.value.filter((s) => mastered(s.key)).map((s) => s.label));
-      const needed = (code) => !['mastered', 'not_required'].includes(SkillPathStore.skillStatus(code));
-      const remaining = Vue.computed(() => trackedSkills.value.filter((s) => needed(s.key)).map((s) => s.label));
+      const map = SkillPathStore.skillMap;
+      const mastered = Vue.computed(() => trackedSkills.value.filter((s) => SkillPathStore.skillStatus(s.key) === 'mastered'));
+      const remaining = Vue.computed(() =>
+        trackedSkills.value.filter((s) => !['mastered', 'not_required'].includes(SkillPathStore.skillStatus(s.key)))
+      );
+      const readiness = Vue.computed(() => (map.data && map.data.assessment ? map.data.readiness : null));
 
-
-      // Краткая сводка roadmap: раздел → процент изучения (подробно - на экране Roadmap).
-      const roadmapSections = Vue.computed(() => {
-        const helper = window.SkillPathPlan;
-        return helper && typeof helper.buildRoadmapSections === 'function' ? helper.buildRoadmapSections(state) : [];
-      });
-
-      function limitPlanModel(model, maxDay) {
-        if (!model || !model.weeks) return model;
-        const weeks = (model.weeks || [])
-          .map((w) => ({
-            ...w,
-            days: (w.days || []).filter((d) => typeof d.day === 'number' && d.day <= maxDay),
-          }))
-          .filter((w) => (w.days || []).length);
-        const flatDays = Array.isArray(model.flatDays) ? model.flatDays.slice(0, maxDay) : [];
-        return { ...model, weeks, flatDays };
-      }
-
-      const planModelFull = Vue.computed(() => {
-        const helper = window.SkillPathPlan;
-        if (!helper || typeof helper.buildPlanModel !== 'function') return null;
-        return helper.buildPlanModel(state);
-      });
-
-      const planDayCount = Vue.computed(() => {
-        const m = planModelFull.value;
-        return m && Array.isArray(m.flatDays) ? m.flatDays.length : 0;
-      });
-
-      const isPlanExpanded = Vue.ref(false);
-      const hasMorePlanDays = Vue.computed(() => planDayCount.value > 7);
-      const displayPlanModel = Vue.computed(() => {
-        const full = planModelFull.value;
-        if (!full) return null;
-        return isPlanExpanded.value ? full : limitPlanModel(full, 7);
-      });
-
-      function togglePlanExpanded() {
-        isPlanExpanded.value = !isPlanExpanded.value;
-      }
-
-      // Прогресс = доля выполненных заданий плана.
-      const stats = Vue.computed(() => {
-        const helper = window.SkillPathPlan;
-        const m = planModelFull.value;
-        if (!helper || typeof helper.planStats !== 'function' || !m) return { done: 0, total: 0, percent: 0 };
-        return helper.planStats(m);
-      });
-      const progressPercent = Vue.computed(() => stats.value.percent);
-
+      const model = Vue.computed(() => P.buildPlanModel(state));
+      const stats = Vue.computed(() => P.planStats(model.value));
+      const sections = Vue.computed(() => P.buildRoadmapSections(state));
       const hasSavedPlan = Vue.computed(() => !!(state.plan && state.plan.saved_at));
+      const savedAt = Vue.computed(() =>
+        hasSavedPlan.value ? new Date(state.plan.saved_at).toLocaleDateString('ru-RU', { dateStyle: 'medium' }) : ''
+      );
+      const days = Vue.computed(() => (model.value.weeks || []).flatMap((w) => w.days || []));
+      const daysDone = Vue.computed(() => days.value.filter((d) => (d.tasks || []).length && d.tasks.every((t) => t.done)).length);
 
-      // Рекомендации строятся по правилам из состояния пользователя: следующий шаг плана и приоритетные навыки.
+      // Ближайшие невыполненные задания по порядку плана.
+      const nextTasks = Vue.computed(() => {
+        const out = [];
+        days.value.some((d) =>
+          (d.tasks || []).some((t, idx) => {
+            if (!t.done) out.push({ key: d.day + ':' + idx, day: d.day, idx, text: t.text, header: d.header, skill: d.skillLabel, kind: d.kind });
+            return out.length >= NEXT_LIMIT;
+          })
+        );
+        return out;
+      });
+      const nextStep = Vue.computed(() => nextTasks.value[0] || null);
+
       const recommendation = Vue.computed(() => {
         const lines = [];
-        const m = planModelFull.value;
         if (!hasSavedPlan.value) {
           lines.push('Сформируйте и сохраните карьерный план - так вы сможете отмечать шаги и видеть динамику.');
-        } else if (m) {
-          let next = null;
-          (m.weeks || []).some((w) =>
-            (w.days || []).some((d) => {
-              if ((d.tasks || []).some((t) => !t.done)) {
-                next = d;
-                return true;
-              }
-              return false;
-            })
-          );
-          if (next) {
-            lines.push('Следующий шаг: ' + next.header + (next.skillLabel ? ' - ' + next.skillLabel : '') + '.');
-          } else {
-            lines.push('Все задания плана выполнены. Соберите портфолио и переходите к откликам на вакансии.');
-          }
+        } else if (nextStep.value) {
+          lines.push('Следующий шаг: ' + nextStep.value.header + (nextStep.value.skill ? ' - ' + nextStep.value.skill : '') + '.');
+        } else {
+          lines.push('Все задания плана выполнены. Соберите портфолио и переходите к откликам на вакансии.');
         }
-        const rest = remaining.value.slice(0, 3);
-        if (rest.length) lines.push('Приоритетные навыки: ' + rest.join(', ') + '. Закрепляйте их практикой и мини‑проектами.');
+        const rest = remaining.value.slice(0, 3).map((s) => s.label);
+        if (rest.length) lines.push('Приоритетные навыки: ' + rest.join(', ') + '. Закрепляйте их практикой и мини-проектами.');
         else lines.push('Навыки направления освоены - закрепляйте знания через проекты и повторение.');
         return lines;
       });
 
-      function goPlan() {
-        router.push('/plan');
-      }
-      function goRoadmap() {
-        router.push('/roadmap');
-      }
-      function goKnowledge() {
-        router.push('/knowledge');
-      }
-
-      function setTaskDone(day, idx, checked) {
-        const helper = window.SkillPathPlan;
-        if (!helper || typeof helper.setTaskDone !== 'function') return;
-        helper.setTaskDone(state, day, idx, checked);
-      }
+      const sectionState = { done: 'Пройдено', progress: 'Идёт', todo: 'Впереди' };
 
       return {
-        progressPercent,
-        done,
-        remaining,
-        roadmapSections,
-        displayPlanModel,
-        hasMorePlanDays,
-        isPlanExpanded,
-        stats,
-        hasSavedPlan,
-        recommendation,
-        goPlan,
-        goRoadmap,
-        goKnowledge,
-        togglePlanExpanded,
-        setTaskDone,
+        directionTitle, stats, sections, sectionState, hasSavedPlan, savedAt, days, daysDone,
+        nextTasks, nextStep, recommendation, mastered, remaining, trackedSkills, readiness,
+        setTaskDone: (t, checked) => P.setTaskDone(state, t.day, t.idx, checked),
+        goPlan: () => router.push('/plan'),
+        goMap: () => router.push('/roadmap'),
+        goKnowledge: () => router.push('/knowledge'),
       };
     },
     template: `
-      <main class="page" id="main">
-        <div class="shell">
-          <div class="phone">
-            <h1 class="page-title">Прогресс</h1>
-
-            <div class="content compact">
-              <div class="hint" role="note">
-                <strong>Шаг 4 из 4.</strong> Отмечайте выполненные задания прямо в плане - индикатор обновится сам. Полный план открывается по нажатию на карточку.
-              </div>
-              <div class="panel">
-                <div class="h2">Прогресс</div>
-
-                <div class="progress-wrap" style="margin-top:12px">
-                  <div class="progress-meta">
-                    <span class="badge">Выполнено заданий: {{ stats.done }} из {{ stats.total }}</span>
-                    <span class="badge">{{ progressPercent }}%</span>
-                  </div>
-                  <div class="progress-bar" role="progressbar" aria-label="Выполнение плана" :aria-valuenow="progressPercent" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar__fill" :style="{ width: progressPercent + '%' }"></div>
-                  </div>
-                  <p class="small" v-if="!hasSavedPlan">План ещё не сохранён - откройте «Ваш карьерный план» и нажмите «Сохранить план».</p>
-                </div>
-
-                <div style="margin-top:14px">
-                  <div class="h2" style="font-size:14px;margin-bottom:8px">Освоенные навыки</div>
-                  <div class="chip-list" v-if="done.length">
-                    <span class="chip" v-for="s in done" :key="s">{{ s }}</span>
-                  </div>
-                  <div class="note" v-else>Пока нет отмеченных выполненных навыков.</div>
-                </div>
-
-                <div style="margin-top:12px">
-                  <div class="h2" style="font-size:14px;margin-bottom:8px">Осталось освоить</div>
-                  <div class="chip-list" v-if="remaining.length">
-                    <span class="chip" v-for="s in remaining" :key="s">{{ s }}</span>
-                  </div>
-                  <div class="note" v-else>Всё выполнено - отличный прогресс.</div>
-                </div>
-
-                <div style="margin-top:16px">
-                  <div
-                    class="card-link"
-                    role="button"
-                    tabindex="0"
-                    @click="goPlan"
-                    @keydown.enter.prevent="goPlan"
-                    @keydown.space.prevent="goPlan"
-                  >
-                    <div class="card-link__titleRow">
-                      <div class="card-link__title">Ваш карьерный план</div>
-                      <button
-                        v-if="hasMorePlanDays"
-                        class="card-link__toggle"
-                        type="button"
-                        @click.stop.prevent="togglePlanExpanded"
-                        :aria-label="isPlanExpanded ? 'Свернуть план' : 'Развернуть план'"
-                        :aria-expanded="isPlanExpanded ? 'true' : 'false'"
-                      >
-                        {{ isPlanExpanded ? '▴' : '▾' }}
-                      </button>
-                    </div>
-                    <div class="card-link__box card-link__box--stack">
-                      <div class="plan-md" v-if="displayPlanModel && displayPlanModel.weeks && displayPlanModel.weeks.length" @click.stop>
-                        <div class="plan-md__title"><strong>{{ displayPlanModel.title }}</strong></div>
-                        <div class="plan-md__section">
-                          <div class="plan-md__h">Цель</div>
-                          <div class="note" style="margin:0">{{ displayPlanModel.goal }}</div>
-                        </div>
-
-                        <div class="plan-md__section" v-for="w in displayPlanModel.weeks" :key="w.title">
-                          <div class="plan-md__week"><strong>{{ w.title }}</strong></div>
-                          <div class="plan-md__day" v-for="d in w.days" :key="d.day">
-                            <div class="plan-md__dayTitle"><strong>{{ d.header }}</strong><span v-if="d.skillLabel"> - {{ d.skillLabel }}</span></div>
-                            <ul class="task-list" @click.stop>
-                              <li v-for="(t, idx) in d.tasks" :key="idx">
-                                <label class="task-label" @click.stop>
-                                  <input
-                                    class="task-checkbox"
-                                    type="checkbox"
-                                    :checked="t.done"
-                                    @change.stop="setTaskDone(d.day, idx, $event.target.checked)"
-                                  />
-                                  <span class="task-text">{{ t.text }}</span>
-                                </label>
-                              </li>
-                            </ul>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="note" v-else>Откройте карту навыков и сформируйте план.</div>
-                    </div>
-                  </div>
-
-                  <div class="card-link card-link--static">
-                    <div class="card-link__titleRow">
-                      <div class="card-link__title">Roadmap</div>
-                      <button class="btn-ghost btn-small" type="button" @click="goRoadmap">Открыть</button>
-                    </div>
-                    <div class="card-link__box card-link__box--stack">
-                      <ul class="rm-summary" v-if="roadmapSections.length">
-                        <li v-for="s in roadmapSections" :key="s.id">
-                          <span class="rm-summary__icon" aria-hidden="true">{{ s.icon }}</span>
-                          <span class="rm-summary__name">{{ s.title }}</span>
-                          <span class="rm-summary__pct">{{ s.percent }}%</span>
-                          <span class="progress-bar rm-summary__bar" role="progressbar" :aria-label="'Изучено: ' + s.title" :aria-valuenow="s.percent" aria-valuemin="0" aria-valuemax="100">
-                            <span class="progress-bar__fill" :style="{ width: s.percent + '%' }"></span>
-                          </span>
-                        </li>
-                      </ul>
-                      <div class="note" v-else>Roadmap пока недоступен.</div>
-                    </div>
-                  </div>
-
-                  <div class="card-link card-link--static">
-                    <div class="card-link__title">Рекомендации</div>
-                    <div class="card-link__box card-link__box--stack">
-                      <p class="rec" v-for="line in recommendation" :key="line">{{ line }}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="sticky-footer">
-              <div class="actions" style="margin:0">
-                <button class="btn btn-primary" type="button" @click="goPlan">Открыть план</button>
-                <button class="btn" type="button" @click="goKnowledge">База знаний</button>
-              </div>
-            </div>
+      <main class="page dash" id="main">
+        <header class="dash__head">
+          <div class="dash__titles">
+            <span class="dash__eyebrow">Шаг 4 из 4</span>
+            <h1 class="dash__title">Прогресс</h1>
+            <p class="dash__sub">{{ directionTitle }}<template v-if="hasSavedPlan"> - план сохранён {{ savedAt }}</template></p>
           </div>
+          <div class="dash__actions">
+            <button type="button" class="pill" @click="goKnowledge"><Icon name="book-open" />База знаний</button>
+            <button type="button" class="pill pill--dark" @click="goPlan"><Icon name="arrow-up-right" />Открыть план</button>
+          </div>
+        </header>
+
+        <div class="dash-grid dash-grid--hero">
+          <section class="card hero" aria-labelledby="pr-hero-title">
+            <div class="hero__body">
+              <span class="hero__chip"><i aria-hidden="true"></i>Карьерный план</span>
+              <h2 class="hero__title" id="pr-hero-title">
+                <template v-if="stats.total">Выполнено {{ stats.done }} из {{ stats.total }} заданий</template>
+                <template v-else>План ещё не сформирован</template>
+              </h2>
+              <p class="hero__text" v-if="!hasSavedPlan">План не сохранён - откройте его и нажмите «Сохранить план», чтобы отмечать шаги.</p>
+              <p class="hero__text" v-else-if="nextStep">Дальше: {{ nextStep.header }}<template v-if="nextStep.skill"> - {{ nextStep.skill }}</template>.</p>
+              <p class="hero__text" v-else>Все задания выполнены - пора собирать портфолио.</p>
+              <dl class="hero__stats">
+                <div><dt>Дней пройдено</dt><dd>{{ daysDone }} / {{ days.length }}</dd></div>
+                <div><dt>Навыков освоено</dt><dd>{{ mastered.length }} / {{ trackedSkills.length }}</dd></div>
+                <div><dt>Готовность</dt><dd>{{ readiness === null ? '-' : readiness + '%' }}</dd></div>
+              </dl>
+              <div class="hero__actions">
+                <button type="button" class="pill pill--light" @click="goPlan">{{ hasSavedPlan ? 'Продолжить план' : 'Открыть план' }}<Icon name="arrow-up-right" /></button>
+                <button type="button" class="pill pill--outline" @click="goMap">Карта навыков</button>
+              </div>
+            </div>
+            <dash-ring class="hero__ring" :value="stats.percent" label="плана" aria="Выполнение плана" />
+          </section>
+
+          <section class="card agenda" aria-labelledby="pr-next-title">
+            <div class="card__head">
+              <div>
+                <h2 class="card__title" id="pr-next-title">Ближайшие задания</h2>
+                <p class="card__sub">Отметьте выполненное - прогресс обновится сам</p>
+              </div>
+              <span class="agenda__icon"><Icon name="list-checks" /></span>
+            </div>
+            <ul class="agenda__list" v-if="nextTasks.length">
+              <li v-for="t in nextTasks" :key="t.key" class="agenda__item" :class="t.kind === 'project' ? 'is-project' : ''">
+                <span class="agenda__day">День {{ t.day }}</span>
+                <label class="agenda__task">
+                  <input type="checkbox" class="agenda__check" @change="setTaskDone(t, $event.target.checked)" />
+                  <span>
+                    <span class="agenda__text">{{ t.text }}</span>
+                    <span class="agenda__meta">{{ t.skill || t.header }}</span>
+                  </span>
+                </label>
+              </li>
+            </ul>
+            <div v-else class="trend__empty">
+              <Icon name="flag" />
+              <p>{{ stats.total ? 'Все задания выполнены.' : 'Задания появятся, когда вы сформируете план.' }}</p>
+            </div>
+            <button type="button" class="agenda__all" @click="goPlan">Весь план<Icon name="chevron-right" /></button>
+          </section>
+        </div>
+
+        <div class="dash-grid dash-grid--tiles">
+          <stat-tile icon="circle-check" tone="mastered" :value="stats.done" label="Заданий выполнено" :sub="stats.percent + '% плана'" :share="stats.percent" />
+          <stat-tile icon="list-checks" tone="in_progress" :value="stats.total - stats.done" label="Заданий осталось" :sub="'всего ' + stats.total" :share="stats.total ? 100 - stats.percent : 0" />
+          <stat-tile icon="target" tone="in_progress" :value="mastered.length" label="Навыков освоено" :sub="'осталось ' + remaining.length" :share="trackedSkills.length ? Math.round(mastered.length / trackedSkills.length * 100) : 0" />
+          <stat-tile icon="trending-up" tone="accent" :value="readiness === null ? '-' : readiness + '%'" label="Готовность к позиции" sub="по последней оценке" :share="readiness === null ? -1 : readiness" />
+        </div>
+
+        <div class="dash-grid dash-grid--wide">
+          <section class="card" aria-labelledby="pr-sections-title">
+            <div class="card__head">
+              <div>
+                <h2 class="card__title" id="pr-sections-title">Разделы плана</h2>
+                <p class="card__sub">Доля выполненных заданий по каждому навыку</p>
+              </div>
+            </div>
+            <ul class="hbars" v-if="sections.length">
+              <li v-for="s in sections" :key="s.id" :class="'is-' + s.state" :title="s.title + ': ' + s.percent + '%'">
+                <span class="hbars__name">{{ s.title }}</span>
+                <span class="hbars__track" role="progressbar" :aria-label="'Изучено: ' + s.title" :aria-valuenow="s.percent" aria-valuemin="0" aria-valuemax="100">
+                  <span class="hbars__fill" :style="{ width: s.percent + '%' }"></span>
+                </span>
+                <span class="hbars__val">{{ s.percent }}%</span>
+                <span class="hbars__state">{{ sectionState[s.state] }}</span>
+              </li>
+            </ul>
+            <p v-else class="card__sub">Разделы появятся после выбора направления.</p>
+          </section>
+
+          <section class="card recs" aria-labelledby="pr-recs-title">
+            <div class="card__head">
+              <div>
+                <h2 class="card__title" id="pr-recs-title">Рекомендации</h2>
+                <p class="card__sub">По плану и карте навыков</p>
+              </div>
+              <span class="agenda__icon"><Icon name="lightbulb" /></span>
+            </div>
+            <p class="recs__line" v-for="line in recommendation" :key="line">{{ line }}</p>
+            <div class="recs__chips" v-if="remaining.length">
+              <span class="recs__label">Осталось освоить</span>
+              <router-link v-for="s in remaining" :key="s.key" class="chip-link" :to="{ path: '/knowledge', query: { q: s.label } }">{{ s.label }}</router-link>
+            </div>
+          </section>
         </div>
       </main>
     `,
