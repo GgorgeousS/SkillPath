@@ -421,12 +421,38 @@ html[data-theme] .pace-input .input{width:88px;min-height:36px;padding:6px 10px}
 .pstep__mats{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
 .pstep__empty{margin:var(--s2) 0 0;display:flex;align-items:center;gap:var(--s2);font-size:13px;color:var(--muted)}
 .pstep__empty .ico{width:16px;height:16px;flex:0 0 auto}
+.card__head--wrap{flex-wrap:wrap}
+.card__head .link-btn{display:inline-flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.card__head .link-btn .ico{width:16px;height:16px}
+.psteps__hint{margin:calc(-1 * var(--s2)) 0 var(--s3);display:flex;align-items:flex-start;gap:var(--s2);font-size:13px;color:var(--muted)}
+.psteps__hint .ico{width:16px;height:16px;flex:0 0 auto;margin-top:1px}
+.psteps + .field-error, .field-error + .psteps{margin-top:var(--s3)}
+.pstep__move{display:inline-flex;gap:var(--s1)}
+.icon-btn{
+  position:relative;appearance:none;cursor:pointer;
+  width:36px;height:36px;padding:0;border-radius:10px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--border);background:var(--panel);color:var(--text);
+  transition:border-color .15s,color .15s;
+}
+.icon-btn .ico{width:18px;height:18px}
+.icon-btn:not([aria-disabled="true"]):hover{border-color:var(--accent);color:var(--accent)}
+.icon-btn[aria-disabled="true"]{cursor:not-allowed;color:var(--muted)}
+.icon-btn[aria-disabled="true"] .ico{opacity:.5}
+.icon-btn[data-tip]:hover::after,.icon-btn[data-tip]:focus-visible::after{
+  content:attr(data-tip);position:absolute;right:0;bottom:calc(100% + 6px);z-index:5;
+  width:max-content;max-width:220px;padding:6px 10px;border-radius:8px;
+  background:var(--btn);color:var(--btnText);
+  font-size:12px;font-weight:600;line-height:1.35;text-align:left;white-space:normal;
+}
 @media (max-width: 520px){
   .dash .hero__stats div{flex:0 1 auto;padding:0 var(--s5) 0 0;border-left:0}
   .hero__stats dd{white-space:nowrap}
   .pstep{grid-template-columns:minmax(0,1fr);padding:var(--s3)}
   .pstep__num{width:32px;height:32px;border-radius:10px}
   .pstep__due{margin-left:0}
+  .pstep__move{margin-left:auto}
+  .icon-btn{width:40px;height:40px}
   .dash__foot .pill{flex:1 1 auto}
   .choices--compact{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 }

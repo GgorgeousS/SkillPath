@@ -76,7 +76,8 @@
         return p ? p.key : 'custom';
       });
 
-      const view = Vue.reactive({ loading: false, plan: null, ready: null, error: '', blocked: '' });
+      const view = Vue.reactive({ loading: false, plan: null, ready: null, error: '', blocked: '', orderNote: '' });
+      const order = Vue.ref(null); // А4: коды шагов в выбранном порядке; null - порядок F4
       const confirmReplace = Vue.ref(null);
       const saving = Vue.ref(false);
       const saveError = Vue.ref('');
@@ -88,13 +89,18 @@
         if (paceValue.value === null) return; // А1: поле подсвечено, запрос не отправляем
         const my = ++previewRequest;
         view.loading = true;
-        const res = await window.SkillPathAPI.previewPlan({ pace: paceValue.value, position: position.value });
+        const res = await window.SkillPathAPI.previewPlan({ pace: paceValue.value, position: position.value, order: order.value });
         if (my !== previewRequest) return;
         view.loading = false;
         view.error = '';
         view.blocked = '';
         if (res.error) {
           const d = res.error.detail;
+          if (d && d.code === 'invalid_order') {
+            order.value = null;
+            view.orderNote = d.reason === 'steps_changed' ? d.message + ' - показан рекомендуемый порядок' : d.message;
+            return build();
+          }
           view.plan = null;
           view.ready = null;
           if (d && d.code === 'assessment_required') view.blocked = 'assessment';
@@ -111,6 +117,10 @@
         clearTimeout(timer);
         timer = setTimeout(build, 300);
       });
+      Vue.watch(position, () => {
+        order.value = null;
+        view.orderNote = '';
+      });
       Vue.onMounted(async () => {
         if (!active.loaded) await SkillPathStore.loadActivePlan();
         if (active.data) {
@@ -124,6 +134,38 @@
       function choosePreset(p) {
         paceInput.value = String(p.hours);
       }
+      // Соседние шаги можно поменять, если ни один не зависит от другого; окончательно порядок проверяет сервер.
+      function moveBlock(i, dir) {
+        const steps = view.plan.steps;
+        const s = steps[i];
+        const j = i + dir;
+        if (j < 0 || j >= steps.length) return dir < 0 ? 'Шаг и так первый' : 'Шаг и так последний';
+        const n = steps[j];
+        if (dir < 0 && s.prerequisites.includes(n.skill.code)) return 'Нельзя выше: сначала нужен «' + n.skill.title + '»';
+        if (dir > 0 && n.prerequisites.includes(s.skill.code)) return 'Нельзя ниже: «' + n.skill.title + '» от него зависит';
+        return '';
+      }
+      function moveLabel(i, dir) {
+        const why = moveBlock(i, dir);
+        const what = (dir < 0 ? 'Поднять' : 'Опустить') + ' шаг «' + view.plan.steps[i].skill.title + '»';
+        return why ? what + ' - ' + why.charAt(0).toLowerCase() + why.slice(1) : what;
+      }
+      function move(i, dir) {
+        if (!view.plan || moveBlock(i, dir)) return;
+        const steps = view.plan.steps.slice();
+        [steps[i], steps[i + dir]] = [steps[i + dir], steps[i]];
+        view.plan.steps = steps;
+        order.value = steps.map((s) => s.skill.code);
+        view.orderNote = '';
+        clearTimeout(timer);
+        build();
+      }
+      function resetOrder() {
+        order.value = null;
+        view.orderNote = '';
+        build();
+      }
+
       function acceptNext() {
         if (view.ready && view.ready.next_position) position.value = view.ready.next_position.code;
       }
@@ -132,12 +174,18 @@
         if (!view.plan || paceValue.value === null || saving.value) return;
         saving.value = true;
         saveError.value = '';
-        const res = await window.SkillPathAPI.savePlan({ pace: paceValue.value, position: position.value, replace: !!replace });
+        const res = await window.SkillPathAPI.savePlan({ pace: paceValue.value, position: position.value, replace: !!replace, order: order.value });
         saving.value = false;
         if (res.error) {
           const d = res.error.detail;
           if (d && d.code === 'active_plan_exists') {
             confirmReplace.value = d.active_plan;
+            return;
+          }
+          if (d && d.code === 'invalid_order') {
+            order.value = null;
+            view.orderNote = d.message + ' - показан рекомендуемый порядок, проверьте план и сохраните снова';
+            build();
             return;
           }
           saveError.value = res.error.message;
@@ -168,7 +216,7 @@
         PACES, MIN_PACE, MAX_PACE, TYPE_TEXT, LEVEL_TEXT,
         positions, position, paceInput, paceValue, paceError, presetKey, choosePreset,
         view, stats, active, confirmReplace, saving, saveError,
-        build, save, acceptNext, fmtDate, hoursText,
+        build, save, acceptNext, fmtDate, hoursText, moveBlock, moveLabel, move, resetOrder,
         cancelReplace: () => (confirmReplace.value = null),
         goSkills: () => router.push('/skills'),
         goMap: () => router.push('/roadmap'),
@@ -270,20 +318,30 @@
             </div>
 
             <section class="card card--strong" aria-labelledby="plan-steps-title">
-              <div class="card__head">
+              <div class="card__head card__head--wrap">
                 <div>
                   <h2 class="card__title" id="plan-steps-title">Шаги плана</h2>
                   <p class="card__sub">По порядку изучения. Срок - когда шаг будет пройден при выбранном темпе</p>
                 </div>
+                <button v-if="view.plan.custom_order" type="button" class="link-btn" @click="resetOrder"><Icon name="rotate-ccw" />Вернуть рекомендуемый порядок</button>
               </div>
+              <p class="psteps__hint" v-if="stats.optional"><Icon name="info" />Необязательные шаги можно поднять или опустить - сроки шагов пересчитаются. Дата цели зависит только от темпа.</p>
+              <p class="field-error" role="alert" v-if="view.orderNote">{{ view.orderNote }}</p>
               <ol class="psteps">
-                <li v-for="s in view.plan.steps" :key="s.order" class="pstep" :class="{ 'is-optional': s.optional }">
-                  <span class="pstep__num" aria-hidden="true">{{ s.order }}</span>
+                <li v-for="(s, i) in view.plan.steps" :key="s.skill.code" class="pstep" :class="{ 'is-optional': s.optional }">
+                  <span class="pstep__num" aria-hidden="true">{{ i + 1 }}</span>
                   <div class="pstep__body">
                     <div class="pstep__head">
                       <h3 class="pstep__title">{{ s.skill.title }}</h3>
                       <span class="status status--not_required" v-if="s.optional">необязательный</span>
                       <span class="pstep__due"><Icon name="calendar" />до {{ fmtDate(s.due_date) }}</span>
+                      <span class="pstep__move" v-if="s.optional">
+                        <button v-for="dir in [-1, 1]" :key="dir" type="button" class="icon-btn"
+                          :aria-disabled="moveBlock(i, dir) ? 'true' : null" :aria-label="moveLabel(i, dir)"
+                          :data-tip="moveBlock(i, dir) || null" @click="move(i, dir)">
+                          <Icon :name="dir < 0 ? 'arrow-up' : 'arrow-down'" />
+                        </button>
+                      </span>
                     </div>
                     <p class="pstep__meta">Уровень {{ s.level }} → {{ s.target_level }} · {{ hoursText(s.labor_hours) }} · {{ s.skill.section }}</p>
                     <p class="pstep__result">{{ s.expected_result }}</p>
