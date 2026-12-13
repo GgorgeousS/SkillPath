@@ -91,7 +91,7 @@ html[data-theme="dark"] body{
   width:44px;height:44px;
   display:flex;align-items:center;justify-content:center;
 }
-.brand__mark img{width:44px;height:44px;display:block;border-radius:12px;box-shadow:0 6px 16px rgba(5,15,45,.35)}
+.brand__mark img{width:40px;height:40px;display:block}
 .brand__text{display:flex;flex-direction:column;min-width:0}
 .brand__name{font-size:17px;font-weight:700;letter-spacing:-.01em;color:#fff}
 .brand__sub{font-size:12.5px;color:var(--sb-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -254,7 +254,7 @@ html[data-theme="dark"] body{
   }
   .mbar__brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:17px}
   .mbar__brand .brand__mark{width:36px;height:36px}
-  .mbar__brand .brand__mark img{width:36px;height:36px;border-radius:10px}
+  .mbar__brand .brand__mark img{width:32px;height:32px}
   .mbar__btn{
     appearance:none;border:0;cursor:pointer;
     width:44px;height:44px;border-radius:12px;
