@@ -1,6 +1,6 @@
 # 04. Модель предметной области (ПР5)
 
-Классы-сущности хранят данные (таблицы БД, миграция `backend/migrations/002_domain_model.sql`), классы управления содержат логику ключевых прецедентов (сервисы на backend). Имена - как в коде. Видимость: `-` закрытый, `+` открытый. У каждой сущности есть `id`. У Direction и Skill есть технический ключ `code` (например, `frontend`, `git`) для seed и адресов API. Подклассы Account хранятся в одной таблице `accounts` с полем `role`.
+Классы-сущности хранят данные (таблицы БД, миграция `backend/migrations/002_domain_model.sql`), классы управления содержат логику ключевых прецедентов (сервисы на backend). Имена в нотации UML (`findGaps`, `minPace`); в коде Python те же имена в snake_case (`find_gaps`, `MIN_PACE`), классы - как здесь (решение 14.12). Видимость: `-` закрытый, `+` открытый. У каждой сущности есть `id`. У Direction и Skill есть технический ключ `code` (например, `frontend`, `git`) для seed и адресов API. Подклассы Account хранятся в одной таблице `accounts` с полем `role`.
 
 ## Классы-сущности
 | Класс | Атрибуты | Операции |
@@ -73,8 +73,8 @@
 |---|---|---|---|
 | **DirectionMatcher** | minAreas = 3, maxResults = 3 | match(areas): List<Direction>, countMatches(d) | ПЛ1 |
 | **ReadinessCalculator** | - | calculate(a: SkillAssessment, p: Position): int (формула F3), round() | ПЛ3, ПЛ6, ПЛ12 |
-| **PlanBuilder** | minPace = 2, maxPace = 40 | build(a, p, pace): CareerPlan, findGaps(a), orderSkills(gaps), distributeSteps(plan) (F4) | ПЛ5 |
-| **«interface» Notifier** | - | send(to: Account, subject, text, kind): bool - kind: тип письма (напоминание, подтверждение email, восстановление пароля, ответ на обращение); ошибка доставки не пробрасывается | F5 |
+| **PlanBuilder** | minPace = 2, maxPace = 40 | checkPace(pace), build(a, p, pace, today): CareerPlan, findGaps(a, p), orderSkills(gaps), distributeSteps(plan, today) (F4); today - параметр, чтобы сроки не зависели от дня запуска | ПЛ5 |
+| **«interface» Notifier** | - | send(to: Account, subject, text, kind, dedupKey = null): bool - kind: тип письма (напоминание, подтверждение email, восстановление пароля, ответ на обращение, нет материалов, план активирован); dedupKey - ключ неповторяемого письма: второе письмо с тем же ключом тому же получателю не отправляется (ПЛ5 А3); ошибка доставки не пробрасывается | F5 |
 | **EmailNotifier** : Notifier | smtpHost | send(...) - в MVP заглушка: письмо записывается в журнал писем (таблица) и в лог, без реальной отправки | F5 |
 | **ReminderService** | repeatDays = 6, lagDays = 14 | sendWeeklyReminders(notifier: Notifier): отправлено / пропущено / ошибок - письмо пользователям с включёнными напоминаниями, активной учётной записью и активным планом с невыполненными шагами; не чаще раза в repeatDays дней; при отставании > lagDays - совет изменить темп | F5, ПЛ6 |
 

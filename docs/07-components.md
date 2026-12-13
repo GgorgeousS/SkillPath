@@ -27,6 +27,7 @@
 | DirectoryRouter | `app/routers/directory.py` | Выдача справочника | оба |
 | HealthRouter | `app/routers/health.py` | Проверка доступности API и базы | оба |
 | SkillMapRouter | `app/routers/skill_map.py` | Карта навыков и готовности (ПЛ4) | оба |
+| PlansRouter | `app/routers/plans.py` | Показ, сохранение и активный карьерный план (ПЛ5) | оба |
 | Deps | `app/deps.py` | Общие зависимости маршрутов: пул БД, текущий пользователь | оба |
 | Security | `app/security.py` | Хеш пароля (PBKDF2), правило пароля, хеш токена, ограничитель частоты | оба |
 | Config | `app/config.py` | Настройки из переменных окружения | независимый |
@@ -39,19 +40,20 @@
 | ReminderService | `app/services/reminders.py` | Еженедельные напоминания: кому и что отправить (F5) | оба |
 | EmailNotifier | `app/services/notifier.py` | Заглушка уведомлений: письмо в `email_outbox` и в лог | оба |
 | ConnectionPool | библиотека `psycopg_pool` | Пул соединений с PostgreSQL | оба |
+| PlanBuilder | `app/services/plan_builder.py` | Построение карьерного плана по F4 без БД: пробелы, порядок, шаги, сроки (ПЛ5) | независимый |
+| PlanService | `app/services/plans.py` | Данные для PlanBuilder из БД, сохранение плана (А5), письма А3 и об активации, активный план (ПЛ5) | оба |
 | DB | PostgreSQL (Neon), база SkillPath | Учётные записи, сессии, справочник, оценки, планы, обращения, журнал писем | независимый |
-| PlanBuilder | в разработке, задача 4.1 | Построение карьерного плана (ПЛ5, F4); вызывается роутером так же, как DirectionMatcher и AssessmentService | зависимый |
 
-Итого 29 реализованных компонентов и 1 в разработке (в ПР8 - 27: SkillMapRouter и SkillMapService добавлены в задаче 3.3).
+Итого 32 компонента (в ПР8 - 27: SkillMapRouter и SkillMapService добавлены в задаче 3.3, PlansRouter, PlanBuilder и PlanService - в задаче 4.1).
 
 ## Интерфейсы
 | Интерфейс | Предоставляет | Использует | Операции |
 |---|---|---|---|
-| SkillPathAPI | ApiClient | AuthService, DirectoryLoader, Views | register, login, logout, me, getState, putState, deleteAccount, sendFeedback, getDirectory, matchDirections, setDirection, getCurrentAssessment, saveAnswer, completeAssessment, getAssessments, getSkillMap |
+| SkillPathAPI | ApiClient | AuthService, DirectoryLoader, Views | register, login, logout, me, getState, putState, deleteAccount, sendFeedback, getDirectory, matchDirections, setDirection, getCurrentAssessment, saveAnswer, completeAssessment, getAssessments, getSkillMap, previewPlan, savePlan, getActivePlan |
 | SkillPathAuth | AuthService | Router, Views | init, register, login, logout, deleteAccount, saveDirection, setPendingDirection, consumePendingDirection, auth (текущий пользователь) |
-| SkillPathStore | Store | AuthService, Views | state, reset, replaceState, logEvent, currentDirection, skillMap, loadSkillMap, skillStatus |
+| SkillPathStore | Store | AuthService, Views | state, reset, replaceState, logEvent, currentDirection, skillMap, loadSkillMap, skillStatus, activePlan, loadActivePlan, setActivePlan |
 | SkillPathDirections | DirectoryLoader | Router, Store, Views | load, ALL, AREAS, info, title, skillLabel, skillsOf, materialsOf |
-| SkillPathUI | UIAssets | DirectoryLoader, Views | coverOf, iconOf, topicsOf |
+| SkillPathUI | UIAssets | DirectoryLoader, Views | coverOf, iconOf |
 | IAuthApi | AuthRouter | ApiClient | `POST /api/auth/register`, `/login`, `/logout` |
 | IProfileApi | MeRouter | ApiClient | `GET /api/me`, `DELETE /api/me`, `PUT /api/me/direction`, `GET` и `PUT /api/me/state` |
 | IFeedbackApi | FeedbackRouter | ApiClient | `POST /api/feedback` |
@@ -60,6 +62,7 @@
 | IDirectoryApi | DirectoryRouter | ApiClient | `GET /api/directory` |
 | IHealthApi | HealthRouter | платформа Render | `GET /health` |
 | ISkillMapApi | SkillMapRouter | ApiClient | `GET /api/skill-map` |
+| IPlansApi | PlansRouter | ApiClient | `POST /api/plans/preview`, `POST /api/plans`, `GET /api/plans/active` |
 | IDeps | Deps | все роутеры | get_pool, require_user, user_by_token, db_error |
 | ISecurity | Security | App, AuthRouter, Deps, FeedbackRouter | hash_password, verify_password, password_problem, token_hash, bearer_token, RateLimiter |
 | ISettings | Config | App, Security, Migrator, роутеры | database_url, allowed_origins, MIGRATIONS_DIR, PBKDF2_ITERATIONS, SESSION_TTL_SECONDS |
@@ -69,14 +72,16 @@
 | IAssessmentService | AssessmentService | AssessmentsRouter | get_current, save_answer, complete, list_completed, get_assessment |
 | IReadiness | ReadinessCalculator | AssessmentService, SkillMapService | calculate(levels, requirements), round() |
 | ISkillMapService | SkillMapService | SkillMapRouter | build, current_levels, skill_status, priority_gaps |
+| IPlanBuilder | PlanBuilder | PlanService | check_pace(pace), build(assessment, position, pace, today), find_gaps, order_skills, distribute_steps(plan, today) |
+| IPlanService | PlanService | PlansRouter | preview, save, letters, send_letters, active_or_legacy |
 | IReminderService | ReminderService | панель администратора (задача 8.2) | send_weekly_reminders(notifier) |
-| «interface» Notifier | EmailNotifier | ReminderService | send(to, subject, text, kind) |
+| «interface» Notifier | EmailNotifier | ReminderService, PlansRouter | send(to, subject, text, kind, dedup_key) |
 | IPool | ConnectionPool | Deps, ReminderService, EmailNotifier (пул создаёт App) | connection() |
 | SQL/TLS | DB | ConnectionPool | SQL-запросы по защищённому соединению |
 
-Восемь REST-интерфейсов роутеров (IAuthApi - ISkillMapApi) вместе образуют REST API. Клиент обращается к данным только через них (X3), поэтому клиент и сервер разрабатываются и развёртываются отдельно. Модули клиента подключаются тегами `script` и публикуют интерфейсы глобальными объектами `window.SkillPathAPI`, `window.SkillPathAuth` и т. д. На сервере интерфейс модуля - набор его функций.
+Девять REST-интерфейсов роутеров (IAuthApi - IPlansApi) вместе образуют REST API. Клиент обращается к данным только через них (X3), поэтому клиент и сервер разрабатываются и развёртываются отдельно. Модули клиента подключаются тегами `script` и публикуют интерфейсы глобальными объектами `window.SkillPathAPI`, `window.SkillPathAuth` и т. д. На сервере интерфейс модуля - набор его функций.
 
-Цепочка вызова: Views → ApiClient → роутер → сервис → ConnectionPool → DB. Роутер получает пул и пользователя через IDeps и передаёт соединение сервису: DirectionsRouter - DirectionMatcher, AssessmentsRouter - AssessmentService (при завершении оценки она вызывает ReadinessCalculator), DirectoryRouter - DirectoryService, SkillMapRouter - SkillMapService (она берёт текущие уровни и считает процент через ReadinessCalculator). Правило рассылки «кому и когда» - в ReminderService, канал доставки - за интерфейсом Notifier: канал (почта, Telegram) заменяется без изменения остального кода.
+Цепочка вызова: Views → ApiClient → роутер → сервис → ConnectionPool → DB. Роутер получает пул и пользователя через IDeps и передаёт соединение сервису: DirectionsRouter - DirectionMatcher, AssessmentsRouter - AssessmentService (при завершении оценки она вызывает ReadinessCalculator), DirectoryRouter - DirectoryService, SkillMapRouter - SkillMapService (она берёт текущие уровни и считает процент через ReadinessCalculator), PlansRouter - PlanService (она загружает оценку, позицию и справочник и вызывает PlanBuilder; письма отправляются после сохранения в фоне). Правило рассылки «кому и когда» - в ReminderService, канал доставки - за интерфейсом Notifier: канал (почта, Telegram) заменяется без изменения остального кода.
 
 ## Узлы развёртывания
 | Узел | Размещено | Связи |
