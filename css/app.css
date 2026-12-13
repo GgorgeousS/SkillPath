@@ -363,7 +363,6 @@ html[data-theme="dark"] .lp{--lp-btn-text:#06102A;--lp-icon-text:#06102A}
 .lp-orb,.lp-stars{display:none}
 .lp-glass{backdrop-filter:none;-webkit-backdrop-filter:none}
 .lp-hero{min-height:auto}
-.lp-hero__grid{grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr)}
 
 /* логотип в тёмной теме - без свечения */
 html[data-theme="dark"] .logo-mini{filter:invert(1)}
