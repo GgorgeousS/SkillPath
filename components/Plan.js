@@ -334,6 +334,7 @@
 
   window.SkillPathComponents.Plan = {
     name: 'Plan',
+    components: { Icon: window.SkillPathIcons.Icon },
     setup() {
       const router = VueRouter.useRouter();
       const state = SkillPathStore.state;
@@ -389,67 +390,74 @@
       return { paces, pace, planText, planModel, saveStatus, savePlan, setTaskDone };
     },
     template: `
-      <main class="page" id="main">
-        <div class="shell">
-          <div class="phone">
-            <h1 class="page-title">Карьерный план</h1>
+      <main class="page dash" id="main">
+        <header class="dash__head">
+          <div class="dash__titles">
+            <span class="dash__eyebrow">Шаг 3 из 4</span>
+            <h1 class="dash__title">Карьерный план</h1>
+            <p class="dash__sub">Выберите темп обучения - план пересчитается. Уже освоенные навыки в план не попадают. Сохраните план, чтобы отслеживать прогресс.</p>
+          </div>
+          <div class="dash__actions">
+            <button type="button" class="pill pill--dark" @click="savePlan"><Icon name="circle-check" />Сохранить план</button>
+          </div>
+        </header>
 
-            <div class="content compact">
-              <div class="hint" role="note">
-                <strong>Шаг 3 из 4.</strong> Выберите темп обучения - план пересчитается. Уже освоенные навыки в план не попадают. Сохраните план, чтобы отслеживать прогресс.
-              </div>
-
-              <div class="panel">
-                <div class="h2">Темп обучения</div>
-                <div class="pace" role="radiogroup" aria-label="Темп обучения">
-                  <label class="pace__item" v-for="p in paces" :key="p.key" :class="{ 'is-active': pace === p.key }">
-                    <input type="radio" name="pace" :value="p.key" v-model="pace" />
-                    <span>
-                      <strong>{{ p.label }}</strong>
-                      <span class="small pace__desc">≈ {{ p.hours }} ч в день · {{ p.days }} дней</span>
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              <div class="panel" style="margin-top:14px">
-                <div class="h2">Ваш карьерный план</div>
-
-                <div class="plan-box" style="margin-top:12px">
-                  <div class="plan-md" v-if="planModel && planModel.weeks && planModel.weeks.length">
-                    <div class="plan-md__title"><strong>{{ planModel.title }}</strong></div>
-                    <div class="plan-md__section">
-                      <div class="plan-md__h">Цель</div>
-                      <div class="note" style="margin:0">{{ planModel.goal }}</div>
-                    </div>
-
-                    <div class="plan-md__section" v-for="w in planModel.weeks" :key="w.title">
-                      <div class="plan-md__week"><strong>{{ w.title }}</strong></div>
-
-                      <div class="plan-md__day" v-for="d in w.days" :key="d.day">
-                        <div class="plan-md__dayTitle"><strong>{{ d.header }}</strong><span v-if="d.skillLabel"> - {{ d.skillLabel }}</span></div>
-                        <ul class="task-list">
-                          <li v-for="(t, idx) in d.tasks" :key="idx">
-                            <label class="task-label">
-                              <input class="task-checkbox" type="checkbox" :checked="t.done" @change="setTaskDone(d.day, idx, $event.target.checked)" />
-                              <span class="task-text">{{ t.text }}</span>
-                            </label>
-                          </li>
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="note" v-else>План пока не построен - вернитесь на карту навыков.</div>
-                </div>
-
-                <div class="note success" v-if="saveStatus" role="status">{{ saveStatus }}</div>
-              </div>
-            </div>
-
-            <div class="sticky-footer">
-              <button class="btn btn-primary" @click="savePlan">Сохранить план</button>
+        <section class="card" aria-labelledby="plan-pace-title">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title" id="plan-pace-title">Темп обучения</h2>
+              <p class="card__sub">Сколько времени в день вы готовы уделять</p>
             </div>
           </div>
+          <div class="choices" role="radiogroup" aria-label="Темп обучения">
+            <label class="choice" v-for="p in paces" :key="p.key" :class="{ 'is-active': pace === p.key }">
+              <input class="choice__input" type="radio" name="pace" :value="p.key" v-model="pace" />
+              <span class="choice__body">
+                <span class="choice__title">{{ p.label }}</span>
+                <span class="choice__desc">≈ {{ p.hours }} ч в день - {{ p.days }} дней</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <template v-if="planModel && planModel.weeks && planModel.weeks.length">
+          <section class="card goal" aria-labelledby="plan-goal-title">
+            <span class="goal__icon"><Icon name="target" /></span>
+            <div>
+              <h2 class="card__title" id="plan-goal-title">{{ planModel.title }}</h2>
+              <p class="goal__text">{{ planModel.goal }}</p>
+            </div>
+          </section>
+
+          <section class="card week" v-for="w in planModel.weeks" :key="w.title">
+            <h2 class="card__title week__title">{{ w.title }}</h2>
+            <div class="days">
+              <article class="day" v-for="d in w.days" :key="d.day" :class="{ 'is-done': d.tasks.length && d.tasks.every(t => t.done) }">
+                <header class="day__head">
+                  <span class="day__name">{{ d.header }}</span>
+                  <span class="day__count">{{ d.tasks.filter(t => t.done).length }} / {{ d.tasks.length }}</span>
+                </header>
+                <span class="day__skill" v-if="d.skillLabel">{{ d.skillLabel }}</span>
+                <ul class="checklist">
+                  <li v-for="(t, idx) in d.tasks" :key="idx">
+                    <label class="checklist__item" :class="{ 'is-done': t.done }">
+                      <input class="checklist__box" type="checkbox" :checked="t.done" @change="setTaskDone(d.day, idx, $event.target.checked)" />
+                      <span>{{ t.text }}</span>
+                    </label>
+                  </li>
+                </ul>
+              </article>
+            </div>
+          </section>
+
+          <div class="dash__foot">
+            <p class="dash-status" v-if="saveStatus" role="status"><Icon name="circle-check" />{{ saveStatus }}</p>
+            <button type="button" class="pill pill--dark" @click="savePlan"><Icon name="circle-check" />Сохранить план</button>
+          </div>
+        </template>
+        <div v-else class="card dash-note" role="status">
+          <p>План пока не построен - вернитесь на карту навыков.</p>
+          <div class="dash__actions"><router-link class="pill pill--dark" to="/roadmap">Карта навыков</router-link></div>
         </div>
       </main>
     `,
