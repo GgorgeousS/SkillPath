@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from psycopg_pool import ConnectionPool
@@ -10,7 +10,7 @@ from ..deps import db_error, get_pool, require_user
 from ..services import assessments as asm
 from ..services import plans as svc
 from ..services.notifier import EmailNotifier
-from ..services.plan_builder import DependencyCycle, InvalidPace, PlanBuilder
+from ..services.plan_builder import DependencyCycle, InvalidOrder, InvalidPace, PlanBuilder
 
 log = logging.getLogger("skillpath.api")
 router = APIRouter(prefix="/api/plans")
@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/plans")
 class PlanIn(BaseModel):
     pace: int
     position: Optional[str] = Field(default=None, max_length=50)
+    order: Optional[List[str]] = Field(default=None, max_length=200)  # коды навыков всех шагов (А4)
 
 
 class SaveIn(PlanIn):
@@ -39,6 +40,8 @@ def _known_errors(e: Exception) -> HTTPException:
         return _error(409, "assessment_required", "Сначала пройдите оценку навыков")
     if isinstance(e, svc.UnknownPosition):
         return _error(422, "unknown_position", "Такой позиции нет в выбранном направлении")
+    if isinstance(e, InvalidOrder):
+        return _error(422, "invalid_order", e.message, reason=e.reason, skill=e.skill, other=e.other)
     if isinstance(e, DependencyCycle):
         log.error("Plan build failed: %s", e)
         return _error(500, "dependency_cycle", "В справочнике цикл зависимостей навыков - план построить нельзя. Сообщите в поддержку")
@@ -50,7 +53,7 @@ def _known_errors(e: Exception) -> HTTPException:
 def preview(body: PlanIn, user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
     try:
         with pool.connection(timeout=5) as conn:
-            return svc.preview(conn, user["id"], body.position, body.pace, today())
+            return svc.preview(conn, user["id"], body.position, body.pace, today(), order=body.order)
     except Exception as e:
         raise _known_errors(e)
 
@@ -62,7 +65,7 @@ def save(
 ) -> Dict[str, Any]:
     try:
         with pool.connection(timeout=5) as conn:
-            result = svc.save(conn, user["id"], body.position, body.pace, body.replace, today())
+            result = svc.save(conn, user["id"], body.position, body.pace, body.replace, today(), order=body.order)
     except svc.ActivePlanExists as e:
         raise _error(409, "active_plan_exists", "У вас уже есть активный план. Заменить его новым?", active_plan=e.active)
     except svc.AlreadyReady as e:

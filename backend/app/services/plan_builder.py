@@ -17,6 +17,17 @@ class NoGaps(Exception):
     """ПЛ5 А2: навыков ниже требуемого уровня нет."""
 
 
+class InvalidOrder(ValueError):
+    """ПЛ5 А4: присланный порядок шагов нарушает правила - план строится только по проверенному порядку."""
+
+    def __init__(self, reason: str, message: str, skill: Optional[str] = None, other: Optional[str] = None):
+        super().__init__(message)
+        self.reason = reason
+        self.message = message
+        self.skill = skill
+        self.other = other
+
+
 class DependencyCycle(Exception):
     """Зависимости навыков образуют цикл - упорядочить шаги нельзя."""
 
@@ -116,6 +127,7 @@ class CareerPlan:
     created_on: date
     steps: List[PlanStep] = field(default_factory=list)
     target_date: Optional[date] = None
+    custom_order: bool = False  # порядок необязательных шагов изменён пользователем (А4)
 
     @property
     def total_hours(self) -> int:
@@ -138,14 +150,20 @@ class PlanBuilder:
         if not (self.MIN_PACE <= pace <= self.MAX_PACE):
             raise InvalidPace(pace)
 
-    def build(self, assessment: SkillAssessment, position: Position, pace: int, today: date) -> CareerPlan:
-        """build(a, p, pace): пробелы → порядок F4 → шаги с материалами → календарь и дата цели."""
+    def build(self, assessment: SkillAssessment, position: Position, pace: int, today: date,
+              order: Optional[Sequence[str]] = None) -> CareerPlan:
+        """build(a, p, pace, today, order): пробелы → порядок F4 (или проверенный порядок А4) → шаги → календарь."""
         self.check_pace(pace)
         gaps = self.find_gaps(assessment, position)
         if not gaps:
             raise NoGaps()
+        ordered = self.order_skills(gaps)
         plan = CareerPlan(assessment.id, position, pace, today)
-        for i, gap in enumerate(self.order_skills(gaps), start=1):
+        if order is not None:
+            custom = self.check_order(ordered, order)
+            plan.custom_order = custom != ordered
+            ordered = custom
+        for i, gap in enumerate(ordered, start=1):
             req = gap.requirement
             plan.steps.append(PlanStep(
                 order=i,
@@ -190,6 +208,28 @@ class PlanBuilder:
             left = sorted(by_id[sid].skill.code for sid in by_id if sid not in {g.skill.id for g in out})
             raise DependencyCycle(left)
         return out
+
+    def check_order(self, recommended: Sequence[Gap], order: Sequence[str]) -> List[Gap]:
+        """А4: двигаются только необязательные шаги; каждый шаг - после своих предварительных навыков из плана."""
+        by_code = {g.skill.code: g for g in recommended}
+        if len(order) != len(set(order)) or set(order) != set(by_code):
+            raise InvalidOrder("steps_changed", "План изменился, постройте его заново")
+        mandatory = [g.skill.code for g in recommended if g.requirement.mandatory]
+        if [c for c in order if by_code[c].requirement.mandatory] != mandatory:
+            raise InvalidOrder("mandatory_moved", "Порядок обязательных шагов менять нельзя")
+        code_of = {g.skill.id: g.skill.code for g in recommended}
+        pos = {c: i for i, c in enumerate(order)}
+        for c in order:
+            gap = by_code[c]
+            for pid in sorted(gap.skill.prerequisites):
+                pre = code_of.get(pid)
+                if pre is None or pos[pre] < pos[c]:
+                    continue
+                t, pt = gap.skill.title, by_code[pre].skill.title
+                if gap.requirement.mandatory:
+                    raise InvalidOrder("dependent", "«%s» должен идти раньше «%s»: «%s» от него зависит" % (pt, t, t), pre, c)
+                raise InvalidOrder("prerequisite", "«%s» нельзя поставить раньше «%s»: сначала нужен «%s»" % (t, pt, pt), c, pre)
+        return [by_code[c] for c in order]
 
     def distribute_steps(self, plan: CareerPlan, today: date) -> CareerPlan:
         """Шаги идут подряд с темпом pace ч/нед: срок шага - день, когда набираются его часы."""

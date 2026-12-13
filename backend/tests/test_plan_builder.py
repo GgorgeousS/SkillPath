@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from app.services.plan_builder import (
-    DependencyCycle, Gap, InvalidPace, Material, NoGaps, PlanBuilder, Position, Skill, SkillAssessment, SkillRequirement,
+    DependencyCycle, Gap, InvalidOrder, InvalidPace, Material, NoGaps, PlanBuilder, Position, Skill, SkillAssessment, SkillRequirement,
 )
 
 TODAY = date(2026, 12, 14)
@@ -133,3 +133,95 @@ def test_pace_out_of_range(pace):
 def test_no_gaps():
     with pytest.raises(NoGaps):
         PlanBuilder().build(SkillAssessment(1, {1: 3}), position(req(skill(1, "a"), 2)), 10, TODAY)
+
+
+# А4: a -> o1 -> m (o1 необязательный, m обязательный и зависит от o1); o2 необязательный, b обязательный.
+# F4: a (6), b (2), o1 (1), m (5, ждёт o1), o2 (0,5). Часы 20 + 10 + 10 + 10 + 10.
+def reorder_case():
+    a = skill(1, "a", 3)
+    o1 = skill(2, "o1", 1, pre=[1])
+    m = skill(3, "m", 5, pre=[2])
+    o2 = skill(4, "o2", "0.5")
+    b = skill(5, "b", 2)
+    p = position(req(a, 2), req(o1, 1, False), req(m, 1), req(o2, 1, False), req(b, 1))
+    return SkillAssessment(7, {}), p
+
+
+def build_order(order, pace=10):
+    a, p = reorder_case()
+    return PlanBuilder().build(a, p, pace, TODAY, order)
+
+
+def dues(plan):
+    return [(s.skill.code, (s.due_date - TODAY).days) for s in plan.steps]
+
+
+def test_order_default_is_f4():
+    plan = build_order(None)
+    assert [s.skill.code for s in plan.steps] == ["a", "b", "o1", "m", "o2"] and plan.custom_order is False
+    same = build_order(["a", "b", "o1", "m", "o2"])
+    assert dues(same) == dues(plan) and same.custom_order is False
+
+
+def test_order_move_optional_up_recalculates_due_dates():
+    plan = build_order(["o2", "a", "b", "o1", "m"])
+    assert dues(plan) == [("o2", 7), ("a", 21), ("b", 28), ("o1", 35), ("m", 42)]
+    assert [s.order for s in plan.steps] == [1, 2, 3, 4, 5] and plan.custom_order is True
+    assert plan.target_date == build_order(None).target_date  # сумма часов та же - дата цели прежняя
+
+
+def test_order_move_optional_between_mandatory():
+    plan = build_order(["a", "o1", "b", "m", "o2"])
+    assert dues(plan) == [("a", 14), ("o1", 21), ("b", 28), ("m", 35), ("o2", 42)]
+
+
+def test_order_swap_two_optional():
+    plan = build_order(["a", "b", "o2", "o1", "m"])
+    assert dues(plan) == [("a", 14), ("b", 21), ("o2", 28), ("o1", 35), ("m", 42)]
+
+
+def test_order_reorder_keeps_pace():
+    plan = build_order(["o2", "a", "b", "o1", "m"], pace=20)
+    assert dues(plan) == [("o2", 4), ("a", 11), ("b", 14), ("o1", 18), ("m", 21)]
+
+
+def test_order_optional_before_its_prerequisite_rejected():
+    with pytest.raises(InvalidOrder) as e:
+        build_order(["o1", "a", "b", "m", "o2"])
+    assert (e.value.reason, e.value.skill, e.value.other) == ("prerequisite", "o1", "a")
+    assert e.value.message == "«O1» нельзя поставить раньше «A»: сначала нужен «A»"
+
+
+def test_order_optional_after_dependent_mandatory_rejected():
+    with pytest.raises(InvalidOrder) as e:
+        build_order(["a", "b", "m", "o1", "o2"])
+    assert (e.value.reason, e.value.skill, e.value.other) == ("dependent", "o1", "m")
+    assert e.value.message == "«O1» должен идти раньше «M»: «M» от него зависит"
+
+
+def test_order_optional_after_dependent_optional_rejected():
+    a, o1 = skill(1, "a"), skill(2, "o1", pre=[3])
+    o0 = skill(3, "o0")
+    p = position(req(a, 1), req(o1, 1, False), req(o0, 1, False))
+    with pytest.raises(InvalidOrder) as e:
+        PlanBuilder().build(SkillAssessment(1, {}), p, 10, TODAY, ["a", "o1", "o0"])
+    assert (e.value.reason, e.value.skill, e.value.other) == ("prerequisite", "o1", "o0")
+
+
+def test_order_mandatory_moved_rejected():
+    with pytest.raises(InvalidOrder) as e:
+        build_order(["b", "a", "o1", "m", "o2"])
+    assert e.value.reason == "mandatory_moved" and e.value.message == "Порядок обязательных шагов менять нельзя"
+
+
+@pytest.mark.parametrize("order", [
+    ["a", "b", "o1", "m"],                    # пропущен шаг
+    ["a", "b", "o1", "m", "o2", "x"],         # чужой навык
+    ["a", "b", "o1", "m", "o2", "o2"],        # повтор
+    ["a", "b", "o1", "m", "x"],               # подмена
+    [],
+])
+def test_order_other_steps_rejected(order):
+    with pytest.raises(InvalidOrder) as e:
+        build_order(order)
+    assert e.value.reason == "steps_changed" and e.value.message == "План изменился, постройте его заново"
