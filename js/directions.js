@@ -43,7 +43,6 @@
         section: s.section,
         weight: s.weight,
         hoursPerLevel: s.hours_per_level,
-        icon: UI.iconOf(code),
         topics: UI.topicsOf(code),
         materials: (s.materials || []).map((id) => MATERIALS[id]).filter(Boolean),
       };

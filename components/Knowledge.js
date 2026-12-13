@@ -9,6 +9,7 @@
       const D = window.SkillPathDirections;
       const route = VueRouter.useRoute();
       const query = Vue.ref(typeof route.query.q === 'string' ? route.query.q : '');
+      Vue.watch(() => route.query.q, (q) => { query.value = typeof q === 'string' ? q : ''; });
       const TYPE_TITLES = { article: 'статья', course: 'курс', video: 'видео', documentation: 'документация' };
 
       const items = Vue.computed(() => {
@@ -40,14 +41,7 @@
       <main class="page" id="main">
         <div class="shell">
           <div class="phone">
-            <div class="topbar">
-              <button class="back" type="button" @click="$router.back()" aria-label="Назад">←</button>
-              <div class="topbar-title">SkillPath</div>
-              <div class="topbar-right" aria-hidden="true">
-                <img class="logo-mini" src="./assets/logo-mark.png" alt="" />
-              </div>
-            </div>
-            <p class="subtitle">База знаний</p>
+            <h1 class="page-title">База знаний</h1>
 
             <div class="content compact">
               <div class="hint" role="note">

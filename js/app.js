@@ -27,6 +27,7 @@
     if (!window.SkillPathUI) missing.push('SkillPathUI');
     if (!window.SkillPathAPI) missing.push('SkillPathAPI');
     if (!window.SkillPathAuth) missing.push('SkillPathAuth');
+    if (!window.SkillPathIcons) missing.push('SkillPathIcons');
     if (window.SkillPathComponents) {
       REQUIRED_SCREENS.forEach((name) => {
         if (!window.SkillPathComponents[name]) missing.push('SkillPathComponents.' + name);
@@ -79,28 +80,74 @@
     document.title = (to.meta && to.meta.title) || 'SkillPath';
   });
 
-  const NAV_PUBLIC = [
-    { to: '/', label: 'Главная' },
-    { to: '/compare', label: 'Направления' },
-    { to: '/knowledge', label: 'База знаний' },
-    { to: '/support', label: 'Поддержка' },
+  const Icon = window.SkillPathIcons.Icon;
+
+  // Меню по группам. roles - кому видна группа (guest, user; в 8.1/8.2 добавятся content_manager и admin).
+  const NAV = [
+    {
+      title: 'Путь',
+      roles: ['guest', 'user'],
+      items: [
+        { to: '/', label: 'Главная', icon: 'house' },
+        { to: '/compare', label: 'Направления', icon: 'compass' },
+        { to: '/skills', label: 'Оценка навыков', icon: 'clipboard-check', roles: ['user'] },
+        { to: '/roadmap', label: 'Карта навыков', icon: 'map', roles: ['user'], badge: 'readiness' },
+        { to: '/plan', label: 'Карьерный план', icon: 'calendar-check', roles: ['user'] },
+        { to: '/progress', label: 'Прогресс', icon: 'chart-column', roles: ['user'] },
+      ],
+    },
+    {
+      title: 'Ресурсы',
+      roles: ['guest', 'user'],
+      items: [
+        { to: '/knowledge', label: 'База знаний', icon: 'book-open' },
+        { to: '/support', label: 'Поддержка', icon: 'life-buoy' },
+      ],
+    },
   ];
-  const NAV_USER = [
-    { to: '/', label: 'Главная' },
-    { to: '/compare', label: 'Направления' },
-    { to: '/progress', label: 'Мой план' },
-    { to: '/knowledge', label: 'База знаний' },
-    { to: '/profile', label: 'Личный кабинет' },
-    { to: '/support', label: 'Поддержка' },
-  ];
+
+  const COLLAPSE_KEY = 'skillpath_sidebar';
 
   const App = {
     name: 'App',
+    components: { Icon },
     setup() {
       const root = document.documentElement;
       const isDark = Vue.ref(root.getAttribute('data-theme') === 'dark');
       const auth = window.SkillPathAuth.auth;
-      const nav = Vue.computed(() => (auth.user ? NAV_USER : NAV_PUBLIC));
+      const route = VueRouter.useRoute();
+      const router = VueRouter.useRouter();
+
+      let saved = null;
+      try { saved = localStorage.getItem(COLLAPSE_KEY); } catch (_) { /* без хранилища панель раскрыта */ }
+      const collapsed = Vue.ref(saved === 'collapsed');
+      const drawerOpen = Vue.ref(false);
+      const search = Vue.ref('');
+      const searchInput = Vue.ref(null);
+
+      const role = Vue.computed(() => (auth.user ? auth.user.role || 'user' : 'guest'));
+      const groups = Vue.computed(() =>
+        NAV.filter((g) => g.roles.includes(role.value))
+          .map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role.value)) }))
+          .filter((g) => g.items.length)
+      );
+
+      function badgeFor(item) {
+        if (item.badge !== 'readiness') return '';
+        const map = window.SkillPathStore.skillMap;
+        const r = map && map.data ? map.data.readiness : null;
+        return typeof r === 'number' ? r + '%' : '';
+      }
+
+      const initials = Vue.computed(() => {
+        const u = auth.user;
+        const src = (u && (u.name || u.email)) || '';
+        return src.trim().charAt(0).toUpperCase() || '?';
+      });
+
+      function isActive(to) {
+        return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(to + '/');
+      }
 
       function toggleTheme() {
         isDark.value = !isDark.value;
@@ -112,38 +159,142 @@
         }
       }
 
+      function toggleCollapsed() {
+        collapsed.value = !collapsed.value;
+        try { localStorage.setItem(COLLAPSE_KEY, collapsed.value ? 'collapsed' : 'open'); } catch (_) { /* не запомнится */ }
+      }
+
+      function focusSearch() {
+        if (collapsed.value) collapsed.value = false;
+        if (window.matchMedia('(max-width: 899px)').matches) drawerOpen.value = true;
+        Vue.nextTick(() => searchInput.value && searchInput.value.focus());
+      }
+
+      function submitSearch() {
+        const q = search.value.trim();
+        router.push({ path: '/knowledge', query: q ? { q } : {} });
+        search.value = '';
+      }
+
+      function onKey(e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K' || e.key === 'л' || e.key === 'Л')) {
+          e.preventDefault();
+          focusSearch();
+        } else if (e.key === 'Escape' && drawerOpen.value) {
+          drawerOpen.value = false;
+        }
+      }
+      Vue.onMounted(() => document.addEventListener('keydown', onKey));
+      Vue.onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
+      Vue.watch(() => route.fullPath, () => { drawerOpen.value = false; });
+
       function skipToContent() {
         const main = document.getElementById('main');
         if (!main) return;
         main.setAttribute('tabindex', '-1');
         main.focus();
       }
-      const route = VueRouter.useRoute();
       // На главной свой подвал (Onboarding.js).
       const showFooter = Vue.computed(() => route.path !== '/');
-      return { auth, nav, isDark, toggleTheme, skipToContent, showFooter };
+      return {
+        auth, groups, isDark, collapsed, drawerOpen, search, searchInput, initials,
+        badgeFor, isActive, toggleTheme, toggleCollapsed, focusSearch, submitSearch, skipToContent, showFooter,
+      };
     },
     template: `
       <a class="skip-link" href="#main" @click.prevent="skipToContent">К содержимому</a>
-      <div class="sitenav">
-        <span class="sitenav__spacer" aria-hidden="true"></span>
-        <nav class="sitenav__links" aria-label="Основное меню">
-          <router-link v-for="n in nav" :key="n.to" :to="n.to">{{ n.label }}</router-link>
-          <router-link v-if="!auth.user" class="sitenav__login" :to="{ path: '/auth', query: { mode: 'login' } }">Войти</router-link>
-        </nav>
-        <button
-          class="theme-toggle"
-          type="button"
-          @click="toggleTheme"
-          :aria-label="isDark ? 'Включить светлую тему' : 'Включить тёмную тему'"
-          :title="isDark ? 'Светлая тема' : 'Тёмная тема'"
-        >{{ isDark ? '☀' : '☾' }}</button>
+      <div class="app" :class="{ 'is-collapsed': collapsed, 'is-drawer': drawerOpen }">
+        <header class="mbar">
+          <button class="mbar__btn" type="button" @click="drawerOpen = true" aria-label="Открыть меню" :aria-expanded="drawerOpen ? 'true' : 'false'" aria-controls="sidebar">
+            <Icon name="menu" />
+          </button>
+          <router-link class="mbar__brand" to="/">
+            <span class="brand__mark"><img src="./assets/logo-mark.svg" alt="" /></span>
+            SkillPath
+          </router-link>
+          <button class="mbar__btn" type="button" @click="focusSearch" aria-label="Поиск в базе знаний"><Icon name="search" /></button>
+        </header>
+
+        <div class="sb-scrim" v-if="drawerOpen" @click="drawerOpen = false" aria-hidden="true"></div>
+
+        <aside class="sb" id="sidebar" aria-label="Боковое меню">
+          <div class="sb__panel">
+            <div class="sb__brand">
+              <router-link class="brand" to="/" :title="collapsed ? 'SkillPath' : null">
+                <span class="brand__mark"><img src="./assets/logo-mark.svg" alt="" /></span>
+                <span class="brand__text">
+                  <span class="brand__name">SkillPath</span>
+                  <span class="brand__sub">Карьерный навигатор в IT</span>
+                </span>
+              </router-link>
+              <button class="sb__close" type="button" @click="drawerOpen = false" aria-label="Закрыть меню"><Icon name="x" /></button>
+            </div>
+
+            <form class="sb__search" role="search" @submit.prevent="submitSearch">
+              <button v-if="collapsed" class="sb__searchbtn" type="button" @click="focusSearch" aria-label="Поиск в базе знаний" title="Поиск в базе знаний"><Icon name="search" /></button>
+              <label v-else class="sb__field">
+                <Icon name="search" />
+                <span class="sr-only">Поиск в базе знаний</span>
+                <input ref="searchInput" v-model="search" type="search" placeholder="Найти материал" autocomplete="off" />
+                <kbd class="sb__kbd" aria-hidden="true">Ctrl K</kbd>
+              </label>
+            </form>
+
+            <nav class="sb__nav" aria-label="Основное меню">
+              <div class="sb__group" v-for="g in groups" :key="g.title">
+                <p class="sb__label">{{ g.title }}</p>
+                <router-link
+                  v-for="i in g.items"
+                  :key="i.to"
+                  :to="i.to"
+                  class="sb__link"
+                  :class="{ 'is-active': isActive(i.to) }"
+                  :aria-current="isActive(i.to) ? 'page' : null"
+                  :title="collapsed ? i.label : null"
+                >
+                  <Icon :name="i.icon" />
+                  <span class="sb__text">{{ i.label }}</span>
+                  <span class="sb__badge" v-if="badgeFor(i)">{{ badgeFor(i) }}</span>
+                </router-link>
+              </div>
+            </nav>
+
+            <div class="sb__foot">
+              <button class="sb__link sb__theme" type="button" @click="toggleTheme" :title="collapsed ? (isDark ? 'Светлая тема' : 'Тёмная тема') : null">
+                <Icon :name="isDark ? 'sun' : 'moon'" />
+                <span class="sb__text">{{ isDark ? 'Светлая тема' : 'Тёмная тема' }}</span>
+              </button>
+
+              <router-link v-if="auth.user" class="sb__user" to="/profile" :class="{ 'is-active': isActive('/profile') }" :title="collapsed ? 'Личный кабинет' : null">
+                <span class="sb__avatar" aria-hidden="true">{{ initials }}</span>
+                <span class="sb__who">
+                  <span class="sb__name">{{ auth.user.name || 'Личный кабинет' }}</span>
+                  <span class="sb__mail">{{ auth.user.email }}</span>
+                </span>
+              </router-link>
+              <template v-else>
+                <router-link class="sb__link" :to="{ path: '/auth', query: { mode: 'login' } }" :title="collapsed ? 'Войти' : null">
+                  <Icon name="log-in" /><span class="sb__text">Войти</span>
+                </router-link>
+                <router-link class="sb__cta" :to="{ path: '/auth', query: { mode: 'register' } }" :title="collapsed ? 'Создать аккаунт' : null">
+                  <Icon name="user-plus" /><span class="sb__text">Создать аккаунт</span>
+                </router-link>
+              </template>
+            </div>
+          </div>
+          <button class="sb__toggle" type="button" @click="toggleCollapsed" :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'" :aria-expanded="collapsed ? 'false' : 'true'">
+            <Icon name="chevron-left" />
+          </button>
+        </aside>
+
+        <div class="app__main">
+          <router-view />
+          <footer class="sitefooter" v-if="showFooter">
+            <span>SkillPath</span>
+            <router-link to="/privacy">Политика обработки персональных данных</router-link>
+          </footer>
+        </div>
       </div>
-      <router-view />
-      <footer class="sitefooter" v-if="showFooter">
-        <span>SkillPath</span>
-        <router-link to="/privacy">Политика обработки персональных данных</router-link>
-      </footer>
     `,
   };
 

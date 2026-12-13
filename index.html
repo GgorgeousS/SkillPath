@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SkillPath - ваш путь в IT</title>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./assets/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
     <meta name="description" content="SkillPath - веб-сервис для профориентации, оценки навыков и карьерного плана в IT." />
     <!-- Тема применяется до отрисовки, чтобы не было мигания. По умолчанию - светлая. -->
     <script>
@@ -13,9 +16,13 @@
         document.documentElement.setAttribute('data-theme', 'light');
       }
     </script>
-    <link rel="stylesheet" href="./css/styles.css?v=22" />
-    <link rel="stylesheet" href="./css/landing.css?v=22" />
-    <link rel="stylesheet" href="./css/dark.css?v=22" />
+    <link rel="preload" href="./assets/fonts/onest/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./css/fonts.css?v=34" />
+    <link rel="stylesheet" href="./css/styles.css?v=34" />
+    <link rel="stylesheet" href="./css/landing.css?v=34" />
+    <link rel="stylesheet" href="./css/dark.css?v=34" />
+    <link rel="stylesheet" href="./css/app.css?v=34" />
+    <link rel="stylesheet" href="./css/dash.css?v=34" />
 
     <!-- Vue 3 (global build, no bundlers) -->
     <script defer src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
@@ -23,28 +30,29 @@
     <script defer src="https://unpkg.com/vue-router@4/dist/vue-router.global.prod.js"></script>
 
     <!-- App scripts (order matters) -->
-    <script defer src="./js/ui-assets.js?v=22"></script>
-    <script defer src="./js/directions.js?v=22"></script>
-    <script defer src="./js/api.js?v=22"></script>
-    <script defer src="./js/store.js?v=22"></script>
-    <script defer src="./js/auth.js?v=22"></script>
+    <script defer src="./js/icons.js?v=34"></script>
+    <script defer src="./js/ui-assets.js?v=34"></script>
+    <script defer src="./js/directions.js?v=34"></script>
+    <script defer src="./js/api.js?v=34"></script>
+    <script defer src="./js/store.js?v=34"></script>
+    <script defer src="./js/auth.js?v=34"></script>
 
-    <script defer src="./components/Onboarding.js?v=22"></script>
-    <script defer src="./components/Auth.js?v=22"></script>
-    <script defer src="./components/Survey.js?v=22"></script>
-    <script defer src="./components/Result.js?v=22"></script>
-    <script defer src="./components/Compare.js?v=22"></script>
-    <script defer src="./components/Skills.js?v=22"></script>
-    <script defer src="./components/RoadmapTimeline.js?v=22"></script>
-    <script defer src="./components/Roadmap.js?v=22"></script>
-    <script defer src="./components/Plan.js?v=22"></script>
-    <script defer src="./components/Progress.js?v=22"></script>
-    <script defer src="./components/Knowledge.js?v=22"></script>
-    <script defer src="./components/Profile.js?v=22"></script>
-    <script defer src="./components/Support.js?v=22"></script>
-    <script defer src="./components/Privacy.js?v=22"></script>
+    <script defer src="./components/Onboarding.js?v=34"></script>
+    <script defer src="./components/Auth.js?v=34"></script>
+    <script defer src="./components/Survey.js?v=34"></script>
+    <script defer src="./components/Result.js?v=34"></script>
+    <script defer src="./components/Compare.js?v=34"></script>
+    <script defer src="./components/Skills.js?v=34"></script>
+    <script defer src="./components/DashParts.js?v=34"></script>
+    <script defer src="./components/Roadmap.js?v=34"></script>
+    <script defer src="./components/Plan.js?v=34"></script>
+    <script defer src="./components/Progress.js?v=34"></script>
+    <script defer src="./components/Knowledge.js?v=34"></script>
+    <script defer src="./components/Profile.js?v=34"></script>
+    <script defer src="./components/Support.js?v=34"></script>
+    <script defer src="./components/Privacy.js?v=34"></script>
 
-    <script defer src="./js/app.js?v=22"></script>
+    <script defer src="./js/app.js?v=34"></script>
   </head>
   <body>
     <noscript>Для работы SkillPath нужен JavaScript.</noscript>

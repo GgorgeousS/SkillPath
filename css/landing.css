@@ -4,42 +4,42 @@
 
 .lp{
   /* ---- светлая тема (по умолчанию) ---- */
-  --lp-text:#14142B;
-  --lp-muted:#565A82;
-  --lp-line:rgba(108,92,231,.28);
-  --lp-accent:#5B4BD6;
-  --lp-grad:linear-gradient(100deg,#5B4BD6,#2F7BE6);
-  --lp-btn-grad:linear-gradient(100deg,#5B4BD6,#2F6FE0);
+  --lp-text:#0f1b33;
+  --lp-muted:#55627d;
+  --lp-line:rgba(47,91,234,.28);
+  --lp-accent:#2448c8;
+  --lp-grad:linear-gradient(100deg,#2448c8,#2F7BE6);
+  --lp-btn-grad:linear-gradient(100deg,#2448c8,#2F6FE0);
   --lp-btn-text:#fff;
-  --lp-btn-shadow:0 10px 30px rgba(91,75,214,.35);
+  --lp-btn-shadow:0 10px 30px rgba(36,72,200,.35);
   --lp-card:linear-gradient(160deg,rgba(255,255,255,.98),rgba(255,255,255,.75));
   --lp-card-hero:linear-gradient(160deg,rgba(255,255,255,.92),rgba(255,255,255,.78));
-  --lp-card-border:rgba(108,92,231,.2);
-  --lp-card-top:rgba(108,92,231,.35);
-  --lp-shadow:0 20px 50px rgba(72,58,204,.13);
-  --lp-chip-bg:rgba(108,92,231,.09);
-  --lp-chip-border:rgba(108,92,231,.16);
+  --lp-card-border:rgba(47,91,234,.2);
+  --lp-card-top:rgba(47,91,234,.35);
+  --lp-shadow:0 20px 50px rgba(30,79,216,.13);
+  --lp-chip-bg:rgba(47,91,234,.09);
+  --lp-chip-border:rgba(47,91,234,.16);
   --lp-pill-bg:rgba(255,255,255,.8);
   --lp-track:rgba(20,20,43,.1);
-  --lp-inner:rgba(108,92,231,.07);
-  --lp-strip:rgba(108,92,231,.07);
+  --lp-inner:rgba(47,91,234,.07);
+  --lp-strip:rgba(47,91,234,.07);
   --lp-ghost-bg:rgba(255,255,255,.8);
   --lp-dark-btn-bg:rgba(255,255,255,.9);
-  --lp-dot:#6C5CE7;
-  --lp-dot-glow:rgba(108,92,231,.55);
-  --lp-orb:radial-gradient(circle at 34% 30%,#fff 0,#DCD7FF 14%,#9A8DF7 46%,#5B4BD6 74%,#3B47B8 100%);
-  --lp-orb-shadow:0 0 100px 20px rgba(108,92,231,.28),0 0 220px 80px rgba(77,163,255,.2),inset -40px -50px 90px rgba(30,30,110,.3);
-  --lp-ring1:rgba(108,92,231,.35);
-  --lp-ring2:rgba(77,163,255,.4);
+  --lp-dot:#2f5bea;
+  --lp-dot-glow:rgba(47,91,234,.55);
+  --lp-orb:radial-gradient(circle at 34% 30%,#fff 0,#d6e4ff 14%,#7fa6f7 46%,#2448c8 74%,#1b3e9e 100%);
+  --lp-orb-shadow:0 0 100px 20px rgba(47,91,234,.28),0 0 220px 80px rgba(59,160,240,.2),inset -40px -50px 90px rgba(12,30,80,.3);
+  --lp-ring1:rgba(47,91,234,.35);
+  --lp-ring2:rgba(59,160,240,.4);
   --lp-stars:0;
-  --lp-bignum:linear-gradient(120deg,#14142B,#6C5CE7 75%);
-  --lp-cta:radial-gradient(700px 320px at 50% 115%,rgba(77,163,255,.32),transparent 70%),radial-gradient(600px 300px at 12% 0%,rgba(108,92,231,.22),transparent 70%),rgba(255,255,255,.7);
-  --lp-icon-grad:linear-gradient(135deg,#6C5CE7,#4DA3FF);
+  --lp-bignum:linear-gradient(120deg,#0f1b33,#2f5bea 75%);
+  --lp-cta:radial-gradient(700px 320px at 50% 115%,rgba(59,160,240,.32),transparent 70%),radial-gradient(600px 300px at 12% 0%,rgba(47,91,234,.22),transparent 70%),rgba(255,255,255,.7);
+  --lp-icon-grad:linear-gradient(135deg,#2f5bea,#3ba0f0);
   --lp-icon-text:#fff;
   --lp-bg:
-    radial-gradient(900px 520px at 15% 0%,rgba(108,92,231,.2),transparent 55%),
-    radial-gradient(900px 520px at 85% 10%,rgba(77,163,255,.18),transparent 55%),
-    linear-gradient(180deg,#f7f7ff,#f3f3f3);
+    radial-gradient(900px 520px at 15% 0%,rgba(47,91,234,.2),transparent 55%),
+    radial-gradient(900px 520px at 85% 10%,rgba(59,160,240,.18),transparent 55%),
+    linear-gradient(180deg,#f4f7fc,#edf1f7);
 
   position:relative;
   overflow:hidden;
@@ -156,13 +156,13 @@
   position:absolute;inset:0;pointer-events:none;opacity:var(--lp-stars);
   background-image:
     radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent 60%),
-    radial-gradient(1px 1px at 28% 68%, #cfd3ff, transparent 60%),
+    radial-gradient(1px 1px at 28% 68%, #c9d6f2, transparent 60%),
     radial-gradient(1.5px 1.5px at 47% 14%, #fff, transparent 60%),
-    radial-gradient(1px 1px at 63% 82%, #cfd3ff, transparent 60%),
+    radial-gradient(1px 1px at 63% 82%, #c9d6f2, transparent 60%),
     radial-gradient(1.5px 1.5px at 78% 30%, #fff, transparent 60%),
-    radial-gradient(1px 1px at 90% 62%, #cfd3ff, transparent 60%),
+    radial-gradient(1px 1px at 90% 62%, #c9d6f2, transparent 60%),
     radial-gradient(1px 1px at 5% 90%, #fff, transparent 60%),
-    radial-gradient(1px 1px at 55% 50%, #cfd3ff, transparent 60%);
+    radial-gradient(1px 1px at 55% 50%, #c9d6f2, transparent 60%);
 }
 .lp-orb{
   position:absolute;
@@ -229,8 +229,8 @@
 .lp-avatar{
   flex:0 0 auto;width:64px;height:64px;border-radius:20px;
   display:flex;align-items:center;justify-content:center;
-  font-size:26px;font-weight:700;color:#03042C;
-  background:linear-gradient(135deg,#F897FE,#7CC8F8);
+  font-size:26px;font-weight:700;color:#060b1a;
+  background:linear-gradient(135deg,#9ccbff,#7CC8F8);
 }
 
 /* mini roadmap mock inside the bento card */
@@ -244,7 +244,7 @@
 .lp-mock__tag{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--lp-chip-bg);color:var(--lp-muted)}
 .lp-mock__pct{margin-left:auto;font-weight:700;color:var(--lp-accent)}
 .lp-bar{margin-top:9px;height:8px;border-radius:999px;background:var(--lp-track);overflow:hidden}
-.lp-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#483ACC,#935AF0,#4DA3FF)}
+.lp-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1e4fd8,#5b8cff,#3ba0f0)}
 .lp-mock__note{margin:0;font-size:12px;color:var(--lp-muted);text-align:center}
 
 /* directions strip */
@@ -329,41 +329,41 @@
 
 /* ---------- тёмная тема: «Space gradients» ---------- */
 html[data-theme="dark"] .lp{
-  --lp-text:#EEEBFF;
-  --lp-muted:#B4B8E6;
-  --lp-line:rgba(147,90,240,.35);
-  --lp-accent:#F897FE;
-  --lp-grad:linear-gradient(100deg,#F897FE,#935AF0 60%,#7CC8F8);
-  --lp-btn-grad:linear-gradient(100deg,#F897FE,#935AF0);
-  --lp-btn-text:#03042C;
-  --lp-btn-shadow:0 10px 34px rgba(147,90,240,.45);
+  --lp-text:#e7edf9;
+  --lp-muted:#9aa8c6;
+  --lp-line:rgba(91,140,255,.35);
+  --lp-accent:#9ccbff;
+  --lp-grad:linear-gradient(100deg,#9ccbff,#5b8cff 60%,#7CC8F8);
+  --lp-btn-grad:linear-gradient(100deg,#9ccbff,#5b8cff);
+  --lp-btn-text:#060b1a;
+  --lp-btn-shadow:0 10px 34px rgba(91,140,255,.45);
   --lp-card:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));
-  --lp-card-hero:linear-gradient(160deg,rgba(10,16,81,.82),rgba(3,4,44,.74));
-  --lp-card-border:rgba(147,90,240,.28);
-  --lp-card-top:rgba(248,151,254,.5);
+  --lp-card-hero:linear-gradient(160deg,rgba(10,16,81,.82),rgba(6,11,26,.74));
+  --lp-card-border:rgba(91,140,255,.28);
+  --lp-card-top:rgba(156,203,255,.5);
   --lp-shadow:0 24px 60px rgba(0,0,0,.35);
   --lp-chip-bg:rgba(255,255,255,.09);
   --lp-chip-border:rgba(255,255,255,.08);
   --lp-pill-bg:rgba(255,255,255,.06);
   --lp-track:rgba(255,255,255,.1);
-  --lp-inner:rgba(3,4,44,.55);
+  --lp-inner:rgba(6,11,26,.55);
   --lp-strip:rgba(10,16,81,.35);
   --lp-ghost-bg:rgba(255,255,255,.08);
-  --lp-dark-btn-bg:rgba(3,4,44,.75);
-  --lp-dot:#F897FE;
-  --lp-dot-glow:#F897FE;
-  --lp-orb:radial-gradient(circle at 34% 30%,#FFE3FF 0,#F897FE 14%,#935AF0 46%,#483ACC 72%,#0A1051 100%);
-  --lp-orb-shadow:0 0 120px 30px rgba(147,90,240,.45),0 0 260px 90px rgba(72,58,204,.35),inset -40px -50px 90px rgba(3,4,44,.65);
-  --lp-ring1:rgba(248,151,254,.35);
+  --lp-dark-btn-bg:rgba(6,11,26,.75);
+  --lp-dot:#9ccbff;
+  --lp-dot-glow:#9ccbff;
+  --lp-orb:radial-gradient(circle at 34% 30%,#FFE3FF 0,#9ccbff 14%,#5b8cff 46%,#1e4fd8 72%,#0A1051 100%);
+  --lp-orb-shadow:0 0 120px 30px rgba(91,140,255,.45),0 0 260px 90px rgba(30,79,216,.35),inset -40px -50px 90px rgba(6,11,26,.65);
+  --lp-ring1:rgba(156,203,255,.35);
   --lp-ring2:rgba(124,200,248,.25);
   --lp-stars:.7;
-  --lp-bignum:linear-gradient(120deg,#fff,#F897FE 70%);
-  --lp-cta:radial-gradient(700px 320px at 50% 115%,rgba(248,151,254,.5),transparent 70%),radial-gradient(600px 300px at 12% 0%,rgba(72,58,204,.6),transparent 70%),rgba(10,16,81,.55);
-  --lp-icon-grad:linear-gradient(135deg,#F897FE,#935AF0);
-  --lp-icon-text:#03042C;
+  --lp-bignum:linear-gradient(120deg,#fff,#9ccbff 70%);
+  --lp-cta:radial-gradient(700px 320px at 50% 115%,rgba(156,203,255,.5),transparent 70%),radial-gradient(600px 300px at 12% 0%,rgba(30,79,216,.6),transparent 70%),rgba(10,16,81,.55);
+  --lp-icon-grad:linear-gradient(135deg,#9ccbff,#5b8cff);
+  --lp-icon-text:#060b1a;
   --lp-bg:
-    radial-gradient(1100px 700px at 85% -5%,rgba(72,58,204,.55),transparent 60%),
-    radial-gradient(900px 600px at -10% 38%,rgba(23,32,144,.6),transparent 60%),
-    radial-gradient(900px 600px at 105% 78%,rgba(147,90,240,.28),transparent 60%),
-    linear-gradient(180deg,#03042C 0%,#050733 45%,#03042C 100%);
+    radial-gradient(1100px 700px at 85% -5%,rgba(30,79,216,.55),transparent 60%),
+    radial-gradient(900px 600px at -10% 38%,rgba(18,48,107,.6),transparent 60%),
+    radial-gradient(900px 600px at 105% 78%,rgba(91,140,255,.28),transparent 60%),
+    linear-gradient(180deg,#060b1a 0%,#08102a 45%,#060b1a 100%);
 }

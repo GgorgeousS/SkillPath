@@ -33,10 +33,10 @@
   ];
 
   const BENEFITS = [
-    { icon: '◆', title: 'Всё в одном месте', text: 'Профориентация, оценка навыков, план и трекер - не нужно собирать данные из разных сервисов.' },
-    { icon: '◇', title: 'Понятная оценка', text: 'Roadmap и процент готовности к junior показывают, что доучить в первую очередь.' },
-    { icon: '✦', title: 'Личный план', text: 'Шаги строятся под ваше направление, уровень навыков и выбранный темп.' },
-    { icon: '○', title: 'Без установки', text: 'Работает в браузере на компьютере, планшете и смартфоне.' },
+    { icon: 'map', title: 'Всё в одном месте', text: 'Профориентация, оценка навыков, план и трекер - не нужно собирать данные из разных сервисов.' },
+    { icon: 'target', title: 'Понятная оценка', text: 'Roadmap и процент готовности к junior показывают, что доучить в первую очередь.' },
+    { icon: 'calendar-check', title: 'Личный план', text: 'Шаги строятся под ваше направление, уровень навыков и выбранный темп.' },
+    { icon: 'monitor-smartphone', title: 'Без установки', text: 'Работает в браузере на компьютере, планшете и смартфоне.' },
   ];
 
   // Демонстрационные отзывы на основе персон продукта (не реальные пользователи).
@@ -53,6 +53,7 @@
 
   window.SkillPathComponents.Onboarding = {
     name: 'Onboarding',
+    components: { Icon: window.SkillPathIcons.Icon },
     setup() {
       const router = VueRouter.useRouter();
       const state = SkillPathStore.state;
@@ -119,8 +120,8 @@
             <div class="lp-hero__main">
               <span class="lp-pill"><i class="lp-pill__dot"></i>Карьерный навигатор для IT</span>
               <h1 class="lp-h1" id="lp-title">
-                Найдите своё<br /><span class="lp-grad">направление</span><br />в IT
-                <span class="lp-h1__side">от опроса до<br />первой работы</span>
+                Найдите своё<br />направление<br />в IT
+                <span class="lp-h1__side">от опроса до первой работы</span>
               </h1>
               <p class="lp-lead">
                 Выберите профессию, честно оцените навыки и получите личный roadmap и план обучения. Первый опрос займёт около 5 минут.
@@ -150,7 +151,7 @@
               <div class="lp-glass lp-stat">
                 <span class="lp-stat__num">4 шага</span>
                 <span class="lp-stat__text">до персонального карьерного плана</span>
-                <div class="lp-chips lp-chips--left">
+                <div class="lp-chips lp-chips--steps">
                   <span>Направление</span><span>Навыки</span><span>План</span><span>Прогресс</span>
                 </div>
                 <button class="lp-btn lp-btn--primary lp-btn--block" type="button" @click="start">Начать</button>
@@ -164,7 +165,7 @@
           <div class="lp-wrap lp-about__grid">
             <span class="lp-pill lp-pill--small" data-reveal><i class="lp-pill__dot"></i>О сервисе</span>
             <h2 class="lp-statement" id="about-title" data-reveal>
-              Мы помогаем <span class="lp-accent">выбрать направление</span>, честно <span class="lp-accent">оценить навыки</span> и пройти путь до первой работы - с <span class="lp-accent">планом</span>, который подстраивается под ваш темп.
+              Мы помогаем выбрать направление, честно оценить навыки и пройти путь до первой работы - с планом, который подстраивается под ваш темп.
             </h2>
           </div>
         </section>
@@ -174,7 +175,7 @@
           <div class="lp-wrap lp-bento">
             <article class="lp-glass lp-bento__big" data-reveal>
               <span class="lp-pill lp-pill--small"><i class="lp-pill__dot"></i>Без установки и регистрации</span>
-              <h2 class="lp-h2">Откройте в браузере - <span class="lp-grad">и начните</span></h2>
+              <h2 class="lp-h2">Откройте в браузере - и начните</h2>
               <button class="lp-btn lp-btn--dark" type="button" @click="start">Начать опрос</button>
 
               <div class="lp-mock" aria-label="Пример карточек roadmap">
@@ -218,7 +219,7 @@
           <div class="lp-wrap lp-how__grid">
             <div class="lp-how__intro" data-reveal>
               <span class="lp-pill lp-pill--small"><i class="lp-pill__dot"></i>Как это работает</span>
-              <h2 class="lp-h2" id="how-title">От опроса<br />до <span class="lp-grad">личного плана</span></h2>
+              <h2 class="lp-h2" id="how-title">От опроса<br />до личного плана</h2>
               <p class="lp-text">Четыре шага в одном сервисе: не нужно собирать информацию о профессиях, тестах и трекерах из разных мест.</p>
               <button class="lp-btn lp-btn--primary" type="button" @click="start">Пройти опрос</button>
             </div>
@@ -237,10 +238,10 @@
         <!-- BENEFITS -->
         <section class="lp-section" aria-labelledby="benefits-title">
           <div class="lp-wrap">
-            <h2 class="lp-h2 lp-center" id="benefits-title" data-reveal>Почему <span class="lp-grad">SkillPath</span></h2>
+            <h2 class="lp-h2 lp-center" id="benefits-title" data-reveal>Почему SkillPath</h2>
             <div class="lp-benefits">
               <article class="lp-glass lp-benefit" v-for="(b, i) in BENEFITS" :key="b.title" data-reveal :style="{ '--d': (i * 0.06) + 's' }">
-                <span class="lp-benefit__icon" aria-hidden="true">{{ b.icon }}</span>
+                <span class="lp-benefit__icon" aria-hidden="true"><Icon :name="b.icon" /></span>
                 <h3>{{ b.title }}</h3>
                 <p>{{ b.text }}</p>
               </article>
@@ -251,7 +252,7 @@
         <!-- REVIEWS -->
         <section class="lp-section" aria-labelledby="reviews-title">
           <div class="lp-wrap">
-            <h2 class="lp-h2 lp-center" id="reviews-title" data-reveal>Что говорят <span class="lp-grad">пользователи</span></h2>
+            <h2 class="lp-h2 lp-center" id="reviews-title" data-reveal>Что говорят пользователи</h2>
             <div class="lp-reviews">
               <figure class="lp-glass lp-review" v-for="(r, i) in REVIEWS" :key="r.name" data-reveal :style="{ '--d': (i * 0.08) + 's' }">
                 <div class="lp-avatar" aria-hidden="true">{{ r.initial }}</div>
@@ -267,7 +268,7 @@
         <section class="lp-section lp-cta" aria-labelledby="cta-title">
           <div class="lp-wrap">
             <div class="lp-cta__box" data-reveal>
-              <h2 class="lp-h2" id="cta-title">Готовы выбрать<br /><span class="lp-grad">своё направление?</span></h2>
+              <h2 class="lp-h2" id="cta-title">Готовы выбрать<br />своё направление?</h2>
               <p class="lp-text">Пройдите короткий опрос - и уже через 5 минут увидите подходящие направления.</p>
               <button class="lp-btn lp-btn--primary" type="button" @click="start">Пройти опрос</button>
             </div>

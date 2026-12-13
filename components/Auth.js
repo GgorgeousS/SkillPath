@@ -28,6 +28,7 @@
 
   window.SkillPathComponents.Auth = {
     name: 'Auth',
+    components: { Icon: window.SkillPathIcons.Icon },
     setup() {
       const route = VueRouter.useRoute();
       const router = VueRouter.useRouter();
@@ -98,14 +99,7 @@
       <main class="page" id="main">
         <div class="shell">
           <div class="phone">
-            <div class="topbar">
-              <button class="back" type="button" @click="$router.back()" aria-label="Назад">←</button>
-              <div class="topbar-title">SkillPath</div>
-              <div class="topbar-right" aria-hidden="true">
-                <img class="logo-mini" src="./assets/logo-mark.png" alt="" />
-              </div>
-            </div>
-            <p class="subtitle">{{ isRegister ? 'Создайте аккаунт, чтобы пройти опрос' : 'Войдите в личный кабинет' }}</p>
+            <h1 class="page-title">{{ isRegister ? 'Создайте аккаунт, чтобы пройти опрос' : 'Войдите в личный кабинет' }}</h1>
 
             <div class="content compact">
               <div class="auth">
@@ -114,9 +108,9 @@
                     <span class="auth__kicker">SkillPath</span>
                     <h2 class="auth__headline">Ваш путь в IT - <span>под вашим контролем</span></h2>
                     <ul class="auth__perks">
-                      <li v-for="p in PERKS" :key="p"><span class="auth__perk-icon" aria-hidden="true">✓</span>{{ p }}</li>
+                      <li v-for="p in PERKS" :key="p"><span class="auth__perk-icon" aria-hidden="true"><Icon name="check" /></span>{{ p }}</li>
                     </ul>
-                    <p class="auth__note">🔒 Пароль хранится на сервере только в зашифрованном виде.</p>
+                    <p class="auth__note"><Icon name="lock" />Пароль хранится на сервере только в зашифрованном виде.</p>
                   </div>
                 </aside>
 
@@ -126,7 +120,7 @@
                     <button type="button" role="tab" class="tabs__tab" :class="{ 'is-active': isRegister }" :aria-selected="isRegister ? 'true' : 'false'" @click="setMode('register')">Регистрация</button>
                   </div>
 
-                  <h1 class="h2 auth__title" id="auth-title">{{ isRegister ? 'Создать аккаунт' : 'С возвращением' }}</h1>
+                  <h2 class="h2 auth__title" id="auth-title">{{ isRegister ? 'Создать аккаунт' : 'С возвращением' }}</h2>
 
                   <form @submit.prevent="submit" novalidate>
                     <div class="field" v-if="isRegister">
