@@ -428,6 +428,7 @@ html[data-theme] .pace-input .input{width:88px;min-height:36px;padding:6px 10px}
   .pstep__num{width:32px;height:32px;border-radius:10px}
   .pstep__due{margin-left:0}
   .dash__foot .pill{flex:1 1 auto}
+  .choices--compact{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 }
 @media (max-width: 400px){
   .dash .tile .tile__value{font-size:20px}
