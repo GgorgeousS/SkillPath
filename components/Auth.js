@@ -98,14 +98,7 @@
       <main class="page" id="main">
         <div class="shell">
           <div class="phone">
-            <div class="topbar">
-              <button class="back" type="button" @click="$router.back()" aria-label="Назад">←</button>
-              <div class="topbar-title">SkillPath</div>
-              <div class="topbar-right" aria-hidden="true">
-                <img class="logo-mini" src="./assets/logo-mark.png" alt="" />
-              </div>
-            </div>
-            <p class="subtitle">{{ isRegister ? 'Создайте аккаунт, чтобы пройти опрос' : 'Войдите в личный кабинет' }}</p>
+            <h1 class="page-title">{{ isRegister ? 'Создайте аккаунт, чтобы пройти опрос' : 'Войдите в личный кабинет' }}</h1>
 
             <div class="content compact">
               <div class="auth">
@@ -126,7 +119,7 @@
                     <button type="button" role="tab" class="tabs__tab" :class="{ 'is-active': isRegister }" :aria-selected="isRegister ? 'true' : 'false'" @click="setMode('register')">Регистрация</button>
                   </div>
 
-                  <h1 class="h2 auth__title" id="auth-title">{{ isRegister ? 'Создать аккаунт' : 'С возвращением' }}</h1>
+                  <h2 class="h2 auth__title" id="auth-title">{{ isRegister ? 'Создать аккаунт' : 'С возвращением' }}</h2>
 
                   <form @submit.prevent="submit" novalidate>
                     <div class="field" v-if="isRegister">

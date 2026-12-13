@@ -10,18 +10,11 @@
       <main class="page" id="main">
         <div class="shell">
           <div class="phone">
-            <div class="topbar">
-              <button class="back" type="button" @click="$router.back()" aria-label="Назад">←</button>
-              <div class="topbar-title">SkillPath</div>
-              <div class="topbar-right" aria-hidden="true">
-                <img class="logo-mini" src="./assets/logo-mark.png" alt="" />
-              </div>
-            </div>
-            <p class="subtitle">Политика обработки персональных данных</p>
+            <h1 class="page-title">Политика обработки персональных данных</h1>
 
             <div class="content compact">
               <article class="panel legal" aria-labelledby="privacy-title">
-                <h1 class="h2" id="privacy-title">Политика обработки персональных данных</h1>
+                <h2 class="h2" id="privacy-title">Политика обработки персональных данных</h2>
                 <p class="small">Редакция от [ВСТАВИТЬ: дата публикации]</p>
 
                 <h2 class="h2">1. Кто обрабатывает данные</h2>
