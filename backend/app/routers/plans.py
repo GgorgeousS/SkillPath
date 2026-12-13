@@ -1,0 +1,84 @@
+import logging
+from datetime import date
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from psycopg_pool import ConnectionPool
+from pydantic import BaseModel, Field
+
+from ..deps import db_error, get_pool, require_user
+from ..services import assessments as asm
+from ..services import plans as svc
+from ..services.notifier import EmailNotifier
+from ..services.plan_builder import DependencyCycle, InvalidPace, PlanBuilder
+
+log = logging.getLogger("skillpath.api")
+router = APIRouter(prefix="/api/plans")
+
+
+class PlanIn(BaseModel):
+    pace: int
+    position: Optional[str] = Field(default=None, max_length=50)
+
+
+class SaveIn(PlanIn):
+    replace: bool = False
+
+
+def _error(status: int, code: str, message: str, **extra) -> HTTPException:
+    return HTTPException(status_code=status, detail={"code": code, "message": message, **extra})
+
+
+def _known_errors(e: Exception) -> HTTPException:
+    if isinstance(e, InvalidPace):
+        return _error(422, "invalid_pace", "Темп - от %d до %d часов в неделю" % (PlanBuilder.MIN_PACE, PlanBuilder.MAX_PACE),
+                      field="pace", min=PlanBuilder.MIN_PACE, max=PlanBuilder.MAX_PACE)
+    if isinstance(e, asm.NoDirection):
+        return HTTPException(status_code=409, detail="Сначала выберите направление")
+    if isinstance(e, svc.NoAssessment):
+        return _error(409, "assessment_required", "Сначала пройдите оценку навыков")
+    if isinstance(e, svc.UnknownPosition):
+        return _error(422, "unknown_position", "Такой позиции нет в выбранном направлении")
+    if isinstance(e, DependencyCycle):
+        log.error("Plan build failed: %s", e)
+        return _error(500, "dependency_cycle", "В справочнике цикл зависимостей навыков - план построить нельзя. Сообщите в поддержку")
+    log.exception("Database error")
+    return db_error()
+
+
+@router.post("/preview")
+def preview(body: PlanIn, user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
+    try:
+        with pool.connection(timeout=5) as conn:
+            return svc.preview(conn, user["id"], body.position, body.pace, date.today())
+    except Exception as e:
+        raise _known_errors(e)
+
+
+@router.post("", status_code=201)
+def save(
+    body: SaveIn, background: BackgroundTasks,
+    user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool),
+) -> Dict[str, Any]:
+    try:
+        with pool.connection(timeout=5) as conn:
+            result = svc.save(conn, user["id"], body.position, body.pace, body.replace, date.today())
+    except svc.ActivePlanExists as e:
+        raise _error(409, "active_plan_exists", "У вас уже есть активный план. Заменить его новым?", active_plan=e.active)
+    except svc.AlreadyReady as e:
+        raise _error(409, "no_gaps", "Вы уже готовы к этой позиции", position=e.position, next_position=e.next_position)
+    except Exception as e:
+        raise _known_errors(e)
+    # Письма после фиксации плана и без ожидания (F5): ошибка почты не отменяет сохранение.
+    background.add_task(svc.send_letters, EmailNotifier(pool), result.letters)
+    return result.plan
+
+
+@router.get("/active")
+def active(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
+    try:
+        with pool.connection(timeout=5) as conn:
+            return svc.active_or_legacy(conn, user["id"])
+    except Exception:
+        log.exception("Database error")
+        raise db_error()
