@@ -1,11 +1,11 @@
 import logging
-from datetime import date
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
 
+from ..config import today
 from ..deps import db_error, get_pool, require_user
 from ..services import assessments as asm
 from ..services import plans as svc
@@ -50,7 +50,7 @@ def _known_errors(e: Exception) -> HTTPException:
 def preview(body: PlanIn, user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
     try:
         with pool.connection(timeout=5) as conn:
-            return svc.preview(conn, user["id"], body.position, body.pace, date.today())
+            return svc.preview(conn, user["id"], body.position, body.pace, today())
     except Exception as e:
         raise _known_errors(e)
 
@@ -62,7 +62,7 @@ def save(
 ) -> Dict[str, Any]:
     try:
         with pool.connection(timeout=5) as conn:
-            result = svc.save(conn, user["id"], body.position, body.pace, body.replace, date.today())
+            result = svc.save(conn, user["id"], body.position, body.pace, body.replace, today())
     except svc.ActivePlanExists as e:
         raise _error(409, "active_plan_exists", "У вас уже есть активный план. Заменить его новым?", active_plan=e.active)
     except svc.AlreadyReady as e:

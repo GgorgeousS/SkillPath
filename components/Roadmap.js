@@ -6,7 +6,7 @@
   const STATUS_TEXT = { mastered: 'Освоено', in_progress: 'В процессе', gap: 'Пробел', not_required: 'Не требуется' };
   const STATUS_ORDER = ['mastered', 'in_progress', 'gap', 'not_required'];
   const STATUS_ICON = { mastered: 'circle-check', in_progress: 'circle-dot', gap: 'circle-alert', not_required: 'circle-minus' };
-  const when = (iso, opts) => new Date(iso).toLocaleDateString('ru-RU', opts || { dateStyle: 'medium' });
+  const when = (iso, opts) => window.SkillPathTime.formatDate(iso, opts);
 
   // ПЛ4: карта навыков и готовности по последней завершённой оценке (GET /api/skill-map).
   window.SkillPathComponents.Roadmap = {

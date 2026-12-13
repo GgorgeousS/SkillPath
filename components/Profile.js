@@ -57,7 +57,7 @@
         }
         assessments.value = res.data.assessments.map((a) => ({
           ...a,
-          when: new Date(a.completed_at).toLocaleDateString('ru-RU', { dateStyle: 'medium' }),
+          when: window.SkillPathTime.formatDate(a.completed_at),
         }));
       }
       Vue.onMounted(loadAssessments);
@@ -85,7 +85,7 @@
           .reverse()
           .map((e) => ({
             ...e,
-            when: e.ts ? new Date(e.ts).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) : '',
+            when: window.SkillPathTime.formatDateTime(e.ts),
             kind: EVENT_LABELS[e.type] || 'Событие',
           }))
       );

@@ -113,6 +113,7 @@ copy backend\.env.example backend\.env
 | `DATABASE_URL` | строка подключения к PostgreSQL (обязательна) |
 | `ALLOWED_ORIGINS` | адреса сайта, которым разрешены запросы к API (через запятую) |
 | `REGISTER_LIMIT_PER_HOUR` | лимит регистраций в час с одного IP |
+| `TIME_ZONE` | часовой пояс сервиса для «сегодня» в плане и напоминаниях (по умолчанию `Asia/Krasnoyarsk`); в БД время в UTC |
 
 Запуск:
 

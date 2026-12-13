@@ -25,13 +25,12 @@
   }
   function fmtDate(iso) {
     if (!iso) return '-';
-    return new Date(iso.slice(0, 10) + 'T00:00:00')
-      .toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+    return window.SkillPathTime.formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
       .replace(/\s*г\.$/, '');
   }
   function fmtShort(iso) {
     if (!iso) return '-';
-    return new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('ru-RU');
+    return window.SkillPathTime.formatDate(iso, {});
   }
   function weeksText(n) {
     return n + ' ' + plural(n, 'неделя', 'недели', 'недель');

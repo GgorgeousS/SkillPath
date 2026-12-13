@@ -1,8 +1,10 @@
 """Настройки API из переменных окружения."""
 
 import os
+from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import List
+from typing import List, Optional
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
@@ -16,6 +18,8 @@ PBKDF2_ITERATIONS = 600_000
 SESSION_TTL_SECONDS = 30 * 24 * 3600
 MAX_STATE_BYTES = 512 * 1024
 REGISTER_LIMIT_PER_HOUR = int(os.getenv("REGISTER_LIMIT_PER_HOUR", "20"))
+# Пояс сервиса: «сегодня» и даты для пользователя; в БД время в UTC.
+TIME_ZONE = ZoneInfo(os.getenv("TIME_ZONE", "").strip() or "Asia/Krasnoyarsk")
 
 
 def database_url() -> str:
@@ -26,6 +30,10 @@ def database_url() -> str:
             "(пример: postgresql://user:password@127.0.0.1:5432/skillpath)"
         )
     return url
+
+
+def today(now: Optional[datetime] = None) -> date:
+    return (now or datetime.now(timezone.utc)).astimezone(TIME_ZONE).date()
 
 
 def allowed_origins() -> List[str]:

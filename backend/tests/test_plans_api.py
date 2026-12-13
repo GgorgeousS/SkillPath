@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import psycopg
 import pytest
@@ -261,3 +261,19 @@ def test_notifier_dedup_key(client, db_url):
         assert n.send(to, "Тема", "Текст", "weekly_reminder") is True
         assert n.send(to, "Тема", "Текст", "weekly_reminder") is True
     assert len(outbox(db_url, "missing_materials")) == 2 and len(outbox(db_url, "weekly_reminder")) == 2
+
+
+def test_plan_today_in_service_time_zone(client, h, assessed, monkeypatch):
+    from app import config
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 13, 18, 0, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(config, "datetime", Clock)
+    plan = preview(client, h).json()["plan"]
+    assert plan["created_at"] == "2026-12-14"
+    first = plan["steps"][0]
+    days = -(-first["labor_hours"] * 7 // 10)
+    assert first["due_date"] == (date(2026, 12, 14) + timedelta(days=days)).isoformat()

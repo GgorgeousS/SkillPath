@@ -126,7 +126,7 @@
       }
 
       const resultDate = Vue.computed(() =>
-        result.value ? new Date(result.value.completed_at).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' }) : ''
+        result.value ? window.SkillPathTime.formatDateTime(result.value.completed_at, { dateStyle: 'long', timeStyle: 'short' }) : ''
       );
 
       function next() {
