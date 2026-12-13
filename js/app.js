@@ -209,7 +209,7 @@
             <Icon name="menu" />
           </button>
           <router-link class="mbar__brand" to="/">
-            <span class="brand__mark"><img src="./assets/logo.svg" alt="" /></span>
+            <span class="brand__mark"><img src="./assets/logo-blue.svg" alt="" /></span>
             SkillPath
           </router-link>
           <button class="mbar__btn" type="button" @click="focusSearch" aria-label="Поиск в базе знаний"><Icon name="search" /></button>
@@ -221,7 +221,7 @@
           <div class="sb__panel">
             <div class="sb__brand">
               <router-link class="brand" to="/" :title="collapsed ? 'SkillPath' : null">
-                <span class="brand__mark"><img src="./assets/logo.svg" alt="" /></span>
+                <span class="brand__mark"><img src="./assets/logo-blue.svg" alt="" /></span>
                 <span class="brand__text">
                   <span class="brand__name">SkillPath</span>
                   <span class="brand__sub">Карьерный навигатор в IT</span>
