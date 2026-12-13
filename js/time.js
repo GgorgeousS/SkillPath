@@ -20,5 +20,10 @@
     return t.d.toLocaleString('ru-RU', { ...(opts || { dateStyle: 'short', timeStyle: 'short' }), timeZone: t.tz });
   }
 
-  window.SkillPathTime = { TIME_ZONE, formatDate, formatDateTime };
+  // Сегодняшняя дата в поясе сервиса, 'YYYY-MM-DD' - для сравнения со сроками шагов.
+  function today() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: TIME_ZONE });
+  }
+
+  window.SkillPathTime = { TIME_ZONE, formatDate, formatDateTime, today };
 })();

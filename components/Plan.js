@@ -39,14 +39,37 @@
     return n + ' ' + plural(n, 'час', 'часа', 'часов');
   }
 
-  window.SkillPathPlanView = { fmtDate, fmtShort, weeksText, hoursText, plural, TYPE_TEXT, LEVEL_TEXT };
-
   function parsePace(raw) {
     const s = String(raw).trim();
     if (!/^\d+$/.test(s)) return null;
     const n = Number(s);
     return n >= MIN_PACE && n <= MAX_PACE ? n : null;
   }
+  // А4: соседние шаги можно поменять, если ни один не зависит от другого; окончательно порядок проверяет сервер.
+  function moveBlock(steps, i, dir) {
+    const s = steps[i];
+    const j = i + dir;
+    if (j < 0 || j >= steps.length) return dir < 0 ? 'Шаг и так первый' : 'Шаг и так последний';
+    const n = steps[j];
+    if (dir < 0 && s.prerequisites.includes(n.skill.code)) return 'Нельзя выше: сначала нужен «' + n.skill.title + '»';
+    if (dir > 0 && n.prerequisites.includes(s.skill.code)) return 'Нельзя ниже: «' + n.skill.title + '» от него зависит';
+    return '';
+  }
+  function moveLabel(steps, i, dir) {
+    const why = moveBlock(steps, i, dir);
+    const what = (dir < 0 ? 'Поднять' : 'Опустить') + ' шаг «' + steps[i].skill.title + '»';
+    return why ? what + ' - ' + why.charAt(0).toLowerCase() + why.slice(1) : what;
+  }
+  function swapped(steps, i, dir) {
+    const out = steps.slice();
+    [out[i], out[i + dir]] = [out[i + dir], out[i]];
+    return out;
+  }
+
+  window.SkillPathPlanView = {
+    fmtDate, fmtShort, weeksText, hoursText, plural, TYPE_TEXT, LEVEL_TEXT,
+    PACES, MIN_PACE, MAX_PACE, parsePace, moveBlock, moveLabel, swapped,
+  };
 
   window.SkillPathComponents.Plan = {
     name: 'Plan',
@@ -134,26 +157,11 @@
       function choosePreset(p) {
         paceInput.value = String(p.hours);
       }
-      // Соседние шаги можно поменять, если ни один не зависит от другого; окончательно порядок проверяет сервер.
-      function moveBlock(i, dir) {
-        const steps = view.plan.steps;
-        const s = steps[i];
-        const j = i + dir;
-        if (j < 0 || j >= steps.length) return dir < 0 ? 'Шаг и так первый' : 'Шаг и так последний';
-        const n = steps[j];
-        if (dir < 0 && s.prerequisites.includes(n.skill.code)) return 'Нельзя выше: сначала нужен «' + n.skill.title + '»';
-        if (dir > 0 && n.prerequisites.includes(s.skill.code)) return 'Нельзя ниже: «' + n.skill.title + '» от него зависит';
-        return '';
-      }
-      function moveLabel(i, dir) {
-        const why = moveBlock(i, dir);
-        const what = (dir < 0 ? 'Поднять' : 'Опустить') + ' шаг «' + view.plan.steps[i].skill.title + '»';
-        return why ? what + ' - ' + why.charAt(0).toLowerCase() + why.slice(1) : what;
-      }
+      const stepBlock = (i, dir) => moveBlock(view.plan.steps, i, dir);
+      const stepLabel = (i, dir) => moveLabel(view.plan.steps, i, dir);
       function move(i, dir) {
-        if (!view.plan || moveBlock(i, dir)) return;
-        const steps = view.plan.steps.slice();
-        [steps[i], steps[i + dir]] = [steps[i + dir], steps[i]];
+        if (!view.plan || stepBlock(i, dir)) return;
+        const steps = swapped(view.plan.steps, i, dir);
         view.plan.steps = steps;
         order.value = steps.map((s) => s.skill.code);
         view.orderNote = '';
@@ -216,7 +224,7 @@
         PACES, MIN_PACE, MAX_PACE, TYPE_TEXT, LEVEL_TEXT,
         positions, position, paceInput, paceValue, paceError, presetKey, choosePreset,
         view, stats, active, confirmReplace, saving, saveError,
-        build, save, acceptNext, fmtDate, hoursText, moveBlock, moveLabel, move, resetOrder,
+        build, save, acceptNext, fmtDate, hoursText, stepBlock, stepLabel, move, resetOrder,
         cancelReplace: () => (confirmReplace.value = null),
         goSkills: () => router.push('/skills'),
         goMap: () => router.push('/roadmap'),
@@ -313,7 +321,7 @@
               <stat-tile icon="list-checks" tone="mastered" :value="stats.steps" label="Шагов" :sub="stats.optional ? 'из них необязательных: ' + stats.optional : 'все обязательные'" />
             </div>
 
-            <div v-if="active.data && !confirmReplace" class="card dash-note" role="note">
+            <div v-if="active.data && active.data.status === 'active' && !confirmReplace" class="card dash-note" role="note">
               <p>У вас уже есть активный план от {{ fmtDate(active.data.created_at) }} (позиция «{{ active.data.position.title }}», {{ active.data.pace }} ч в неделю). При сохранении мы спросим, заменить ли его.</p>
             </div>
 
@@ -337,8 +345,8 @@
                       <span class="pstep__due"><Icon name="calendar" />до {{ fmtDate(s.due_date) }}</span>
                       <span class="pstep__move" v-if="s.optional">
                         <button v-for="dir in [-1, 1]" :key="dir" type="button" class="icon-btn"
-                          :aria-disabled="moveBlock(i, dir) ? 'true' : null" :aria-label="moveLabel(i, dir)"
-                          :data-tip="moveBlock(i, dir) || null" @click="move(i, dir)">
+                          :aria-disabled="stepBlock(i, dir) ? 'true' : null" :aria-label="stepLabel(i, dir)"
+                          :data-tip="stepBlock(i, dir) || null" @click="move(i, dir)">
                           <Icon :name="dir < 0 ? 'arrow-up' : 'arrow-down'" />
                         </button>
                       </span>
