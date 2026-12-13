@@ -2,12 +2,13 @@
    Подключается последним и задаёт токены обеих тем. */
 
 :root{
-  --bg:#EEF2F8;
-  --panel:#FFFFFF;
+  --bg:#E6EEFB;
+  --panel:var(--glass-strong);
   --text:#0F1B33;
-  --muted:#56627C;
+  --muted:#4A5878;
+  --step-ink:#2448C8;
   --border:#DCE3EE;
-  --chip:#F3F6FB;
+  --chip:var(--glass);
   --accent:#2F5BEA;
   --accent-strong:#2448C8;
   --accentA:#2F5BEA;
@@ -20,7 +21,20 @@
   /* шкала отступов: 4 / 8 / 12 / 16 / 24 / 32 */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
   --r-sm:10px;--r-md:14px;--r-lg:20px;
-  --sb-bg:linear-gradient(180deg,#132A5C 0%,#163570 55%,#1A417F 100%);
+  /* стекло (9.12): уровни, обводка, блик и тень, размытие */
+  --glass:rgba(255,255,255,.45);
+  --glass-strong:rgba(255,255,255,.68);
+  --glass-side:rgba(19,42,92,.62);
+  --glass-accent:linear-gradient(135deg,rgba(47,91,234,.95),rgba(36,72,200,.9));
+  --glass-border:rgba(255,255,255,.75);
+  --glass-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 24px 50px -28px rgba(30,60,140,.35);
+  --glass-blur:blur(22px) saturate(160%);
+  --glass-blur-side:blur(28px) saturate(160%);
+  --orb-1:rgba(47,91,234,.45);
+  --orb-2:rgba(59,160,240,.45);
+  --orb-3:rgba(124,160,255,.40);
+  --orb-4:rgba(147,197,253,.60);
+  --sb-bg:var(--glass-side);
   --sb-text:#E6EEFF;
   --sb-muted:rgba(214,226,255,.58);
   --sb-line:rgba(255,255,255,.1);
@@ -29,10 +43,10 @@
   --sb-shadow:0 24px 60px -20px rgba(10,24,60,.55);
 }
 html[data-theme="dark"]{
-  --bg:#070D1C;
-  --panel:#0E1730;
+  --bg:#050B1A;
   --text:#E7EDF9;
-  --muted:#9AA8C6;
+  --muted:#A9B6D3;
+  --step-ink:#8FB3FF;
   --border:rgba(148,170,220,.16);
   --chip:rgba(148,170,220,.07);
   --accent:#5B8CFF;
@@ -42,18 +56,29 @@ html[data-theme="dark"]{
   --btn:#E7EDF9;
   --btnText:#070D1C;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 18px 40px -18px rgba(0,0,0,.6);
-  --sb-bg:linear-gradient(180deg,#0C1834 0%,#0F2249 55%,#132B5A 100%);
+  --glass:rgba(18,30,64,.45);
+  --glass-strong:rgba(14,24,54,.62);
+  --glass-side:rgba(10,22,52,.55);
+  --glass-accent:linear-gradient(135deg,rgba(47,91,234,.82),rgba(36,72,200,.62));
+  --glass-border:rgba(255,255,255,.12);
+  --glass-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 24px 50px -28px rgba(0,0,0,.7);
+  --orb-1:rgba(47,91,234,.55);
+  --orb-2:rgba(59,160,240,.35);
+  --orb-3:rgba(91,140,255,.32);
+  --orb-4:rgba(36,72,200,.45);
   --sb-line:rgba(255,255,255,.08);
   --sb-shadow:0 24px 60px -20px rgba(0,0,0,.7);
 }
+html[data-theme="dark"] .sb__link.is-active{background:rgba(255,255,255,.14)}
 
 body,
 html[data-theme="dark"] body{
   font-family:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
-  background:var(--bg);
+  background:transparent;
   color:var(--text);
   -webkit-font-smoothing:antialiased;
 }
+html{background:var(--bg)}
 
 /* ---------- каркас ---------- */
 .app{display:grid;grid-template-columns:auto minmax(0,1fr);min-height:100vh}
@@ -78,8 +103,10 @@ html[data-theme="dark"] body{
   border-radius:26px;
   background:var(--sb-bg);
   color:var(--sb-text);
-  border:1px solid rgba(255,255,255,.09);
-  box-shadow:var(--sb-shadow),inset 0 1px 0 rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.26);
+  box-shadow:var(--sb-shadow),inset 0 1px 0 rgba(255,255,255,.34);
+  -webkit-backdrop-filter:var(--glass-blur-side);
+  backdrop-filter:var(--glass-blur-side);
   overflow:hidden;
 }
 .sb a{color:inherit;text-decoration:none}
@@ -157,8 +184,8 @@ html[data-theme="dark"] body{
 }
 .sb__link:hover{background:var(--sb-hover)}
 .sb__link.is-active{
-  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.1));
-  border-color:rgba(255,255,255,.2);
+  background:rgba(255,255,255,.2);
+  border-color:rgba(255,255,255,.3);
   box-shadow:0 8px 20px -10px rgba(0,8,30,.6),inset 0 1px 0 rgba(255,255,255,.22);
   color:#fff;font-weight:600;
 }
@@ -250,6 +277,9 @@ html[data-theme="dark"] body{
     display:flex;align-items:center;justify-content:space-between;gap:8px;
     height:60px;padding:0 10px;
     background:var(--sb-bg);
+    -webkit-backdrop-filter:var(--glass-blur-side);
+    backdrop-filter:var(--glass-blur-side);
+    border-bottom:1px solid rgba(255,255,255,.26);
     color:#fff;
     box-shadow:0 8px 24px -12px rgba(10,24,60,.6);
   }
@@ -366,5 +396,5 @@ html[data-theme="dark"] .lp{--lp-btn-text:#06102A;--lp-icon-text:#06102A}
 
 /* логотип в тёмной теме - без свечения */
 html[data-theme="dark"] .logo-mini{filter:invert(1)}
-.auth__aside,html[data-theme="dark"] .auth__aside{filter:none;background:var(--sb-bg);color:#fff}
+.auth__aside,html[data-theme="dark"] .auth__aside{filter:none;background:var(--glass-accent);color:#fff}
 html[data-theme="dark"] .auth__perk-icon{background:rgba(255,255,255,.14)}

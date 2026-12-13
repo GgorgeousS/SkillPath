@@ -118,7 +118,7 @@
             <dash-ring class="hero__ring" :value="stats.percent" label="плана" aria="Выполнение плана" />
           </section>
 
-          <section class="card agenda" aria-labelledby="pr-next-title">
+          <section class="card card--strong agenda" aria-labelledby="pr-next-title">
             <div class="card__head">
               <div>
                 <h2 class="card__title" id="pr-next-title">Ближайшие задания</h2>
