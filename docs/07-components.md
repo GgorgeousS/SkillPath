@@ -57,7 +57,7 @@
 | SkillPathStore | Store | AuthService, Views | state, reset, replaceState, logEvent, currentDirection, skillMap, loadSkillMap, skillStatus, activePlan, loadActivePlan, setActivePlan |
 | SkillPathDirections | DirectoryLoader | Router, Store, Views | load, ALL, AREAS, info, title, skillLabel, skillsOf, materialsOf |
 | SkillPathUI | UIAssets | DirectoryLoader, Views | coverOf, iconOf |
-| SkillPathTime | TimeFormat | Views | TIME_ZONE, formatDate, formatDateTime |
+| SkillPathTime | TimeFormat | Views | TIME_ZONE, formatDate, formatDateTime, today |
 | IAuthApi | AuthRouter | ApiClient | `POST /api/auth/register`, `/login`, `/logout` |
 | IProfileApi | MeRouter | ApiClient | `GET /api/me`, `DELETE /api/me`, `PUT /api/me/direction`, `GET` и `PUT /api/me/state` |
 | IFeedbackApi | FeedbackRouter | ApiClient | `POST /api/feedback` |
@@ -66,7 +66,7 @@
 | IDirectoryApi | DirectoryRouter | ApiClient | `GET /api/directory` |
 | IHealthApi | HealthRouter | платформа Render | `GET /health` |
 | ISkillMapApi | SkillMapRouter | ApiClient | `GET /api/skill-map` |
-| IPlansApi | PlansRouter | ApiClient | `POST /api/plans/preview`, `POST /api/plans`, `GET /api/plans/active` |
+| IPlansApi | PlansRouter | ApiClient | `POST /api/plans/preview`, `POST /api/plans`, `GET /api/plans/active` (активный или последний выполненный), `PUT /api/plans/active/steps/{skill}`, `PATCH /api/plans/active` |
 | IDeps | Deps | все роутеры | get_pool, require_user, user_by_token, db_error |
 | ISecurity | Security | App, AuthRouter, Deps, FeedbackRouter | hash_password, verify_password, password_problem, token_hash, bearer_token, RateLimiter |
 | ISettings | Config | App, Security, Migrator, роутеры | database_url, allowed_origins, today, TIME_ZONE, MIGRATIONS_DIR, PBKDF2_ITERATIONS, SESSION_TTL_SECONDS |
@@ -75,9 +75,9 @@
 | IDirectionMatcher | DirectionMatcher | DirectionsRouter | match(area_ids), count_matches(direction) |
 | IAssessmentService | AssessmentService | AssessmentsRouter | get_current, save_answer, complete, list_completed, get_assessment |
 | IReadiness | ReadinessCalculator | AssessmentService, SkillMapService | calculate(levels, requirements), round() |
-| ISkillMapService | SkillMapService | SkillMapRouter | build, current_levels, skill_status, priority_gaps |
-| IPlanBuilder | PlanBuilder | PlanService | check_pace(pace), build(assessment, position, pace, today, order), find_gaps, order_skills, check_order(recommended, order), distribute_steps(plan, today) |
-| IPlanService | PlanService | PlansRouter | preview, save, letters, send_letters, active_or_legacy |
+| ISkillMapService | SkillMapService | SkillMapRouter, PlanService | build, current_levels, merge_levels, readiness_for, skill_status, priority_gaps |
+| IPlanBuilder | PlanBuilder | PlanService | check_pace(pace), build(assessment, position, pace, today, order), find_gaps, order_skills, check_order(recommended, order), distribute_steps(plan, today), recalculate(steps, pace, today, order), due_dates, forecast_date, lag_days, is_lagging |
+| IPlanService | PlanService | PlansRouter | preview, save, letters, send_letters, get_active, get_current, mark_step, recalculate, active_or_legacy |
 | IReminderService | ReminderService | панель администратора (задача 8.2) | send_weekly_reminders(notifier) |
 | «interface» Notifier | EmailNotifier | ReminderService, PlansRouter | send(to, subject, text, kind, dedup_key) |
 | IPool | ConnectionPool | Deps, ReminderService, EmailNotifier (пул создаёт App) | connection() |

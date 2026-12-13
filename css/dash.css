@@ -428,6 +428,20 @@ html[data-theme] .pace-input .input{width:88px;min-height:36px;padding:6px 10px}
 .psteps__hint .ico{width:16px;height:16px;flex:0 0 auto;margin-top:1px}
 .psteps + .field-error, .field-error + .psteps{margin-top:var(--s3)}
 .pstep__move{display:inline-flex;gap:var(--s1)}
+.pstep.is-done{background:transparent}
+.pstep.is-done .pstep__num{background:var(--st-mastered-bg);color:var(--st-mastered-ink)}
+.pstep.is-done .pstep__num .ico{width:20px;height:20px}
+.pstep.is-done .pstep__title{color:var(--muted)}
+.pstep__check{display:inline-flex;align-items:center;gap:var(--s2);cursor:pointer;min-height:32px}
+.pstep__check .checklist__box{width:20px;height:20px}
+.pconfirm{margin:0 0 var(--s4);padding:var(--s4);border-radius:16px;border:1px solid var(--accent);background:var(--chip)}
+.pconfirm p{margin:var(--s2) 0 var(--s3)}
+.pdraft__total{margin:var(--s4) 0 var(--s3);font-size:14px}
+.pdraft__error{margin-top:var(--s3)}
+.dash-note--warn{border-color:var(--st-gap)}
+.dash-note__head{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s2);color:var(--st-gap-ink)}
+.dash-note__head .ico{width:20px;height:20px;flex:0 0 auto}
+.dash-note__head .card__title{color:inherit}
 .icon-btn{
   position:relative;appearance:none;cursor:pointer;
   width:36px;height:36px;padding:0;border-radius:10px;

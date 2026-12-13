@@ -26,6 +26,16 @@ class SaveIn(PlanIn):
     replace: bool = False
 
 
+class StepIn(BaseModel):
+    done: bool
+
+
+class RecalculateIn(BaseModel):
+    pace: Optional[int] = None
+    order: Optional[List[str]] = Field(default=None, max_length=200)  # коды невыполненных шагов (А4)
+    dry_run: bool = False
+
+
 def _error(status: int, code: str, message: str, **extra) -> HTTPException:
     return HTTPException(status_code=status, detail={"code": code, "message": message, **extra})
 
@@ -40,6 +50,10 @@ def _known_errors(e: Exception) -> HTTPException:
         return _error(409, "assessment_required", "Сначала пройдите оценку навыков")
     if isinstance(e, svc.UnknownPosition):
         return _error(422, "unknown_position", "Такой позиции нет в выбранном направлении")
+    if isinstance(e, svc.NoActivePlan):
+        return _error(409, "no_active_plan", "Нет активного плана - отмечать шаги и менять темп можно только в нём")
+    if isinstance(e, svc.UnknownStep):
+        return _error(404, "unknown_step", "Такого шага нет в плане")
     if isinstance(e, InvalidOrder):
         return _error(422, "invalid_order", e.message, reason=e.reason, skill=e.skill, other=e.other)
     if isinstance(e, DependencyCycle):
@@ -85,3 +99,23 @@ def active(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = 
     except Exception:
         log.exception("Database error")
         raise db_error()
+
+
+@router.put("/active/steps/{skill}")
+def mark_step(skill: str, body: StepIn, user: Dict[str, Any] = Depends(require_user),
+              pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
+    try:
+        with pool.connection(timeout=5) as conn:
+            return svc.mark_step(conn, user["id"], skill, body.done, today())
+    except Exception as e:
+        raise _known_errors(e)
+
+
+@router.patch("/active")
+def recalculate(body: RecalculateIn, user: Dict[str, Any] = Depends(require_user),
+                pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
+    try:
+        with pool.connection(timeout=5) as conn:
+            return svc.recalculate(conn, user["id"], body.pace, body.order, today(), body.dry_run)
+    except Exception as e:
+        raise _known_errors(e)

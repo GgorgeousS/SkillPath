@@ -7,12 +7,12 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from ..config import today as service_today
 from .notifier import Account, Notifier
+from .plan_builder import is_lagging
 
 log = logging.getLogger("skillpath.notifier")
 
 WEEKLY_KIND = "weekly_reminder"
 REPEAT_DAYS = 6
-LAG_DAYS = 14
 SUBJECT = "SkillPath: еженедельное напоминание о плане"
 
 # Последний активный план аккаунта; recent - напоминание уже было за REPEAT_DAYS дней.
@@ -65,8 +65,7 @@ def compose_reminder(name: str, steps: Sequence[Step], target_date: Optional[dat
         lines.append("Следующий шаг: %s" % title + (" (срок - %s)." % _fmt(due) if due else "."))
     if target_date:
         lines.append("Дата цели: %s." % _fmt(target_date))
-    overdue = [s[1] for s in pending if s[1] is not None]
-    if overdue and (today - min(overdue)).days > LAG_DAYS:
+    if is_lagging([s[1] for s in pending], today):
         lines += ["", "Вы отстаёте от плана больше чем на 2 недели. Можно изменить темп в разделе «План»."]
     lines += ["", "Отключить напоминания можно в профиле."]
     return "\n".join(lines)

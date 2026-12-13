@@ -34,7 +34,7 @@ def create_app(database_url: Optional[str] = None) -> FastAPI:
         # Без ALLOWED_ORIGINS разрешаем всё (удобно для разработки); в production задайте список.
         allow_origins=config.allowed_origins() or ["*"],
         allow_credentials=False,  # токен передаётся заголовком Authorization, куки не используются
-        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization"],
     )
 

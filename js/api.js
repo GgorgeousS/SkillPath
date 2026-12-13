@@ -125,6 +125,8 @@
     previewPlan: (payload) => request('POST', '/api/plans/preview', payload),
     savePlan: (payload) => request('POST', '/api/plans', payload),
     getActivePlan: () => request('GET', '/api/plans/active'),
+    markStep: (skill, done) => request('PUT', '/api/plans/active/steps/' + encodeURIComponent(skill), { done }),
+    recalculatePlan: (payload) => request('PATCH', '/api/plans/active', payload),
     saveAnswer: (skill, level) =>
       request('PUT', '/api/assessments/current/answers/' + encodeURIComponent(skill), { level }),
     matchDirections: (areaIds) => request('POST', '/api/directions/match', { area_ids: areaIds }),
