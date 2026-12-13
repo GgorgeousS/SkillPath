@@ -187,7 +187,7 @@
           </div>
 
           <div class="dash-grid dash-grid--wide">
-            <section class="card" aria-labelledby="map-skills-title">
+            <section class="card card--strong" aria-labelledby="map-skills-title">
               <div class="card__head">
                 <div>
                   <h2 class="card__title" id="map-skills-title">Навыки по разделам</h2>

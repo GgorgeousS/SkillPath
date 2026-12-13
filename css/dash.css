@@ -15,7 +15,7 @@
   --st-gap-ink:#B3373C;
   --st-not_required-ink:var(--muted);
   --track:#E6EBF3;
-  --hero-bg:linear-gradient(135deg,#2F5BEA 0%,#2448C8 55%,#1C3AA8 100%);
+  --hero-bg:var(--glass-accent);
   --card-r:22px;
 }
 html[data-theme="dark"]{
@@ -31,14 +31,13 @@ html[data-theme="dark"]{
   --st-in_progress-ink:#A9C2FF;
   --st-gap-ink:#FFA6AE;
   --track:rgba(148,170,220,.14);
-  --hero-bg:linear-gradient(135deg,#21459F 0%,#1A3680 55%,#152C69 100%);
 }
 
 /* ---------- раскладка ---------- */
 .dash{max-width:1280px;min-height:auto;display:flex;flex-direction:column;justify-content:flex-start;gap:var(--s5)}
 .dash__head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
 .dash__titles{min-width:0;flex:1 1 420px}
-.dash__eyebrow{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:var(--s1)}
+.dash__eyebrow{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--step-ink);margin-bottom:var(--s1)}
 .dash__title{margin:0;font-size:clamp(26px,2.6vw,34px);line-height:1.15;font-weight:700;letter-spacing:-.02em}
 .dash__sub{margin:var(--s2) 0 0;max-width:72ch;color:var(--muted);font-size:14px;line-height:1.5}
 .dash__actions{display:flex;gap:var(--s2);flex-wrap:wrap}
@@ -645,3 +644,106 @@ html[data-theme] .input-icon .select{padding-left:40px;padding-right:38px}
 
 /* прогресс: длинные названия переносятся */
 .hbars__name{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+
+/* ---------- стеклянный стиль (9.12) ---------- */
+/* фон: 4 размытых круга под всем содержимым */
+:root{--orb-k:1}
+body::before{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(circle calc(310px * var(--orb-k)) at 6% 4%,var(--orb-1) 98%,transparent 100%),
+    radial-gradient(circle calc(280px * var(--orb-k)) at 94% 2%,var(--orb-2) 98%,transparent 100%),
+    radial-gradient(calc(320px * var(--orb-k)) calc(260px * var(--orb-k)) at 50% 100%,var(--orb-3) 98%,transparent 100%),
+    radial-gradient(circle calc(260px * var(--orb-k)) at 96% 94%,var(--orb-4) 98%,transparent 100%);
+  filter:blur(100px);
+}
+
+/* обычное стекло: карточки, плитки, карточки главной */
+html[data-theme] .dash .card,
+html[data-theme] .dash .tile,
+html[data-theme] .lp-glass{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+}
+html[data-theme] .lp-glass{border-radius:26px}
+
+/* плотное стекло: блоки с мелким текстом, формы, чек-листы */
+html[data-theme] .dash .card--strong,
+html[data-theme] .panel,
+html[data-theme] .skill-list .skill-item,
+html[data-theme] .lp-hero__side .lp-glass,
+html[data-theme] .lp-mini .lp-glass{
+  background:var(--glass-strong);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+}
+html[data-theme] .skill-list .skill-item{border-radius:var(--card-r)}
+html[data-theme] .skill-item.is-missing,
+html[data-theme] .skill-item.is-error{border-color:var(--st-gap)}
+
+/* синяя карточка экрана */
+html[data-theme] .dash .card.hero,
+html[data-theme] .dash .tile--accent,
+html[data-theme] .auth__aside{
+  background:var(--glass-accent);
+  border:1px solid rgba(255,255,255,.26);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 24px 50px -28px rgba(30,60,140,.45);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  color:#fff;
+}
+
+/* главная: фон страницы общий */
+.lp,
+html[data-theme="dark"] .lp{
+  --lp-bg:transparent;
+  --lp-muted:var(--muted);
+  --lp-card:var(--glass);
+  --lp-card-hero:var(--glass-strong);
+  --lp-card-border:var(--glass-border);
+  --lp-card-top:var(--glass-border);
+  --lp-shadow:var(--glass-shadow);
+  --lp-cta:var(--glass);
+}
+
+/* телефон: круги вдвое меньше, размытие слабее */
+@media (max-width: 899px){
+  :root{
+    --orb-k:.5;
+    --glass-blur:blur(14px) saturate(160%);
+    --glass-blur-side:blur(16px) saturate(160%);
+  }
+}
+
+/* без размытия (нет поддержки или системная настройка): панели почти непрозрачные */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+  html[data-theme]{
+    --glass:rgba(255,255,255,.9);
+    --glass-strong:rgba(255,255,255,.9);
+    --glass-side:rgba(19,42,92,.9);
+    --glass-accent:linear-gradient(135deg,rgba(47,91,234,.9),rgba(36,72,200,.9));
+  }
+  html[data-theme="dark"]{
+    --glass:rgba(18,30,64,.9);
+    --glass-strong:rgba(14,24,54,.9);
+    --glass-side:rgba(10,22,52,.9);
+  }
+}
+@media (prefers-reduced-transparency: reduce){
+  html[data-theme]{
+    --glass:rgba(255,255,255,.9);
+    --glass-strong:rgba(255,255,255,.9);
+    --glass-side:rgba(19,42,92,.9);
+    --glass-accent:linear-gradient(135deg,rgba(47,91,234,.9),rgba(36,72,200,.9));
+  }
+  html[data-theme="dark"]{
+    --glass:rgba(18,30,64,.9);
+    --glass-strong:rgba(14,24,54,.9);
+    --glass-side:rgba(10,22,52,.9);
+  }
+}

@@ -402,7 +402,7 @@
           </div>
         </header>
 
-        <section class="card" aria-labelledby="plan-pace-title">
+        <section class="card card--strong" aria-labelledby="plan-pace-title">
           <div class="card__head">
             <div>
               <h2 class="card__title" id="plan-pace-title">Темп обучения</h2>
@@ -429,7 +429,7 @@
             </div>
           </section>
 
-          <section class="card week" v-for="w in planModel.weeks" :key="w.title">
+          <section class="card card--strong week" v-for="w in planModel.weeks" :key="w.title">
             <h2 class="card__title week__title">{{ w.title }}</h2>
             <div class="days">
               <article class="day" v-for="d in w.days" :key="d.day" :class="{ 'is-done': d.tasks.length && d.tasks.every(t => t.done) }">
