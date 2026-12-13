@@ -66,8 +66,8 @@
       const readinessText = Vue.computed(() => {
         const r = readiness.value;
         if (r === null) return 'Для позиции не заданы требования, обратитесь в поддержку.';
-        if (r >= 75) return 'Вы близки к позиции: закрепите слабые места и переходите к практике.';
-        if (r >= 40) return 'Хорошая база: закройте приоритетные пробелы, и позиция станет реальной.';
+        if (r >= 75) return 'Закрепите слабые места и переходите к практике и откликам.';
+        if (r >= 40) return 'Закройте приоритетные пробелы, и позиция станет реальной.';
         return 'Начните с приоритетных пробелов - они дают больше всего к готовности.';
       });
 
@@ -99,7 +99,7 @@
       <main class="page dash" id="main">
         <header class="dash__head">
           <div class="dash__titles">
-            <span class="dash__eyebrow">Шаг 2 из 4</span>
+            <span class="dash__eyebrow">Шаг 2 из 4 · результат</span>
             <h1 class="dash__title">Карта навыков</h1>
             <p class="dash__sub" v-if="hasMap">{{ title }} - оценка от {{ assessedAt }} - позиция «{{ positionTitle }}»</p>
             <p class="dash__sub" v-else>Сильные стороны, пробелы и процент готовности по последней оценке</p>
@@ -212,38 +212,39 @@
               </section>
             </section>
 
-            <section class="card" aria-labelledby="map-share-title">
-              <div class="card__head">
-                <div>
-                  <h2 class="card__title" id="map-share-title">Статусы навыков</h2>
-                  <p class="card__sub">Все навыки направления</p>
+            <div class="dash-col">
+              <section class="card" aria-labelledby="map-share-title">
+                <div class="card__head">
+                  <div>
+                    <h2 class="card__title" id="map-share-title">Статусы навыков</h2>
+                    <p class="card__sub">Все навыки направления</p>
+                  </div>
                 </div>
-              </div>
-              <dash-donut :segments="donut" caption="навыков" />
-            </section>
+                <dash-donut :segments="donut" caption="навыков" />
+              </section>
+
+              <section class="card" aria-labelledby="map-gaps-title">
+                <div class="card__head">
+                  <div>
+                    <h2 class="card__title" id="map-gaps-title">Приоритетные пробелы</h2>
+                    <p class="card__sub">Сначала навыки с большим весом и разрывом до требуемого уровня</p>
+                  </div>
+                </div>
+                <ol v-if="data.priority_gaps.length" class="gaps">
+                  <li v-for="(g, i) in data.priority_gaps" :key="g.code" class="gaps__item">
+                    <span class="gap__rank" :class="'gap__rank--' + (g.level ? 'in_progress' : 'gap')">{{ i + 1 }}</span>
+                    <span class="gaps__body">
+                      <span class="gaps__title">{{ g.title }}<span v-if="g.mandatory" class="gap__tag">обяз.</span></span>
+                      <span class="gaps__lvl">Уровень <strong>{{ g.level }} → {{ g.required_level }}</strong></span>
+                    </span>
+                    <router-link class="gap__link" :to="materialsLink(g)" :aria-label="'Материалы: ' + g.title">Материалы<Icon name="chevron-right" /></router-link>
+                  </li>
+                </ol>
+                <div v-else class="dash-note--ok"><Icon name="circle-check" />Пробелов нет: все навыки освоены до требуемого уровня.</div>
+              </section>
+            </div>
           </div>
 
-          <section class="dash-block" aria-labelledby="map-gaps-title">
-            <div class="dash-block__head">
-              <h2 class="card__title" id="map-gaps-title">Приоритетные пробелы</h2>
-              <p class="card__sub">Сначала навыки с большим весом и разрывом до требуемого уровня</p>
-            </div>
-            <div v-if="data.priority_gaps.length" class="dash-grid dash-grid--cards">
-              <article v-for="(g, i) in data.priority_gaps" :key="g.code" class="card gap">
-                <div class="gap__top">
-                  <span class="gap__rank" :class="'gap__rank--' + (g.level ? 'in_progress' : 'gap')">{{ i + 1 }}</span>
-                  <span v-if="g.mandatory" class="gap__tag">Обязательный</span>
-                </div>
-                <h3 class="gap__title">{{ g.title }}</h3>
-                <p class="gap__sub">{{ g.level ? 'Есть база, нужно подтянуть' : 'Навык ещё не изучен' }}</p>
-                <div class="gap__foot">
-                  <span class="gap__lvl">Уровень <strong>{{ g.level }} → {{ g.required_level }}</strong></span>
-                  <router-link class="gap__link" :to="materialsLink(g)">Материалы<Icon name="chevron-right" /></router-link>
-                </div>
-              </article>
-            </div>
-            <div v-else class="card dash-note dash-note--ok" role="status"><Icon name="circle-check" />Пробелов нет: все навыки освоены до требуемого уровня.</div>
-          </section>
         </template>
       </main>
     `,
