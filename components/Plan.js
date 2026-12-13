@@ -260,7 +260,7 @@
     const days = buildPlanModel(state).weeks.reduce((acc, w) => acc.concat(w.days), []);
 
     const sections = order.map((id) => {
-      const info = D.SKILL_INFO[id] || { label: id, desc: '', icon: '📘', topics: [] };
+      const info = D.SKILL_INFO[id] || { label: id, desc: '', topics: [] };
       const level = SkillPathStore.skillStatus(id);
       const tasks = days.filter((d) => d.skillId === id).reduce((acc, d) => acc.concat(d.tasks), []);
 
@@ -268,14 +268,14 @@
       if (!tasks.length) {
         const known = level === 'mastered';
         return {
-          id, title: info.label, icon: info.icon || '📘', desc: info.desc, level,
+          id, title: info.label, desc: info.desc, level,
           percent: known ? 100 : 0,
           topics: (info.topics || []).map((t) => ({ title: t, percent: known ? 100 : 0 })),
         };
       }
       const done = tasks.filter((t) => t.done).length;
       return {
-        id, title: info.label, icon: info.icon || '📘', desc: info.desc, level,
+        id, title: info.label, desc: info.desc, level,
         percent: _pct(done, tasks.length),
         topics: _chunkTopics(info.topics || [], tasks),
       };
@@ -285,7 +285,7 @@
     if (finalTasks.length) {
       const done = finalTasks.filter((t) => t.done).length;
       sections.push({
-        id: 'project', title: 'Проект и портфолио', icon: '🚀', level: '',
+        id: 'project', title: 'Проект и портфолио', level: '',
         desc: 'Соберите мини‑проект, оформите портфолио и подготовьтесь к собеседованиям.',
         percent: _pct(done, finalTasks.length),
         topics: _chunkTopics(PROJECT_TOPICS, finalTasks),

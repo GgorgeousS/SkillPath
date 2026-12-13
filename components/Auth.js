@@ -28,6 +28,7 @@
 
   window.SkillPathComponents.Auth = {
     name: 'Auth',
+    components: { Icon: window.SkillPathIcons.Icon },
     setup() {
       const route = VueRouter.useRoute();
       const router = VueRouter.useRouter();
@@ -107,9 +108,9 @@
                     <span class="auth__kicker">SkillPath</span>
                     <h2 class="auth__headline">Ваш путь в IT - <span>под вашим контролем</span></h2>
                     <ul class="auth__perks">
-                      <li v-for="p in PERKS" :key="p"><span class="auth__perk-icon" aria-hidden="true">✓</span>{{ p }}</li>
+                      <li v-for="p in PERKS" :key="p"><span class="auth__perk-icon" aria-hidden="true"><Icon name="check" /></span>{{ p }}</li>
                     </ul>
-                    <p class="auth__note">🔒 Пароль хранится на сервере только в зашифрованном виде.</p>
+                    <p class="auth__note"><Icon name="lock" />Пароль хранится на сервере только в зашифрованном виде.</p>
                   </div>
                 </aside>
 
