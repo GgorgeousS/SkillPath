@@ -19,6 +19,16 @@ LAST_COMPLETED = """
     LIMIT 1
 """
 
+# Шаги, выполненные после последней завершённой оценки, в любых планах по направлению.
+STEP_LEVELS = """
+    SELECT ps.skill_id, MAX(ps.target_level)
+    FROM plan_steps ps
+    JOIN career_plans p ON p.id = ps.plan_id
+    JOIN positions pos ON pos.id = p.position_id
+    WHERE p.account_id = %s AND pos.direction_id = %s AND ps.done AND ps.done_at > %s
+    GROUP BY ps.skill_id
+"""
+
 DIRECTION_SKILLS = """
     SELECT k.id, k.code, k.title, k.section, k.weight
     FROM skills k JOIN direction_skill ds ON ds.skill_id = k.id
@@ -35,16 +45,35 @@ DYNAMICS = """
 """
 
 
-def current_levels(conn, account_id: int, direction_id: int) -> Tuple[Optional[tuple], Dict[int, int]]:
-    """Текущий уровень навыка («Правила расчёта», ПЛ6). Сейчас - уровень из последней завершённой оценки.
+def merge_levels(assessed: Dict[int, int], from_steps: Dict[int, int]) -> Dict[int, int]:
+    """ПЛ6: текущий уровень = max(уровень из оценки, targetLevel шагов, выполненных после неё)."""
+    out = dict(assessed)
+    for skill_id, level in from_steps.items():
+        out[skill_id] = max(out.get(skill_id, 0), level)
+    return out
 
-    В задаче 4.3: max(уровень из оценки, targetLevel выполненных шагов активного плана).
-    """
+
+def current_levels(conn, account_id: int, direction_id: int) -> Tuple[Optional[tuple], Dict[int, int]]:
+    """Текущий уровень навыка («Правила расчёта», ПЛ6): последняя завершённая оценка и шаги, выполненные после неё."""
     last = conn.execute(LAST_COMPLETED, (account_id, direction_id)).fetchone()
     if not last:
         return None, {}
     rows = conn.execute("SELECT skill_id, level FROM assessment_answers WHERE assessment_id = %s", (last[0],)).fetchall()
-    return last, dict(rows)
+    steps = conn.execute(STEP_LEVELS, (account_id, direction_id, last[1])).fetchall()
+    return last, merge_levels(dict(rows), dict(steps))
+
+
+def readiness_for(conn, account_id: int, direction_id: int, position_id: int,
+                  calculator: Optional[ReadinessCalculator] = None) -> Optional[int]:
+    """Готовность к позиции по текущим уровням (ПЛ6 включает ПЛ12)."""
+    last, levels = current_levels(conn, account_id, direction_id)
+    if not last:
+        return None
+    reqs = [Requirement(r[0], r[2], r[3]) for r in conn.execute(asm.REQUIREMENTS, (direction_id, position_id)).fetchall()]
+    try:
+        return (calculator or ReadinessCalculator()).calculate(levels, reqs)
+    except NoRequirements:
+        return None
 
 
 def skill_status(level: int, required: int) -> str:

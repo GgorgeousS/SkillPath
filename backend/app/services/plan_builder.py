@@ -7,6 +7,31 @@ from decimal import Decimal
 from typing import Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 
 LEVEL_TITLES = {1: "базовые знания", 2: "применяю на практике", 3: "уверенно владею"}
+LAG_DAYS = 14  # ПЛ6: «Отстаёт от плана» - срок невыполненного шага прошёл больше двух недель назад
+
+
+def due_dates(hours: Sequence[int], pace: int, start: date) -> List[date]:
+    """Шаги идут подряд с темпом pace ч/нед: срок шага - день, когда набираются его часы."""
+    out, total = [], 0
+    for h in hours:
+        total += h
+        out.append(start + timedelta(days=-(-total * 7 // pace)))
+    return out
+
+
+def forecast_date(remaining_hours: int, pace: int, today: date) -> Optional[date]:
+    """ПЛ6: прогноз - оставшиеся часы по темпу от сегодняшнего дня; график плана не меняется."""
+    return due_dates([remaining_hours], pace, today)[0] if remaining_hours > 0 else None
+
+
+def lag_days(pending_due: Sequence[Optional[date]], today: date) -> int:
+    """На сколько дней просрочен самый ранний срок невыполненного шага (0 - не просрочен)."""
+    dues = [d for d in pending_due if d is not None]
+    return max(0, (today - min(dues)).days) if dues else 0
+
+
+def is_lagging(pending_due: Sequence[Optional[date]], today: date) -> bool:
+    return lag_days(pending_due, today) > LAG_DAYS
 
 
 class InvalidPace(ValueError):
@@ -26,6 +51,10 @@ class InvalidOrder(ValueError):
         self.message = message
         self.skill = skill
         self.other = other
+
+
+class NothingToRecalculate(Exception):
+    """Все шаги плана выполнены - пересчитывать нечего."""
 
 
 class DependencyCycle(Exception):
@@ -117,6 +146,18 @@ class PlanStep:
     materials: Tuple[Material, ...]
     due_date: Optional[date] = None
     done: bool = False
+
+
+@dataclass
+class SavedStep:
+    """Шаг сохранённого плана для пересчёта (CareerPlan.recalculate)."""
+    id: int
+    skill: Skill
+    target_level: int
+    labor_hours: int
+    optional: bool
+    done: bool
+    due_date: Optional[date] = None
 
 
 @dataclass
@@ -232,10 +273,24 @@ class PlanBuilder:
         return [by_code[c] for c in order]
 
     def distribute_steps(self, plan: CareerPlan, today: date) -> CareerPlan:
-        """Шаги идут подряд с темпом pace ч/нед: срок шага - день, когда набираются его часы."""
-        hours = 0
-        for step in plan.steps:
-            hours += step.labor_hours
-            step.due_date = today + timedelta(days=-(-hours * 7 // plan.pace))
+        for step, due in zip(plan.steps, due_dates([s.labor_hours for s in plan.steps], plan.pace, today)):
+            step.due_date = due
         plan.target_date = plan.steps[-1].due_date if plan.steps else None
         return plan
+
+    def recalculate(self, steps: Sequence[SavedStep], pace: int, today: date,
+                    order: Optional[Sequence[str]] = None) -> List[SavedStep]:
+        """recalculate(pace): выполненные шаги остаются на своих местах; невыполненные - в порядке order
+        (правила А4) на освободившихся местах, сроки - от сегодняшнего дня."""
+        self.check_pace(pace)
+        pending = [s for s in steps if not s.done]
+        if not pending:
+            raise NothingToRecalculate()
+        if order is not None:
+            gaps = [Gap(SkillRequirement(s.skill, s.target_level, not s.optional), 0) for s in pending]
+            by_code = {s.skill.code: s for s in pending}
+            pending = [by_code[g.skill.code] for g in self.check_order(gaps, order)]
+        for s, due in zip(pending, due_dates([s.labor_hours for s in pending], pace, today)):
+            s.due_date = due
+        queue = iter(pending)
+        return [s if s.done else next(queue) for s in steps]

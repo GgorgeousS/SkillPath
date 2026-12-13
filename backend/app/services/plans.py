@@ -1,15 +1,17 @@
-"""Карьерный план (ПЛ5): данные для PlanBuilder из БД, показ, сохранение с активацией (А5), активный план."""
+"""Карьерный план (ПЛ5, ПЛ6): данные для PlanBuilder из БД, показ, сохранение (А5), отметка шагов и пересчёт."""
 
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Dict, List, Optional, Sequence
 
+from .. import config
 from . import assessments as asm
 from .notifier import Account
 from .plan_builder import (
-    CareerPlan, Material, NoGaps, PlanBuilder, Position, Skill, SkillAssessment, SkillRequirement,
+    CareerPlan, Material, NoGaps, PlanBuilder, Position, SavedStep, Skill, SkillAssessment, SkillRequirement,
+    forecast_date, is_lagging, lag_days,
 )
-from .skill_map import LAST_COMPLETED
+from .skill_map import LAST_COMPLETED, readiness_for
 
 MISSING_MATERIALS_KIND = "missing_materials"
 PLAN_ACTIVATED_KIND = "plan_activated"
@@ -29,6 +31,14 @@ class ActivePlanExists(Exception):
     def __init__(self, active: Dict[str, Any]):
         super().__init__()
         self.active = active
+
+
+class NoActivePlan(Exception):
+    """ПЛ6: отмечать шаги и пересчитывать можно только активный план."""
+
+
+class UnknownStep(Exception):
+    pass
 
 
 class AlreadyReady(Exception):
@@ -85,20 +95,30 @@ MATERIALS = """
     WHERE sm.skill_id = ANY(%s) AND s.entity_type = 'material' AND s.code = 'published'
 """
 
-ACTIVE_PLAN = """
-    SELECT p.id, p.created_at, p.assessment_id, p.pace, p.target_date, pos.code, pos.title, d.code, d.title
+# Активный план, а если его нет - последний выполненный (ПЛ6: выполненный план остаётся на экране прогресса).
+PLAN = """
+    SELECT p.id, p.created_at, p.assessment_id, p.pace, p.target_date, pos.code, pos.title, d.code, d.title,
+           s.code, p.completed_at, pos.id, d.id
     FROM career_plans p
     JOIN statuses s ON s.id = p.status_id
     JOIN positions pos ON pos.id = p.position_id
     JOIN directions d ON d.id = pos.direction_id
+    WHERE p.account_id = %s AND s.entity_type = 'plan' AND s.code = ANY(%s)
+    ORDER BY s.code = 'active' DESC, p.created_at DESC, p.id DESC
+    LIMIT 1
+"""
+
+LOCK_ACTIVE = """
+    SELECT p.id, p.pace FROM career_plans p JOIN statuses s ON s.id = p.status_id
     WHERE p.account_id = %s AND s.entity_type = 'plan' AND s.code = 'active'
     ORDER BY p.created_at DESC, p.id DESC
     LIMIT 1
+    FOR UPDATE OF p
 """
 
 PLAN_STEPS = """
     SELECT ps.id, ps.step_order, k.code, k.title, k.section, COALESCE(x.level, 0), ps.target_level, ps.labor_hours,
-           ps.optional, ps.expected_result, ps.due_date, ps.done
+           ps.optional, ps.expected_result, ps.due_date, ps.done, ps.done_at, k.id
     FROM plan_steps ps
     JOIN skills k ON k.id = ps.skill_id
     LEFT JOIN assessment_answers x ON x.assessment_id = %s AND x.skill_id = ps.skill_id
@@ -241,7 +261,7 @@ def save(conn, account_id: int, position_code: Optional[str], pace: int, replace
             next_position(conn, ctx.direction_id, ctx.position.id),
         )
 
-    active = get_active(conn, account_id)
+    active = get_active(conn, account_id, today)
     if active and not replace:
         raise ActivePlanExists({"id": active["id"], "created_at": active["created_at"], "position": active["position"]})
     if active:
@@ -269,7 +289,7 @@ def save(conn, account_id: int, position_code: Optional[str], pace: int, replace
         "UPDATE accounts SET study_pace = %s, target_position_id = %s WHERE id = %s",
         (pace, ctx.position.id, account_id),
     )
-    saved = get_active(conn, account_id)
+    saved = get_active(conn, account_id, today)
     return SaveResult(saved, letters(conn, account_id, plan, saved))
 
 
@@ -306,20 +326,34 @@ def send_letters(notifier, items: List[Letter]) -> None:
         notifier.send(x.to, x.subject, x.text, x.kind, x.dedup_key)
 
 
-def get_active(conn, account_id: int) -> Optional[Dict[str, Any]]:
-    row = conn.execute(ACTIVE_PLAN, (account_id,)).fetchone()
+def _load_plan(conn, account_id: int, statuses: Sequence[str], today: Optional[date]) -> Optional[Dict[str, Any]]:
+    row = conn.execute(PLAN, (account_id, list(statuses))).fetchone()
     if not row:
         return None
-    plan_id, created_at, assessment_id, pace, target_date, pcode, ptitle, dcode, dtitle = row
+    (plan_id, created_at, assessment_id, pace, target_date, pcode, ptitle, dcode, dtitle,
+     status, completed_at, position_id, direction_id) = row
+    today = today or config.today()
     steps = conn.execute(PLAN_STEPS, (assessment_id, plan_id)).fetchall()
     mats: Dict[int, List[Dict[str, Any]]] = {s[0]: [] for s in steps}
     for step_id, title, mtype, url, difficulty in conn.execute(STEP_MATERIALS, ([s[0] for s in steps],)).fetchall():
         mats[step_id].append({"title": title, "type": mtype, "url": url, "difficulty": difficulty})
+    code_of = {s[13]: s[2] for s in steps}
+    pre: Dict[int, List[str]] = {s[13]: [] for s in steps}
+    for skill_id, pre_id in conn.execute(PREREQUISITES, (list(code_of),)).fetchall():
+        if pre_id in code_of:
+            pre[skill_id].append(code_of[pre_id])
     total = sum(s[7] for s in steps)
+    pending = [s for s in steps if not s[11]]
+    left = sum(s[7] for s in pending)
+    done = len(steps) - len(pending)
+    active = status == "active"
+    pending_due = [s[10] for s in pending]
+    forecast = forecast_date(left, pace, today) if active else None
     return {
         "id": plan_id,
-        "status": "active",
+        "status": status,
         "created_at": created_at.isoformat(),
+        "completed_at": completed_at.isoformat() if completed_at else None,
         "assessment_id": assessment_id,
         "direction": {"code": dcode, "title": dtitle},
         "position": {"code": pcode, "title": ptitle},
@@ -327,7 +361,17 @@ def get_active(conn, account_id: int) -> Optional[Dict[str, Any]]:
         "total_hours": total,
         "weeks": -(-total // pace),
         "target_date": target_date.isoformat() if target_date else None,
-        "steps_done": sum(1 for s in steps if s[11]),
+        "steps_done": done,
+        "progress": {
+            "steps_done": done,
+            "steps_total": len(steps),
+            "percent": round(done * 100 / len(steps)) if steps else 0,
+            "hours_left": left,
+            "forecast_date": forecast.isoformat() if forecast else None,
+            "lag_days": lag_days(pending_due, today) if active else 0,
+            "lagging": active and is_lagging(pending_due, today),
+            "readiness": readiness_for(conn, account_id, direction_id, position_id),
+        },
         "steps": [
             {
                 "order": order,
@@ -336,14 +380,94 @@ def get_active(conn, account_id: int) -> Optional[Dict[str, Any]]:
                 "target_level": target,
                 "labor_hours": hours,
                 "optional": optional,
+                "prerequisites": sorted(pre[skill_id]),
                 "expected_result": result,
                 "due_date": due.isoformat() if due else None,
-                "done": done,
+                "done": is_done,
+                "done_at": done_at.isoformat() if done_at else None,
                 "materials": mats[step_id],
             }
-            for step_id, order, code, title, section, level, target, hours, optional, result, due, done in steps
+            for step_id, order, code, title, section, level, target, hours, optional, result, due, is_done, done_at, skill_id
+            in steps
         ],
     }
+
+
+def get_active(conn, account_id: int, today: Optional[date] = None) -> Optional[Dict[str, Any]]:
+    return _load_plan(conn, account_id, ("active",), today)
+
+
+def get_current(conn, account_id: int, today: Optional[date] = None) -> Optional[Dict[str, Any]]:
+    return _load_plan(conn, account_id, ("active", "completed"), today)
+
+
+def _lock_active(conn, account_id: int):
+    row = conn.execute(LOCK_ACTIVE, (account_id,)).fetchone()
+    if not row:
+        raise NoActivePlan()
+    return row
+
+
+def mark_step(conn, account_id: int, skill_code: str, done: bool, today: Optional[date] = None) -> Dict[str, Any]:
+    """ПЛ6 markDone(): отметка в любом порядке; снять отметку можно, пока план активен; все шаги - план «Выполнен»."""
+    plan_id, _ = _lock_active(conn, account_id)
+    row = conn.execute(
+        "SELECT ps.id FROM plan_steps ps JOIN skills k ON k.id = ps.skill_id WHERE ps.plan_id = %s AND k.code = %s",
+        (plan_id, skill_code),
+    ).fetchone()
+    if not row:
+        raise UnknownStep()
+    conn.execute(
+        "UPDATE plan_steps SET done = %s, done_at = CASE WHEN %s THEN COALESCE(done_at, now()) END WHERE id = %s",
+        (done, done, row[0]),
+    )
+    left = conn.execute("SELECT count(*) FROM plan_steps WHERE plan_id = %s AND NOT done", (plan_id,)).fetchone()[0]
+    if left == 0:
+        conn.execute(
+            "UPDATE career_plans SET status_id = %s, completed_at = now() WHERE id = %s",
+            (_status_id(conn, "completed"), plan_id),
+        )
+    return get_current(conn, account_id, today)
+
+
+class _DryRun(Exception):
+    def __init__(self, plan: Dict[str, Any]):
+        super().__init__()
+        self.plan = plan
+
+
+def recalculate(conn, account_id: int, pace: Optional[int], order: Optional[Sequence[str]], today: date,
+                dry_run: bool = False, builder: Optional[PlanBuilder] = None) -> Dict[str, Any]:
+    """CareerPlan.recalculate(pace) (06-states): тот же план, выполненные шаги не меняются,
+    невыполненные - в порядке order по правилам А4, сроки от сегодняшнего дня. dry_run - показать без сохранения."""
+    builder = builder or PlanBuilder()
+    plan_id, current_pace = _lock_active(conn, account_id)
+    pace = current_pace if pace is None else pace
+    builder.check_pace(pace)
+    rows = conn.execute(PLAN_STEPS, (None, plan_id)).fetchall()
+    ids = [r[13] for r in rows]
+    pre: Dict[int, set] = {i: set() for i in ids}
+    for skill_id, pre_id in conn.execute(PREREQUISITES, (ids,)).fetchall():
+        pre[skill_id].add(pre_id)
+    steps = [
+        SavedStep(r[0], Skill(r[13], r[2], r[3], r[4], 0, 0, frozenset(pre[r[13]])), r[6], r[7], r[8], r[11], r[10])
+        for r in rows
+    ]
+    new = builder.recalculate(steps, pace, today, order)
+    try:
+        with conn.transaction():
+            conn.execute("UPDATE plan_steps SET step_order = step_order + 100000 WHERE plan_id = %s", (plan_id,))
+            for i, st in enumerate(new, start=1):
+                conn.execute("UPDATE plan_steps SET step_order = %s, due_date = %s WHERE id = %s", (i, st.due_date, st.id))
+            target = max(st.due_date for st in new if not st.done)
+            conn.execute("UPDATE career_plans SET pace = %s, target_date = %s WHERE id = %s", (pace, target, plan_id))
+            conn.execute("UPDATE accounts SET study_pace = %s WHERE id = %s", (pace, account_id))
+            result = get_active(conn, account_id, today)
+            if dry_run:
+                raise _DryRun(result)
+    except _DryRun as e:
+        return e.plan
+    return result
 
 
 def has_legacy_plan(conn, account_id: int) -> bool:
@@ -353,5 +477,5 @@ def has_legacy_plan(conn, account_id: int) -> bool:
 
 
 def active_or_legacy(conn, account_id: int) -> Dict[str, Any]:
-    plan = get_active(conn, account_id)
+    plan = get_current(conn, account_id)
     return {"plan": plan, "legacy_plan": plan is None and has_legacy_plan(conn, account_id)}
