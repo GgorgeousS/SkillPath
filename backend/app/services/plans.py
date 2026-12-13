@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from . import assessments as asm
 from .notifier import Account
@@ -173,6 +173,7 @@ def _material_json(m) -> Dict[str, Any]:
 
 
 def plan_json(plan: CareerPlan, direction: Dict[str, Any]) -> Dict[str, Any]:
+    code_of = {s.skill.id: s.skill.code for s in plan.steps}
     return {
         "id": None,
         "status": "draft",
@@ -185,6 +186,7 @@ def plan_json(plan: CareerPlan, direction: Dict[str, Any]) -> Dict[str, Any]:
         "weeks": plan.weeks,
         "target_date": plan.target_date.isoformat() if plan.target_date else None,
         "steps_done": 0,
+        "custom_order": plan.custom_order,
         "steps": [
             {
                 "order": s.order,
@@ -193,6 +195,7 @@ def plan_json(plan: CareerPlan, direction: Dict[str, Any]) -> Dict[str, Any]:
                 "target_level": s.target_level,
                 "labor_hours": s.labor_hours,
                 "optional": s.optional,
+                "prerequisites": sorted(code_of[p] for p in s.skill.prerequisites if p in code_of),
                 "expected_result": s.expected_result,
                 "due_date": s.due_date.isoformat() if s.due_date else None,
                 "done": s.done,
@@ -204,13 +207,13 @@ def plan_json(plan: CareerPlan, direction: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def preview(conn, account_id: int, position_code: Optional[str], pace: int, today: date,
-            builder: Optional[PlanBuilder] = None) -> Dict[str, Any]:
+            builder: Optional[PlanBuilder] = None, order: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """ПЛ5 п. 1-8: план строится и показывается, ничего не сохраняется и писем нет."""
     builder = builder or PlanBuilder()
     builder.check_pace(pace)
     ctx = load_context(conn, account_id, position_code)
     try:
-        plan = builder.build(ctx.assessment, ctx.position, pace, today)
+        plan = builder.build(ctx.assessment, ctx.position, pace, today, order)
     except NoGaps:
         return {
             "status": "ready",
@@ -225,13 +228,13 @@ def _status_id(conn, code: str) -> int:
 
 
 def save(conn, account_id: int, position_code: Optional[str], pace: int, replace: bool, today: date,
-         builder: Optional[PlanBuilder] = None) -> SaveResult:
+         builder: Optional[PlanBuilder] = None, order: Optional[Sequence[str]] = None) -> SaveResult:
     """ПЛ5 п. 9: план строится заново, активируется, профиль получает позицию и темп. Вызывать в одной транзакции."""
     builder = builder or PlanBuilder()
     builder.check_pace(pace)
     ctx = load_context(conn, account_id, position_code, lock=True)
     try:
-        plan = builder.build(ctx.assessment, ctx.position, pace, today)
+        plan = builder.build(ctx.assessment, ctx.position, pace, today, order)
     except NoGaps:
         raise AlreadyReady(
             {"code": ctx.position.code, "title": ctx.position.title},

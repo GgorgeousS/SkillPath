@@ -277,3 +277,94 @@ def test_plan_today_in_service_time_zone(client, h, assessed, monkeypatch):
     first = plan["steps"][0]
     days = -(-first["labor_hours"] * 7 // 10)
     assert first["due_date"] == (date(2026, 12, 14) + timedelta(days=days)).isoformat()
+
+
+# А4. Все уровни 0; api (необязательный) зависит от testing, bugreports (обязательный) - от sql (необязательного).
+# F4: testing 40 ч, testcases 30, api 20, sql 25, bugreports 20, devtools 10.
+F4_ORDER = ["testing", "testcases", "api", "sql", "bugreports", "devtools"]
+HOURS = {"testing": 40, "testcases": 30, "api": 20, "sql": 25, "bugreports": 20, "devtools": 10}
+
+
+@pytest.fixture
+def reorder(client, h, db_url):
+    run(
+        db_url,
+        "INSERT INTO skill_prerequisite (skill_id, prerequisite_id) SELECT s.id, p.id FROM skills s, skills p "
+        "WHERE (s.code, p.code) IN (('api', 'testing'), ('bugreports', 'sql'))",
+    )
+    answer_all(client, h, {code: 0 for code in LEVELS})
+    assert complete(client, h).status_code == 200
+
+
+def step_codes(plan):
+    return [s["skill"]["code"] for s in plan["steps"]]
+
+
+def expected_dues(start, order, pace=10):
+    out, total = [], 0
+    for code in order:
+        total += HOURS[code]
+        out.append((start + timedelta(days=-(-total * 7 // pace))).isoformat())
+    return out
+
+
+def test_reorder_default_and_prerequisites_in_steps(client, h, reorder):
+    plan = preview(client, h).json()["plan"]
+    assert step_codes(plan) == F4_ORDER and plan["custom_order"] is False
+    pre = {s["skill"]["code"]: s["prerequisites"] for s in plan["steps"]}
+    assert pre["api"] == ["testing"] and pre["bugreports"] == ["sql", "testing"] and pre["devtools"] == []
+
+
+def test_reorder_preview_recalculates_without_saving(client, h, db_url, reorder):
+    order = ["devtools", "testing", "testcases", "api", "sql", "bugreports"]
+    res = preview(client, h, order=order)
+    assert res.status_code == 200
+    plan = res.json()["plan"]
+    assert step_codes(plan) == order and plan["custom_order"] is True
+    assert [s["order"] for s in plan["steps"]] == [1, 2, 3, 4, 5, 6]
+    start = date.fromisoformat(plan["created_at"])
+    assert [s["due_date"] for s in plan["steps"]] == expected_dues(start, order)
+    assert plan["target_date"] == expected_dues(start, F4_ORDER)[-1]  # сумма часов та же
+    assert plans(db_url) == [] and profile(db_url) == (None, None)
+
+
+def test_reorder_with_pace(client, h, reorder):
+    order = ["testing", "api", "testcases", "sql", "bugreports", "devtools"]
+    plan = preview(client, h, order=order, pace=20).json()["plan"]
+    assert step_codes(plan) == order and plan["pace"] == 20
+    assert [s["due_date"] for s in plan["steps"]] == expected_dues(date.fromisoformat(plan["created_at"]), order, 20)
+
+
+def test_reorder_saved_in_chosen_order(client, h, db_url, reorder):
+    order = ["testing", "testcases", "sql", "api", "bugreports", "devtools"]
+    shown = preview(client, h, order=order).json()["plan"]
+    res = save(client, h, order=order)
+    assert res.status_code == 201
+    stored = q(db_url, "SELECT k.code FROM plan_steps s JOIN skills k ON k.id = s.skill_id ORDER BY s.step_order")
+    assert [r[0] for r in stored] == order
+    active = client.get("/api/plans/active", headers=h).json()["plan"]
+    assert step_codes(active) == order
+    assert [s["due_date"] for s in active["steps"]] == [s["due_date"] for s in shown["steps"]]
+
+
+@pytest.mark.parametrize("order, reason", [
+    (["api", "testing", "testcases", "sql", "bugreports", "devtools"], "prerequisite"),
+    (["testing", "testcases", "api", "bugreports", "sql", "devtools"], "dependent"),
+    (["testing", "api", "sql", "bugreports", "testcases", "devtools"], "mandatory_moved"),
+    (["testing", "testcases", "api", "sql", "bugreports", "git"], "steps_changed"),
+    (["testing", "testcases", "api", "sql", "bugreports", "devtools", "devtools"], "steps_changed"),
+    (["testing", "testcases", "api", "sql", "bugreports"], "steps_changed"),
+])
+def test_reorder_forged_order_rejected(client, h, db_url, reorder, order, reason):
+    for call in (preview, save):
+        res = call(client, h, order=order)
+        assert res.status_code == 422
+        detail = res.json()["detail"]
+        assert detail["code"] == "invalid_order" and detail["reason"] == reason and detail["message"]
+    assert plans(db_url) == [] and profile(db_url) == (None, None) and outbox(db_url) == []
+
+
+def test_reorder_error_names_skills(client, h, reorder):
+    detail = preview(client, h, order=["testing", "testcases", "api", "bugreports", "sql", "devtools"]).json()["detail"]
+    assert (detail["skill"], detail["other"]) == ("sql", "bugreports")
+    assert "раньше" in detail["message"]

@@ -76,7 +76,7 @@
 | IAssessmentService | AssessmentService | AssessmentsRouter | get_current, save_answer, complete, list_completed, get_assessment |
 | IReadiness | ReadinessCalculator | AssessmentService, SkillMapService | calculate(levels, requirements), round() |
 | ISkillMapService | SkillMapService | SkillMapRouter | build, current_levels, skill_status, priority_gaps |
-| IPlanBuilder | PlanBuilder | PlanService | check_pace(pace), build(assessment, position, pace, today), find_gaps, order_skills, distribute_steps(plan, today) |
+| IPlanBuilder | PlanBuilder | PlanService | check_pace(pace), build(assessment, position, pace, today, order), find_gaps, order_skills, check_order(recommended, order), distribute_steps(plan, today) |
 | IPlanService | PlanService | PlansRouter | preview, save, letters, send_letters, active_or_legacy |
 | IReminderService | ReminderService | панель администратора (задача 8.2) | send_weekly_reminders(notifier) |
 | «interface» Notifier | EmailNotifier | ReminderService, PlansRouter | send(to, subject, text, kind, dedup_key) |
