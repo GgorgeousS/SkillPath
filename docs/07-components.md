@@ -12,7 +12,8 @@
 | AuthService | `js/auth.js` | Регистрация, вход, выход, удаление аккаунта, синхронизация состояния с сервером | оба |
 | Store | `js/store.js` | Состояние пользователя на клиенте | оба |
 | DirectoryLoader | `js/directions.js` | Справочник из `GET /api/directory`, копия в `localStorage` | оба |
-| UIAssets | `js/ui-assets.js` | Обложки, иконки, темы навыков | независимый |
+| UIAssets | `js/ui-assets.js` | Обложки и иконки | независимый |
+| TimeFormat | `js/time.js` | Даты и время для пользователя в поясе сервиса (Asia/Krasnoyarsk) | независимый |
 | ApiClient | `js/api.js` | Запросы к REST API, хранение токена сессии | оба |
 
 ## Компоненты сервера (FastAPI)
@@ -30,7 +31,7 @@
 | PlansRouter | `app/routers/plans.py` | Показ, сохранение и активный карьерный план (ПЛ5) | оба |
 | Deps | `app/deps.py` | Общие зависимости маршрутов: пул БД, текущий пользователь | оба |
 | Security | `app/security.py` | Хеш пароля (PBKDF2), правило пароля, хеш токена, ограничитель частоты | оба |
-| Config | `app/config.py` | Настройки из переменных окружения | независимый |
+| Config | `app/config.py` | Настройки из переменных окружения; часовой пояс сервиса `TIME_ZONE` и «сегодня» по нему | независимый |
 | Migrator | `app/migrate.py` | SQL-миграции, таблица `schema_migrations` | независимый |
 | DirectoryService | `app/services/directory.py` | Чтение опубликованного справочника | независимый |
 | DirectionMatcher | `app/services/direction_matcher.py` | Подбор 2-3 направлений по числу совпадений (ПЛ1) | независимый |
@@ -44,7 +45,9 @@
 | PlanService | `app/services/plans.py` | Данные для PlanBuilder из БД, сохранение плана (А5), письма А3 и об активации, активный план (ПЛ5) | оба |
 | DB | PostgreSQL (Neon), база SkillPath | Учётные записи, сессии, справочник, оценки, планы, обращения, журнал писем | независимый |
 
-Итого 32 компонента (в ПР8 - 27: SkillMapRouter и SkillMapService добавлены в задаче 3.3, PlansRouter, PlanBuilder и PlanService - в задаче 4.1).
+Итого 33 компонента (в ПР8 - 27: SkillMapRouter и SkillMapService добавлены в задаче 3.3, PlansRouter, PlanBuilder, PlanService и TimeFormat - в задаче 4.1).
+
+Часовой пояс сервиса - Asia/Krasnoyarsk (UTC+7, решение 14.12): по нему считаются «сегодня» для плана и напоминаний (`config.today()`) и выводятся даты на клиенте (`js/time.js`). В БД время хранится в UTC. Пояс на сервере меняется переменной `TIME_ZONE`, на клиенте - константой в `js/time.js`.
 
 ## Интерфейсы
 | Интерфейс | Предоставляет | Использует | Операции |
@@ -54,6 +57,7 @@
 | SkillPathStore | Store | AuthService, Views | state, reset, replaceState, logEvent, currentDirection, skillMap, loadSkillMap, skillStatus, activePlan, loadActivePlan, setActivePlan |
 | SkillPathDirections | DirectoryLoader | Router, Store, Views | load, ALL, AREAS, info, title, skillLabel, skillsOf, materialsOf |
 | SkillPathUI | UIAssets | DirectoryLoader, Views | coverOf, iconOf |
+| SkillPathTime | TimeFormat | Views | TIME_ZONE, formatDate, formatDateTime |
 | IAuthApi | AuthRouter | ApiClient | `POST /api/auth/register`, `/login`, `/logout` |
 | IProfileApi | MeRouter | ApiClient | `GET /api/me`, `DELETE /api/me`, `PUT /api/me/direction`, `GET` и `PUT /api/me/state` |
 | IFeedbackApi | FeedbackRouter | ApiClient | `POST /api/feedback` |
@@ -65,7 +69,7 @@
 | IPlansApi | PlansRouter | ApiClient | `POST /api/plans/preview`, `POST /api/plans`, `GET /api/plans/active` |
 | IDeps | Deps | все роутеры | get_pool, require_user, user_by_token, db_error |
 | ISecurity | Security | App, AuthRouter, Deps, FeedbackRouter | hash_password, verify_password, password_problem, token_hash, bearer_token, RateLimiter |
-| ISettings | Config | App, Security, Migrator, роутеры | database_url, allowed_origins, MIGRATIONS_DIR, PBKDF2_ITERATIONS, SESSION_TTL_SECONDS |
+| ISettings | Config | App, Security, Migrator, роутеры | database_url, allowed_origins, today, TIME_ZONE, MIGRATIONS_DIR, PBKDF2_ITERATIONS, SESSION_TTL_SECONDS |
 | IMigrations | Migrator | App | apply_migrations(conn) |
 | IDirectoryService | DirectoryService | DirectoryRouter | load_directory(conn) |
 | IDirectionMatcher | DirectionMatcher | DirectionsRouter | match(area_ids), count_matches(direction) |
