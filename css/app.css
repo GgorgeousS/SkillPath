@@ -25,7 +25,7 @@
   --glass:rgba(255,255,255,.45);
   --glass-strong:rgba(255,255,255,.68);
   --glass-side:rgba(19,42,92,.62);
-  --glass-accent:linear-gradient(135deg,rgba(47,91,234,.82),rgba(36,72,200,.62));
+  --glass-accent:linear-gradient(135deg,rgba(47,91,234,.95),rgba(36,72,200,.9));
   --glass-border:rgba(255,255,255,.75);
   --glass-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 24px 50px -28px rgba(30,60,140,.35);
   --glass-blur:blur(22px) saturate(160%);
@@ -59,6 +59,7 @@ html[data-theme="dark"]{
   --glass:rgba(18,30,64,.45);
   --glass-strong:rgba(14,24,54,.62);
   --glass-side:rgba(10,22,52,.55);
+  --glass-accent:linear-gradient(135deg,rgba(47,91,234,.82),rgba(36,72,200,.62));
   --glass-border:rgba(255,255,255,.12);
   --glass-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 24px 50px -28px rgba(0,0,0,.7);
   --orb-1:rgba(47,91,234,.55);

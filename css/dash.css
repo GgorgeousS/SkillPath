@@ -698,6 +698,12 @@ html[data-theme] .auth__aside{
   color:#fff;
 }
 
+/* текст в синей карточке - чисто белый (контраст 4.5:1) */
+.dash .hero__text,.dash .hero__stats dt,.dash .hero .ring__label,
+.dash .tile--accent .tile__sub,
+.auth__kicker,.auth__headline span,.auth__note{color:#fff;opacity:1}
+html[data-theme="dark"] .auth__aside{color:#fff}
+
 /* главная: фон страницы общий */
 .lp,
 html[data-theme="dark"] .lp{
