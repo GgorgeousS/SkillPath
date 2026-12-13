@@ -128,6 +128,31 @@
     skillMap.data = res.data;
   }
 
+  // Активный карьерный план (ПЛ5) с сервера; legacy - сохранён только шаблонный план до задачи 4.1.
+  const activePlan = Vue.reactive({ data: null, legacy: false, loaded: false, loading: false, error: null });
+  let planRequest = 0;
+
+  async function loadActivePlan() {
+    const my = ++planRequest;
+    activePlan.loading = true;
+    activePlan.error = null;
+    const res = await window.SkillPathAPI.getActivePlan();
+    if (my !== planRequest) return;
+    activePlan.loading = false;
+    activePlan.loaded = true;
+    if (res.error) {
+      activePlan.error = res.error;
+      return;
+    }
+    activePlan.data = res.data.plan;
+    activePlan.legacy = !!res.data.legacy_plan;
+  }
+
+  function setActivePlan(plan) {
+    planRequest++;
+    Object.assign(activePlan, { data: plan, legacy: false, loaded: true, loading: false, error: null });
+  }
+
   // Статус навыка на карте: mastered | in_progress | gap | not_required; '' - оценки нет.
   function skillStatus(code) {
     const d = skillMap.data;
@@ -145,6 +170,8 @@
     skillMap.data = null;
     skillMap.loading = false;
     skillMap.error = null;
+    setActivePlan(null);
+    activePlan.loaded = false;
   }
 
   // Направление, с которым работают экраны: выбранное, иначе первое рекомендованное, иначе первое в справочнике.
@@ -163,5 +190,8 @@
     skillMap,
     loadSkillMap,
     skillStatus,
+    activePlan,
+    loadActivePlan,
+    setActivePlan,
   };
 })();

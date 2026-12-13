@@ -29,7 +29,12 @@ def me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depe
     try:
         with pool.connection(timeout=5) as conn:
             direction = conn.execute(
-                "SELECT d.code FROM accounts a JOIN directions d ON d.id = a.target_direction_id WHERE a.id = %s",
+                """
+                SELECT d.code, p.code, a.study_pace FROM accounts a
+                LEFT JOIN directions d ON d.id = a.target_direction_id
+                LEFT JOIN positions p ON p.id = a.target_position_id
+                WHERE a.id = %s
+                """,
                 (user["id"],),
             ).fetchone()
             areas = conn.execute(
@@ -43,6 +48,8 @@ def me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depe
         "email": user["email"],
         "name": user["name"],
         "target_direction": direction[0] if direction else None,
+        "target_position": direction[1] if direction else None,
+        "study_pace": direction[2] if direction else None,
         "interest_areas": [r[0] for r in areas],
     }
 

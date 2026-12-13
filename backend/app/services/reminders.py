@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from ..config import today as service_today
 from .notifier import Account, Notifier
 
 log = logging.getLogger("skillpath.notifier")
@@ -76,7 +77,7 @@ class ReminderService:
         self._pool = pool
 
     def send_weekly_reminders(self, notifier: Notifier, today: Optional[date] = None) -> ReminderResult:
-        today = today or date.today()
+        today = today or service_today()
         result = ReminderResult()
         with self._pool.connection(timeout=5) as conn:
             rows = conn.execute(CANDIDATES, {"kind": WEEKLY_KIND, "days": REPEAT_DAYS}).fetchall()

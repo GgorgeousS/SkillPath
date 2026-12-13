@@ -122,6 +122,9 @@
     completeAssessment: () => request('POST', '/api/assessments/current/complete'),
     getAssessments: () => request('GET', '/api/assessments'),
     getSkillMap: () => request('GET', '/api/skill-map'),
+    previewPlan: (payload) => request('POST', '/api/plans/preview', payload),
+    savePlan: (payload) => request('POST', '/api/plans', payload),
+    getActivePlan: () => request('GET', '/api/plans/active'),
     saveAnswer: (skill, level) =>
       request('PUT', '/api/assessments/current/answers/' + encodeURIComponent(skill), { level }),
     matchDirections: (areaIds) => request('POST', '/api/directions/match', { area_ids: areaIds }),
