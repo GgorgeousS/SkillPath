@@ -662,18 +662,9 @@ html[data-theme] .kb-item{padding:var(--s4) var(--s5)}
 
 /* иконки Lucide внутри старых блоков */
 .auth__perk-icon .ico,.auth__note .ico{width:14px;height:14px}
-.lp-benefit__icon .ico{width:22px;height:22px}
 html[data-theme] .input-icon .input,
 html[data-theme] .input-icon .select{padding-left:40px;padding-right:38px}
 .tabs[role="tablist"]{margin-bottom:var(--s5)}
-
-/* главная: подпись под заголовком, шаги сеткой 2 x 2 */
-.lp-h1 .lp-h1__side{
-  display:block;margin:var(--s4) 0 0;
-  font-size:clamp(14px,1.3vw,17px);letter-spacing:0;font-weight:500;color:var(--lp-muted);
-}
-.lp-chips--steps{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
-.lp-chips--steps span{text-align:center}
 
 /* карта: правая колонка - статусы и приоритетные пробелы */
 .dash-col{display:flex;flex-direction:column;gap:var(--s4);min-width:0}
@@ -716,24 +707,20 @@ body::before{
   filter:blur(100px);
 }
 
-/* обычное стекло: карточки, плитки, карточки главной */
+/* обычное стекло: карточки, плитки */
 html[data-theme] .dash .card,
-html[data-theme] .dash .tile,
-html[data-theme] .lp-glass{
+html[data-theme] .dash .tile{
   background:var(--glass);
   border:1px solid var(--glass-border);
   box-shadow:var(--glass-shadow);
   -webkit-backdrop-filter:var(--glass-blur);
   backdrop-filter:var(--glass-blur);
 }
-html[data-theme] .lp-glass{border-radius:26px}
 
 /* плотное стекло: блоки с мелким текстом, формы, чек-листы */
 html[data-theme] .dash .card--strong,
 html[data-theme] .panel,
-html[data-theme] .skill-list .skill-item,
-html[data-theme] .lp-hero__side .lp-glass,
-html[data-theme] .lp-mini .lp-glass{
+html[data-theme] .skill-list .skill-item{
   background:var(--glass-strong);
   border:1px solid var(--glass-border);
   box-shadow:var(--glass-shadow);
@@ -761,19 +748,6 @@ html[data-theme] .auth__aside{
 .dash .tile--accent .tile__sub,
 .auth__kicker,.auth__headline span,.auth__note{color:#fff;opacity:1}
 html[data-theme="dark"] .auth__aside{color:#fff}
-
-/* главная: фон страницы общий */
-.lp,
-html[data-theme="dark"] .lp{
-  --lp-bg:transparent;
-  --lp-muted:var(--muted);
-  --lp-card:var(--glass);
-  --lp-card-hero:var(--glass-strong);
-  --lp-card-border:var(--glass-border);
-  --lp-card-top:var(--glass-border);
-  --lp-shadow:var(--glass-shadow);
-  --lp-cta:var(--glass);
-}
 
 /* телефон: круги вдвое меньше, размытие слабее */
 @media (max-width: 899px){

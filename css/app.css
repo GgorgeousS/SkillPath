@@ -403,33 +403,6 @@ html[data-theme="dark"] .tabs__tab.is-active{color:#06102A}
 
 .sitefooter{padding:18px 16px 24px}
 
-/* ---------- главная: без шара, звёзд и цветных пятен ---------- */
-.lp,
-html[data-theme="dark"] .lp{
-  --lp-bg:var(--bg);
-  --lp-text:var(--text);
-  --lp-muted:var(--muted);
-  --lp-accent:var(--accent);
-  --lp-grad:linear-gradient(var(--accent),var(--accent));
-  --lp-btn-grad:linear-gradient(var(--accent),var(--accent));
-  --lp-btn-shadow:none;
-  --lp-card:var(--panel);
-  --lp-card-hero:var(--panel);
-  --lp-card-border:var(--border);
-  --lp-card-top:var(--border);
-  --lp-shadow:var(--shadow);
-  --lp-cta:var(--panel);
-  --lp-bignum:linear-gradient(var(--text),var(--text));
-  --lp-icon-grad:linear-gradient(var(--accent),var(--accent));
-  --lp-dot:var(--accent);
-  --lp-dot-glow:transparent;
-  --lp-stars:0;
-}
-html[data-theme="dark"] .lp{--lp-btn-text:#06102A;--lp-icon-text:#06102A}
-.lp-orb,.lp-stars{display:none}
-.lp-glass{backdrop-filter:none;-webkit-backdrop-filter:none}
-.lp-hero{min-height:auto}
-
 /* логотип в тёмной теме - без свечения */
 html[data-theme="dark"] .logo-mini{filter:invert(1)}
 .auth__aside,html[data-theme="dark"] .auth__aside{filter:none;background:var(--glass-accent);color:#fff}
