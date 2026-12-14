@@ -57,13 +57,13 @@
                 <li v-for="it in items" :key="it.key">
                   <details class="kb">
                     <summary><b>{{ it.title }}</b><span>{{ it.summary }}</span></summary>
-                    <h3>Навыки</h3>
+                    <h2>Навыки</h2>
                     <dl>
                       <template v-for="s in it.skills" :key="s.label"><dt>{{ s.label }}</dt><dd>{{ s.desc }}</dd></template>
                     </dl>
-                    <h3>Примеры задач</h3>
+                    <h2>Примеры задач</h2>
                     <ul><li v-for="t in it.tasks" :key="t">{{ t }}</li></ul>
-                    <h3>Где изучать</h3>
+                    <h2>Где изучать</h2>
                     <ul>
                       <li v-for="r in it.resources" :key="r.id"><a :href="r.url" target="_blank" rel="noopener noreferrer">{{ r.title }}</a> - {{ r.typeTitle }}</li>
                     </ul>

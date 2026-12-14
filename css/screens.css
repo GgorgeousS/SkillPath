@@ -182,7 +182,7 @@ html[data-theme="dark"] .text-link--danger{color:#FFB4B4}
 .kb summary{width:auto;color:var(--text)}
 .kb summary b{font-size:16px}
 .kb summary span{display:block;margin-left:18px;font-weight:400;font-size:14px;color:var(--muted)}
-.kb h3{margin:var(--s4) 0 var(--s2);font-size:14px}
+.kb h2{margin:var(--s4) 0 var(--s2);font-size:14px}
 .kb p{margin:var(--s2) 0 0;color:var(--muted)}
 .kb dl{margin:0}
 .kb dt{font-weight:700}
@@ -233,3 +233,11 @@ html[data-theme] .btn:active:not(:disabled){transform:scale(.97)}
 }
 .state__icon--circle-check{animation:pop .3s var(--ease-out)}
 @keyframes pop{from{opacity:0;transform:scale(.9)}}
+
+/* цели касания */
+.rows summary,.step summary,.kb summary{padding:10px 0}
+.sitefooter a,.gbar__nav a,.land-footer a{display:inline-block;padding:8px 0}
+.link-btn{padding:8px 4px}
+.account .text-link{min-height:44px}
+.auth input[type=checkbox]{width:24px;height:24px}
+.road--tall .road__node{min-height:44px;top:-22px;align-items:center}

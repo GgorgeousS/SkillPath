@@ -454,6 +454,7 @@
             <p class="form-error" role="alert" v-if="markError">{{ markError }}</p>
 
             <div class="sheet">
+              <h2 class="sr-only">Шаги плана</h2>
               <ol class="steps">
                 <li v-for="s in steps" :key="s.skill.code" :id="'step-' + s.skill.code" class="step" :class="{ 'is-done': s.done, 'is-target': target === s.skill.code }">
                   <span class="step__mark">

@@ -291,7 +291,7 @@ html{background:var(--bg)}
     color:#fff;
     box-shadow:0 8px 24px -12px rgba(10,24,60,.6);
   }
-  .mbar__brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:17px}
+  .mbar__brand{min-height:44px;display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:17px}
   .mbar__brand .brand__mark{width:36px;height:36px}
   .mbar__brand .brand__mark img{width:32px;height:32px}
   .mbar__btn{
@@ -401,6 +401,7 @@ html[data-theme="dark"] a.btn.btn-primary:hover{background:var(--accent-strong)}
 .input:focus,.select:focus{outline:2px solid rgba(47,91,234,.35);outline-offset:1px;border-color:var(--accent)}
 :focus-visible{outline-color:var(--accent)}
 .skip-link{background:var(--accent)}
+html[data-theme="dark"] .skip-link:focus{color:#06102A}
 
 .sitefooter{padding:18px 16px 24px}
 
@@ -484,6 +485,6 @@ html[data-theme] .auth{width:100%;max-width:420px;padding:var(--s6);border-radiu
 .auth__consent a{color:var(--accent)}
 .pass{position:relative}
 html[data-theme] .pass .input{padding-right:44px}
-.pass__toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);cursor:pointer}
+.pass__toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);cursor:pointer}
 .pass__toggle svg{width:18px;height:18px}
 .pass__toggle:hover{color:var(--text);background:var(--chip)}
