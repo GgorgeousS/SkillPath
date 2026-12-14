@@ -10,43 +10,34 @@
     { value: 'specialist', label: 'Специалист (карьерный рост)' },
   ];
 
-  const EVENT_LABELS = {
-    survey: 'Опрос',
-    direction: 'Направление',
-    skills: 'Навыки',
-    plan: 'План',
-    progress: 'Прогресс',
-  };
-
   const SYNC_TEXT = {
-    idle: 'Данные хранятся в вашем аккаунте',
-    saving: 'Сохранение…',
-    saved: 'Все изменения сохранены',
+    idle: '',
+    saving: 'Сохраняем…',
+    saved: 'Сохранено',
     error: 'Не удалось сохранить - попробуем ещё раз автоматически',
   };
 
-  // Личный кабинет: сводка по обучению, данные профиля, история и управление аккаунтом.
+  const CHART_LIMIT = 8;
+
+  // Личный кабинет: готовность, цифры плана, динамика (ПЛ4), история и данные аккаунта.
   window.SkillPathComponents.Profile = {
     name: 'Profile',
+    components: {
+      Gauge: window.SkillPathComponents.Gauge,
+      StateBlock: window.SkillPathComponents.StateBlock,
+    },
     setup() {
       const router = VueRouter.useRouter();
       const state = SkillPathStore.state;
       const auth = SkillPathAuth.auth;
       const D = window.SkillPathDirections;
+      const map = SkillPathStore.skillMap;
+      const activePlan = SkillPathStore.activePlan;
+      const time = window.SkillPathTime;
 
       const displayName = Vue.computed(() => (state.profile.name || (auth.user && auth.user.name) || '').trim());
       const directionKey = Vue.computed(() => state.selected_direction || '');
-      const directionTitle = Vue.computed(() => (directionKey.value ? D.title(directionKey.value) : 'Не выбрано'));
 
-
-      // Шаги активного плана (ПЛ5); без плана - «-».
-      const activePlan = SkillPathStore.activePlan;
-      Vue.onMounted(SkillPathStore.loadActivePlan);
-      const planStats = Vue.computed(() =>
-        activePlan.data ? { done: activePlan.data.steps_done, total: activePlan.data.steps.length } : null
-      );
-
-      // История оценок (ПЛ3): завершённые оценки с сервера.
       const assessments = Vue.ref([]);
       const assessmentsError = Vue.ref('');
       async function loadAssessments() {
@@ -55,40 +46,56 @@
           assessmentsError.value = res.error.message;
           return;
         }
-        assessments.value = res.data.assessments.map((a) => ({
-          ...a,
-          when: window.SkillPathTime.formatDate(a.completed_at),
-        }));
+        assessments.value = res.data.assessments;
       }
-      Vue.onMounted(loadAssessments);
-
-      // Готовность (F3) - по последней завершённой оценке целевого направления; без оценки - «-».
-      const lastAssessment = Vue.computed(() => assessments.value.find((a) => a.direction.code === directionKey.value) || null);
-      const readiness = Vue.computed(() => (lastAssessment.value ? lastAssessment.value.readiness : null));
-      const readinessLabel = Vue.computed(() =>
-        lastAssessment.value && lastAssessment.value.position ? 'Готовность к позиции «' + lastAssessment.value.position.title + '»' : 'Готовность к позиции'
-      );
-
-      const hasSavedPlan = Vue.computed(() => !!activePlan.data || activePlan.legacy);
-      const hasDirection = Vue.computed(() => !!directionKey.value);
-
-      // Главное действие: продолжить с того места, где остановились.
-      const nextAction = Vue.computed(() => {
-        if (hasSavedPlan.value) return { label: 'Продолжить обучение', to: '/plan' };
-        if (hasDirection.value) return { label: 'Открыть roadmap', to: '/roadmap' };
-        return { label: 'Пройти опрос', to: '/survey' };
+      Vue.onMounted(() => {
+        loadAssessments();
+        SkillPathStore.loadSkillMap();
+        SkillPathStore.loadActivePlan();
       });
 
-      const history = Vue.computed(() =>
-        (state.history || [])
-          .slice()
-          .reverse()
-          .map((e) => ({
-            ...e,
-            when: window.SkillPathTime.formatDateTime(e.ts),
-            kind: EVENT_LABELS[e.type] || 'Событие',
-          }))
-      );
+      // Готовность берётся из карты навыков - так же, как на карте и в меню.
+      const hasMap = Vue.computed(() => !!(map.data && map.data.assessment));
+      const readiness = Vue.computed(() => (hasMap.value ? map.data.readiness : null));
+      const role = Vue.computed(() => [
+        directionKey.value ? D.title(directionKey.value) : '',
+        map.data && map.data.position ? map.data.position.title : '',
+      ].filter(Boolean).join(' · '));
+
+      const figures = Vue.computed(() => {
+        const p = activePlan.data;
+        if (!p) return [];
+        return [
+          { label: 'шагов выполнено', value: p.progress.steps_done + ' из ' + p.progress.steps_total },
+          { label: 'цель по плану', value: time.formatDate(p.target_date, { day: 'numeric', month: 'long' }) },
+          { label: 'часов в неделю', value: p.pace },
+        ];
+      });
+
+      const nextAction = Vue.computed(() => {
+        if (!directionKey.value) return { icon: 'compass', title: 'Направление не выбрано', label: 'Выбрать направление', to: '/survey' };
+        if (map.data && !hasMap.value) return { icon: 'clipboard-check', title: 'Навыки ещё не оценены', label: 'Оценить навыки', to: '/skills' };
+        if (hasMap.value && activePlan.loaded && !activePlan.data) return { icon: 'calendar-check', title: 'Плана пока нет', label: 'Построить план', to: '/plan' };
+        return null;
+      });
+
+      // ПЛ4: динамика готовности по завершённым оценкам направления.
+      const chart = Vue.computed(() => assessments.value
+        .filter((a) => a.direction.code === directionKey.value && a.readiness !== null)
+        .slice(0, CHART_LIMIT)
+        .reverse()
+        .map((a) => ({ id: a.id, value: a.readiness, when: time.formatDate(a.completed_at, { day: 'numeric', month: 'short' }) })));
+
+      const history = Vue.computed(() => {
+        const done = assessments.value.map((a) => ({
+          ts: a.completed_at,
+          text: 'Оценка: ' + a.direction.title + (a.position ? ', ' + a.position.title : '') + ' - ' + a.readiness + '\u00a0%',
+        }));
+        const events = (state.history || []).filter((e) => e.type !== 'skills');
+        return done.concat(events)
+          .sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))
+          .map((e) => ({ ...e, when: time.formatDate(e.ts) }));
+      });
 
       const syncText = Vue.computed(() => SYNC_TEXT[auth.sync] || '');
       const busy = Vue.ref(false);
@@ -115,119 +122,74 @@
       }
 
       return {
-        state,
-        auth,
-        PERSONAS,
-        displayName,
-        directionTitle,
-        readiness,
-        readinessLabel,
-        planStats,
-        hasSavedPlan,
-        nextAction,
-        history,
-        assessments,
-        assessmentsError,
-        syncText,
-        busy,
-        error,
-        logout,
-        deleteAccount,
+        state, auth, PERSONAS, displayName, directionKey, role, readiness, figures, nextAction,
+        chart, history, assessmentsError, syncText, busy, error, logout, deleteAccount,
       };
     },
     template: `
       <main class="page" id="main">
-        <div class="shell">
-          <div class="phone">
-            <h1 class="page-title">Личный кабинет</h1>
+        <div class="shell view view--narrow">
+          <header class="who">
+            <gauge v-if="readiness !== null" :value="readiness" label="Готовность к позиции" />
+            <div class="who__text">
+              <h1 class="view__title">{{ displayName || 'Личный кабинет' }}</h1>
+              <p class="view__sub" v-if="role">{{ role }}</p>
+              <p class="view__sub">{{ auth.user && auth.user.email }}</p>
+            </div>
+            <router-link v-if="directionKey" class="btn btn-quiet" to="/survey">Изменить направление</router-link>
+            <dl class="figures" v-if="figures.length">
+              <div v-for="f in figures" :key="f.label"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
+            </dl>
+          </header>
 
-            <div class="content compact">
-              <section class="panel cab-hero" aria-labelledby="cab-title">
-                <div class="cab-hero__text">
-                  <h2 class="h2 cab-hero__title" id="cab-title">Здравствуйте, {{ displayName }}!</h2>
-                  <p class="small">{{ auth.user && auth.user.email }}</p>
-                  <p class="small cab-sync" role="status" aria-live="polite" :class="{ 'is-error': auth.sync === 'error' }">{{ syncText }}</p>
-                </div>
-                <div class="actions cab-hero__actions">
-                  <router-link class="btn btn-primary" :to="nextAction.to">{{ nextAction.label }}</router-link>
-                  <router-link class="btn btn-ghost" to="/survey">Пройти опрос заново</router-link>
-                </div>
-              </section>
+          <state-block v-if="nextAction" :icon="nextAction.icon" :title="nextAction.title">
+            <router-link class="btn btn-primary" :to="nextAction.to">{{ nextAction.label }}</router-link>
+          </state-block>
 
-              <div class="cab-stats">
-                <div class="panel cab-stat">
-                  <span class="small">Направление</span>
-                  <strong class="cab-stat__value">{{ directionTitle }}</strong>
-                </div>
-                <div class="panel cab-stat">
-                  <span class="small">{{ readinessLabel }}</span>
-                  <strong class="cab-stat__value">{{ readiness === null ? '-' : readiness + '%' }}</strong>
-                </div>
-                <div class="panel cab-stat">
-                  <span class="small">Выполнено шагов плана</span>
-                  <strong class="cab-stat__value">{{ planStats ? planStats.done + ' из ' + planStats.total : '-' }}</strong>
-                </div>
+          <section class="sheet" v-if="chart.length > 1" aria-labelledby="cab-chart">
+            <h2 class="sheet__title" id="cab-chart">Динамика готовности</h2>
+            <ol class="spark">
+              <li v-for="c in chart" :key="c.id"><span>{{ c.value }}%</span><i :style="{ height: c.value * 0.6 + '%' }" aria-hidden="true"></i><span>{{ c.when }}</span></li>
+            </ol>
+          </section>
+
+          <section class="sheet" v-if="history.length || assessmentsError" aria-labelledby="cab-log">
+            <h2 class="sheet__title" id="cab-log">История</h2>
+            <p class="form-error" role="alert" v-if="assessmentsError">Не удалось загрузить историю оценок: {{ assessmentsError }}</p>
+            <ol class="log" tabindex="0">
+              <li v-for="(e, i) in history" :key="i"><span>{{ e.text }}</span><time>{{ e.when }}</time></li>
+            </ol>
+          </section>
+
+          <section aria-labelledby="cab-data">
+            <h2 class="sheet__title" id="cab-data">Мои данные</h2>
+            <p class="view__sub" role="status" aria-live="polite" :class="{ 'form-error': auth.sync === 'error' }">{{ syncText }}</p>
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="p-name">Имя</label>
+                <input id="p-name" class="input" type="text" autocomplete="given-name" v-model="state.profile.name" />
               </div>
-
-              <div class="split">
-                <div class="panel">
-                  <div class="h2">Мои данные</div>
-                  <div class="field">
-                    <label class="label" for="p-email">Email (логин)</label>
-                    <input id="p-email" class="input" type="email" :value="auth.user && auth.user.email" readonly aria-readonly="true" />
-                  </div>
-                  <div class="field">
-                    <label class="label" for="p-name">Имя</label>
-                    <input id="p-name" class="input" type="text" autocomplete="given-name" v-model="state.profile.name" />
-                  </div>
-                  <div class="field">
-                    <label class="label" for="p-last">Фамилия</label>
-                    <input id="p-last" class="input" type="text" autocomplete="family-name" v-model="state.profile.last_name" />
-                  </div>
-                  <div class="field">
-                    <label class="label" for="p-phone">Телефон</label>
-                    <input id="p-phone" class="input" type="tel" autocomplete="tel" v-model="state.profile.phone" />
-                  </div>
-                  <div class="field">
-                    <label class="label" for="p-persona">Кто вы</label>
-                    <select id="p-persona" class="select" v-model="state.profile.persona_type">
-                      <option v-for="p in PERSONAS" :key="p.value" :value="p.value">{{ p.label }}</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="panel">
-                  <div class="h2">История оценок</div>
-                  <ol class="assessment-history" v-if="assessments.length">
-                    <li v-for="a in assessments" :key="a.id">
-                      <span>{{ a.direction.title }}, {{ a.position ? a.position.title : '' }}: <strong>{{ a.readiness }} %</strong></span>
-                      <span class="small">{{ a.when }}</span>
-                    </li>
-                  </ol>
-                  <div class="note error" v-else-if="assessmentsError" role="alert">Не удалось загрузить историю оценок: {{ assessmentsError }}</div>
-                  <div class="note" v-else>Завершённых оценок пока нет.</div>
-                </div>
-
-                <div class="panel">
-                  <div class="h2">История обучения</div>
-                  <ol class="history" v-if="history.length">
-                    <li v-for="(e, idx) in history" :key="idx">
-                      <span class="badge">{{ e.kind }}</span>
-                      <span class="history__text">{{ e.text }}</span>
-                      <span class="small history__when">{{ e.when }}</span>
-                    </li>
-                  </ol>
-                  <div class="note" v-else>Пока пусто. Пройдите опрос - и здесь появятся ваши шаги.</div>
-                </div>
+              <div class="field">
+                <label class="label" for="p-last">Фамилия</label>
+                <input id="p-last" class="input" type="text" autocomplete="family-name" v-model="state.profile.last_name" />
               </div>
-
-              <div class="note error" v-if="error" role="alert">{{ error }}</div>
-
-              <div class="actions" style="justify-content:center">
-                <button class="btn btn-ghost" type="button" :disabled="busy" @click="logout">Выйти из аккаунта</button>
-                <button class="btn btn-ghost btn-danger" type="button" :disabled="busy" @click="deleteAccount">Удалить аккаунт</button>
+              <div class="field">
+                <label class="label" for="p-phone">Телефон</label>
+                <input id="p-phone" class="input" type="tel" autocomplete="tel" v-model="state.profile.phone" />
+              </div>
+              <div class="field">
+                <label class="label" for="p-persona">Кто вы</label>
+                <select id="p-persona" class="select" v-model="state.profile.persona_type">
+                  <option v-for="p in PERSONAS" :key="p.value" :value="p.value">{{ p.label }}</option>
+                </select>
               </div>
             </div>
+          </section>
+
+          <p class="form-error" role="alert" v-if="error">{{ error }}</p>
+          <div class="account">
+            <button class="btn btn-quiet" type="button" :disabled="busy" @click="logout">Выйти</button>
+            <button class="text-link text-link--danger" type="button" :disabled="busy" @click="deleteAccount">Удалить аккаунт</button>
           </div>
         </div>
       </main>
