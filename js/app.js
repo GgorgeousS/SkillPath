@@ -165,6 +165,7 @@
       }
 
       function focusSearch() {
+        if (!auth.user) { router.push('/knowledge'); return; }
         if (collapsed.value) collapsed.value = false;
         if (window.matchMedia('(max-width: 899px)').matches) drawerOpen.value = true;
         Vue.nextTick(() => searchInput.value && searchInput.value.focus());
@@ -196,15 +197,31 @@
       }
       // На главной свой подвал (Onboarding.js).
       const showFooter = Vue.computed(() => route.path !== '/');
+      const isAuthPage = Vue.computed(() => route.path === '/auth');
       return {
         auth, groups, isDark, collapsed, drawerOpen, search, searchInput, initials,
-        badgeFor, isActive, toggleTheme, toggleCollapsed, focusSearch, submitSearch, skipToContent, showFooter,
+        badgeFor, isActive, toggleTheme, toggleCollapsed, focusSearch, submitSearch, skipToContent, showFooter, isAuthPage,
       };
     },
     template: `
       <a class="skip-link" href="#main" @click.prevent="skipToContent">К содержимому</a>
-      <div class="app" :class="{ 'is-collapsed': collapsed, 'is-drawer': drawerOpen }">
-        <header class="mbar">
+      <div class="app" :class="{ 'is-collapsed': collapsed, 'is-drawer': drawerOpen, 'is-guest': !auth.user }">
+        <header class="gbar" v-if="!auth.user">
+          <router-link class="gbar__brand" to="/">
+            <span class="brand__mark"><img src="./assets/logo-mark.svg" alt="" /></span>
+            SkillPath
+          </router-link>
+          <nav class="gbar__nav" aria-label="Разделы для гостя" v-if="!isAuthPage">
+            <router-link to="/compare">Направления</router-link>
+            <router-link to="/knowledge">База знаний</router-link>
+            <router-link to="/support">Поддержка</router-link>
+          </nav>
+          <div class="gbar__side">
+            <button class="gbar__theme" type="button" @click="toggleTheme" :aria-label="isDark ? 'Светлая тема' : 'Тёмная тема'"><Icon :name="isDark ? 'sun' : 'moon'" /></button>
+            <router-link class="gbar__login" v-if="!isAuthPage" :to="{ path: '/auth', query: { mode: 'login' } }">Войти</router-link>
+          </div>
+        </header>
+        <header class="mbar" v-if="auth.user">
           <button class="mbar__btn" type="button" @click="drawerOpen = true" aria-label="Открыть меню" :aria-expanded="drawerOpen ? 'true' : 'false'" aria-controls="sidebar">
             <Icon name="menu" />
           </button>
@@ -215,9 +232,11 @@
           <button class="mbar__btn" type="button" @click="focusSearch" aria-label="Поиск в базе знаний"><Icon name="search" /></button>
         </header>
 
-        <div class="sb-scrim" v-if="drawerOpen" @click="drawerOpen = false" aria-hidden="true"></div>
+        <Transition name="scrim">
+          <div class="sb-scrim" v-if="drawerOpen" @click="drawerOpen = false" aria-hidden="true"></div>
+        </Transition>
 
-        <aside class="sb" id="sidebar" aria-label="Боковое меню">
+        <aside class="sb" id="sidebar" aria-label="Боковое меню" v-if="auth.user">
           <div class="sb__panel">
             <div class="sb__brand">
               <router-link class="brand" to="/" :title="collapsed ? 'SkillPath' : null">
@@ -231,13 +250,13 @@
             </div>
 
             <form class="sb__search" role="search" @submit.prevent="submitSearch">
-              <button v-if="collapsed" class="sb__searchbtn" type="button" @click="focusSearch" aria-label="Поиск в базе знаний" title="Поиск в базе знаний"><Icon name="search" /></button>
-              <label v-else class="sb__field">
+              <label class="sb__field">
                 <Icon name="search" />
                 <span class="sr-only">Поиск в базе знаний</span>
-                <input ref="searchInput" v-model="search" type="search" placeholder="Найти материал" autocomplete="off" />
+                <input ref="searchInput" v-model="search" type="search" placeholder="Найти материал" autocomplete="off" :tabindex="collapsed ? -1 : null" />
                 <kbd class="sb__kbd" aria-hidden="true">Ctrl K</kbd>
               </label>
+              <button v-if="collapsed" class="sb__searchbtn" type="button" @click="focusSearch" aria-label="Поиск в базе знаний" title="Поиск в базе знаний"></button>
             </form>
 
             <nav class="sb__nav" aria-label="Основное меню">
@@ -265,21 +284,13 @@
                 <span class="sb__text">{{ isDark ? 'Светлая тема' : 'Тёмная тема' }}</span>
               </button>
 
-              <router-link v-if="auth.user" class="sb__user" to="/profile" :class="{ 'is-active': isActive('/profile') }" :title="collapsed ? 'Личный кабинет' : null">
+              <router-link class="sb__user" to="/profile" :class="{ 'is-active': isActive('/profile') }" :title="collapsed ? 'Личный кабинет' : null">
                 <span class="sb__avatar" aria-hidden="true">{{ initials }}</span>
                 <span class="sb__who">
                   <span class="sb__name">{{ auth.user.name || 'Личный кабинет' }}</span>
                   <span class="sb__mail">{{ auth.user.email }}</span>
                 </span>
               </router-link>
-              <template v-else>
-                <router-link class="sb__link" :to="{ path: '/auth', query: { mode: 'login' } }" :title="collapsed ? 'Войти' : null">
-                  <Icon name="log-in" /><span class="sb__text">Войти</span>
-                </router-link>
-                <router-link class="sb__cta" :to="{ path: '/auth', query: { mode: 'register' } }" :title="collapsed ? 'Создать аккаунт' : null">
-                  <Icon name="user-plus" /><span class="sb__text">Создать аккаунт</span>
-                </router-link>
-              </template>
             </div>
           </div>
           <button class="sb__toggle" type="button" @click="toggleCollapsed" :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'" :aria-expanded="collapsed ? 'false' : 'true'">
