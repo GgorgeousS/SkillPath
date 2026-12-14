@@ -16,19 +16,19 @@
       n: '02',
       title: 'Оценка навыков',
       text: 'Заполните чек-лист по выбранному направлению и увидите сильные стороны, пробелы и готовность к junior-позиции.',
-      tags: ['Чек-лист навыков', 'Roadmap с темами', 'Готовность в %'],
+      tags: ['Чек-лист навыков', 'Карта навыков', 'Готовность в %'],
     },
     {
       n: '03',
       title: 'Карьерный план',
-      text: 'Получите план обучения по дням: уже освоенные навыки в него не попадают, а нагрузка подстраивается под ваш темп.',
-      tags: ['14, 30 или 60 дней', 'Задания по дням', 'Ваш темп'],
+      text: 'Получите план по шагам: уже освоенные навыки в него не попадают, а срок считается по вашему темпу.',
+      tags: ['Темп в часах в неделю', 'Шаги с материалами', 'Дата цели'],
     },
     {
       n: '04',
       title: 'Трекинг прогресса',
-      text: 'Отмечайте выполненные задания - проценты по темам и разделам roadmap обновляются сами.',
-      tags: ['Отметки заданий', 'Проценты по темам', 'История обучения'],
+      text: 'Отмечайте изученные шаги - готовность и прогноз даты обновляются сами.',
+      tags: ['Отметки шагов', 'Готовность в %', 'Прогноз даты'],
     },
   ];
 
@@ -142,7 +142,7 @@
               <div class="lp-mini">
                 <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Направления</span><span class="lp-mini__num">8</span></div>
                 <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Навыки</span><span class="lp-mini__num">30+</span></div>
-                <div class="lp-glass lp-mini__card"><span class="lp-mini__label">План</span><span class="lp-mini__num">14-60<small> дн.</small></span></div>
+                <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Темп</span><span class="lp-mini__num">2-40<small> ч/нед</small></span></div>
               </div>
             </div>
 
@@ -178,7 +178,7 @@
         <section class="lp-section" aria-label="Возможности">
           <div class="lp-wrap lp-bento">
             <article class="lp-glass lp-bento__big" data-reveal>
-              <span class="lp-pill lp-pill--small"><i class="lp-pill__dot"></i>Без установки и регистрации</span>
+              <span class="lp-pill lp-pill--small"><i class="lp-pill__dot"></i>Без установки</span>
               <h2 class="lp-h2">Откройте в браузере - и начните</h2>
               <button class="lp-btn lp-btn--dark" type="button" @click="start">Начать опрос</button>
 
