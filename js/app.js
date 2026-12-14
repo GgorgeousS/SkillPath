@@ -329,6 +329,7 @@
 
   // Сначала справочник (нужен всем экранам и при разборе данных пользователя), затем сессия, затем приложение.
   function start() {
+    window.spStarted = true;
     const box = document.getElementById('app');
     box.innerHTML = '<div class="loading">Загрузка… Сервер может просыпаться до минуты.</div>';
     window.SkillPathDirections.load()

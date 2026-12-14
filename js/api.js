@@ -10,6 +10,7 @@
   const PRODUCTION_API_URL = 'https://skillpath-api-71t6.onrender.com';
   const LS_BASE_URL_KEY = 'skillpath_api_base_url';
   const LS_TOKEN_KEY = 'skillpath_token';
+  const TIMEOUT_MS = 60000;
 
   function defaultBaseUrl() {
     const host = window.location.hostname;
@@ -84,9 +85,12 @@
         headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
         keepalive: !!options.keepalive,
+        signal: AbortSignal.timeout ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
       });
     } catch (e) {
-      const message = 'Нет связи с сервером (' + base + '). Проверьте, что API запущен: откройте ' + base + '/health.';
+      const message = e && e.name === 'TimeoutError'
+        ? 'Сервер не отвечает дольше минуты. Попробуйте ещё раз.'
+        : 'Нет связи с сервером (' + base + '). Проверьте, что API запущен: откройте ' + base + '/health.';
       return { data: null, error: { message, status: 0 } };
     }
 
