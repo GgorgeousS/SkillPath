@@ -170,6 +170,27 @@ html[data-theme="dark"] .form-error{color:#FFB4B4}
 html[data-theme="dark"] .text-link--danger{color:#FFB4B4}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s4)}
 
+/* направления, база знаний, поддержка, политика */
+.dir{display:flex;gap:var(--s5);align-items:flex-start;justify-content:space-between}
+.dir__text{min-width:0}
+.dir__title{margin:0 0 var(--s1);font-size:18px}
+.dir__title small{margin-left:var(--s2);font-size:12.5px;font-weight:600;color:var(--accent)}
+.dir p{margin:0 0 var(--s1);max-width:72ch;line-height:1.5}
+.dir__meta{font-size:13.5px;color:var(--muted)}
+.rows .dir details{margin-left:0}
+.rows details.kb{margin:0;font-size:14.5px;line-height:1.55}
+.kb summary{width:auto;color:var(--text)}
+.kb summary b{font-size:16px}
+.kb summary span{display:block;margin-left:18px;font-weight:400;font-size:14px;color:var(--muted)}
+.kb h3{margin:var(--s4) 0 var(--s2);font-size:14px}
+.kb p{margin:var(--s2) 0 0;color:var(--muted)}
+.kb dl{margin:0}
+.kb dt{font-weight:700}
+.kb dd{margin:0 0 var(--s2);color:var(--muted)}
+.kb a{color:var(--accent)}
+.kb-search{margin:0}
+.legal--column{width:100%;max-width:720px;margin-inline:auto;line-height:1.65}
+
 @media (max-width: 899px){
   .cols2{grid-template-columns:minmax(0,1fr)}
 }
@@ -186,4 +207,5 @@ html[data-theme="dark"] .text-link--danger{color:#FFB4B4}
   html[data-theme] .bar .btn{padding:0 16px;font-size:14px;white-space:nowrap}
   .pace{flex:1 1 40%}
   .rows details{margin-left:0}
+  .dir{flex-direction:column;gap:var(--s3)}
 }

@@ -8,13 +8,9 @@
     name: 'Privacy',
     template: `
       <main class="page" id="main">
-        <div class="shell">
-          <div class="phone">
-            <h1 class="page-title">Политика обработки персональных данных</h1>
-
-            <div class="content compact">
-              <article class="panel legal" aria-labelledby="privacy-title">
-                <h2 class="h2" id="privacy-title">Политика обработки персональных данных</h2>
+        <div class="shell view">
+              <article class="legal legal--column" aria-labelledby="privacy-title">
+                <h1 class="view__title" id="privacy-title">Политика обработки персональных данных</h1>
                 <p class="small">Редакция от [ВСТАВИТЬ: дата публикации]</p>
 
                 <h2 class="h2">1. Кто обрабатывает данные</h2>
@@ -87,8 +83,6 @@
                   доступ к базе данных есть только у сервера SkillPath.
                 </p>
               </article>
-            </div>
-          </div>
         </div>
       </main>
     `,

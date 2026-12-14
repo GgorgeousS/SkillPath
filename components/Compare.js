@@ -56,53 +56,30 @@
     },
     template: `
       <main class="page" id="main">
-        <div class="shell">
-          <div class="phone">
-            <h1 class="page-title">Сравнение направлений</h1>
+        <div class="shell view">
+          <header>
+            <h1 class="view__title">Направления</h1>
+            <p class="view__sub">Чем занимается специалист, порог входа и спрос. Подобранные по вашим интересам стоят выше.</p>
+          </header>
 
-            <div class="content compact">
-              <div class="hint" role="note">
-                <strong>Подсказка.</strong> Сравните направления по задачам, ключевым навыкам, порогу входа и востребованности, затем выберите подходящее. Подобранные по вашим областям интересов отмечены и стоят выше.
-              </div>
+          <p v-if="saveError" class="form-error" role="alert">{{ saveError }}</p>
 
-              <div v-if="saveError" class="note error" role="alert">{{ saveError }}</div>
-
-              <div class="table-wrap" tabindex="0" role="region" aria-label="Таблица сравнения направлений">
-                <table class="compare">
-                  <thead>
-                    <tr>
-                      <th scope="col">Направление</th>
-                      <th scope="col">Чем занимается</th>
-                      <th scope="col">Примеры задач</th>
-                      <th scope="col">Ключевые навыки</th>
-                      <th scope="col">Порог входа</th>
-                      <th scope="col">Востребованность</th>
-                      <th scope="col"><span class="sr-only">Действие</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="r in rows" :key="r.key" :class="{ 'is-selected': r.selected }">
-                      <th scope="row">
-                        {{ r.title }}
-                        <div v-if="r.recommended"><span class="tag">Рекомендуем</span></div>
-                      </th>
-                      <td>{{ r.summary }}</td>
-                      <td>
-                        <ul class="plain-list">
-                          <li v-for="t in r.tasks" :key="t">{{ t }}</li>
-                        </ul>
-                      </td>
-                      <td>{{ r.skills.join(', ') }}</td>
-                      <td>{{ r.entry }}</td>
-                      <td>{{ r.demand }}</td>
-                      <td>
-                        <button class="btn btn-small" type="button" :disabled="!!saving" @click="choose(r.key)" :aria-label="'Выбрать направление: ' + r.title">Выбрать</button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
+          <div class="sheet">
+            <ul class="rows">
+              <li v-for="r in rows" :key="r.key" class="dir">
+                <div class="dir__text">
+                  <h2 class="dir__title">{{ r.title }}<small v-if="r.selected">выбрано</small><small v-else-if="r.recommended">подходит вам</small></h2>
+                  <p>{{ r.summary }}</p>
+                  <p class="dir__meta">Порог входа: {{ r.entry }} · Спрос: {{ r.demand }}</p>
+                  <details>
+                    <summary>Задачи и навыки</summary>
+                    <ul><li v-for="t in r.tasks" :key="t">{{ t }}</li></ul>
+                    <p>Навыки: {{ r.skills.join(', ') }}</p>
+                  </details>
+                </div>
+                <button class="btn btn-quiet" type="button" :disabled="!!saving" @click="choose(r.key)" :aria-label="'Выбрать направление: ' + r.title">{{ saving === r.key ? 'Сохраняем…' : 'Выбрать' }}</button>
+              </li>
+            </ul>
           </div>
         </div>
       </main>

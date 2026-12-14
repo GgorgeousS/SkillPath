@@ -10,15 +10,15 @@
     },
     {
       q: 'Как считается процент готовности?',
-      a: 'По последней завершённой оценке навыков. Для каждого навыка, который нужен позиции, берётся доля требуемого уровня, которой вы достигли (уровень выше требуемого засчитывается как 100 %). Доли складываются с учётом веса навыка и делятся на сумму весов. Навыки, не нужные позиции, не учитываются; результат округляется до целого процента.',
+      a: 'По последней завершённой оценке навыков и выполненным после неё шагам плана. Для каждого навыка, который нужен позиции, берётся доля требуемого уровня, которой вы достигли (уровень выше требуемого засчитывается как 100 %). Доли складываются с учётом веса навыка и делятся на сумму весов. Навыки, не нужные позиции, не учитываются; результат округляется до целого процента.',
     },
     {
       q: 'Как изменить темп обучения?',
-      a: 'На экране «Ваш карьерный план» выберите спокойный, средний или интенсивный темп. План пересчитается; если вы уже отмечали задания, отметки сбросятся (перед этим будет запрос подтверждения).',
+      a: 'В разделе «Карьерный план» нажмите «Изменить план» и укажите, сколько часов в неделю готовы учиться. Сроки шагов пересчитаются, отметки о выполненных шагах останутся.',
     },
     {
       q: 'Можно ли сменить направление?',
-      a: 'Да. Откройте «Направления», выберите другое и заново оцените навыки - карта и план построятся под новое направление.',
+      a: 'Да. Откройте «Направления», выберите другое и заново оцените навыки - после этого постройте план для нового направления.',
     },
     {
       q: 'Где хранятся мои данные?',
@@ -84,48 +84,45 @@
     },
     template: `
       <main class="page" id="main">
-        <div class="shell">
-          <div class="phone">
-            <h1 class="page-title">Поддержка</h1>
+        <div class="shell view">
+          <header>
+            <h1 class="view__title">Поддержка</h1>
+          </header>
+          <div class="cols2">
+            <section aria-labelledby="faq-title">
+              <h2 class="sheet__title" id="faq-title">Частые вопросы</h2>
+              <ul class="rows">
+                <li v-for="item in FAQ" :key="item.q">
+                  <details class="kb"><summary><b>{{ item.q }}</b></summary><p>{{ item.a }}</p></details>
+                </li>
+              </ul>
+            </section>
 
-            <div class="content compact">
-              <div class="split">
-                <section class="panel" aria-labelledby="faq-title">
-                  <h2 class="h2" id="faq-title">Частые вопросы</h2>
-                  <details class="faq" v-for="item in FAQ" :key="item.q">
-                    <summary>{{ item.q }}</summary>
-                    <p class="small faq__a">{{ item.a }}</p>
-                  </details>
-                </section>
-
-                <section class="panel" aria-labelledby="fb-title">
-                  <h2 class="h2" id="fb-title">Обратная связь</h2>
-                  <p class="small">Не нашли ответ или хотите предложить улучшение - напишите нам.</p>
-                  <div class="field">
-                    <label class="label" for="fb-name">Имя</label>
-                    <input id="fb-name" class="input" type="text" autocomplete="name" v-model="form.name" />
-                  </div>
-                  <div class="field">
-                    <label class="label" for="fb-email">Email для ответа</label>
-                    <input id="fb-email" class="input" type="email" autocomplete="email" v-model="form.email" placeholder="you@example.com" />
-                  </div>
-                  <div class="field">
-                    <label class="label" for="fb-msg">Сообщение</label>
-                    <textarea id="fb-msg" class="input textarea" rows="5" v-model="form.message"></textarea>
-                  </div>
-
-                  <div v-if="status.type !== 'idle'" class="note" :class="status.type" :role="status.type === 'error' ? 'alert' : 'status'">
-                    {{ status.message }}
-                  </div>
-
-                  <div class="actions">
-                    <button class="btn btn-primary" type="button" :disabled="isSending" @click="send">
-                      {{ isSending ? 'Отправка…' : 'Отправить' }}
-                    </button>
-                  </div>
-                </section>
+            <section class="sheet" aria-labelledby="fb-title">
+              <h2 class="sheet__title" id="fb-title">Написать нам</h2>
+              <div class="field">
+                <label class="label" for="fb-name">Имя</label>
+                <input id="fb-name" class="input" type="text" autocomplete="name" v-model="form.name" />
               </div>
-            </div>
+              <div class="field">
+                <label class="label" for="fb-email">Email для ответа</label>
+                <input id="fb-email" class="input" type="email" autocomplete="email" v-model="form.email" placeholder="you@example.com" />
+              </div>
+              <div class="field">
+                <label class="label" for="fb-msg">Сообщение</label>
+                <textarea id="fb-msg" class="input textarea" rows="5" v-model="form.message"></textarea>
+              </div>
+
+              <div v-if="status.type !== 'idle'" class="note" :class="status.type" :role="status.type === 'error' ? 'alert' : 'status'">
+                {{ status.message }}
+              </div>
+
+              <div class="view__actions">
+                <button class="btn btn-primary" type="button" :disabled="isSending" @click="send">
+                  {{ isSending ? 'Отправка…' : 'Отправить' }}
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       </main>
