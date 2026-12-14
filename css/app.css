@@ -2,6 +2,9 @@
    Подключается последним и задаёт токены обеих тем. */
 
 :root{
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --ease-drawer:cubic-bezier(.32,.72,0,1);
   --bg:#E6EEFB;
   --panel:var(--glass-strong);
   --text:#0F1B33;
@@ -95,7 +98,7 @@ html{background:var(--bg)}
   width:var(--sb-w);
   padding:14px 0 14px 14px;
   z-index:40;
-  transition:width .22s ease;
+  transition:width .24s var(--ease-in-out);
 }
 .sb__panel{
   position:relative;
@@ -236,11 +239,11 @@ html{background:var(--bg)}
   cursor:pointer;
   z-index:2;
 }
-.sb__toggle .ico{width:16px;height:16px;transition:transform .22s ease}
+.sb__toggle .ico{width:16px;height:16px;transition:transform .24s var(--ease-in-out)}
 .sb :focus-visible{outline:2px solid #9CCBFF;outline-offset:2px}
 
 /* свёрнутое меню - полоса с иконками; всё меняется переходами, без display:none */
-.sb{--sb-ease:.32s cubic-bezier(.4,0,.2,1)}
+.sb{--sb-ease:.24s var(--ease-in-out)}
 .sb__panel{transition:padding var(--sb-ease)}
 .brand,.sb__link,.sb__user{transition:background .15s,border-color .15s,padding var(--sb-ease),gap var(--sb-ease),min-height var(--sb-ease)}
 .brand__mark img{transition:width var(--sb-ease),height var(--sb-ease)}
@@ -303,11 +306,11 @@ html{background:var(--bg)}
     width:min(300px,88vw);
     padding:10px 0 10px 10px;
     transform:translateX(-105%);
-    transition:transform var(--sb-ease),visibility 0s linear .32s;
+    transition:transform .2s var(--ease-drawer),visibility 0s linear .2s;
     z-index:60;
     visibility:hidden;
   }
-  .app.is-drawer .sb{transform:none;visibility:visible;transition:transform var(--sb-ease)}
+  .app.is-drawer .sb{transform:none;visibility:visible;transition:transform .3s var(--ease-drawer)}
   .sb__toggle{display:none}
   .sb__close{
     display:flex;align-items:center;justify-content:center;
@@ -317,7 +320,8 @@ html{background:var(--bg)}
   }
   .sb-scrim{display:block;position:fixed;inset:0;z-index:55;background:rgba(4,10,26,.55);backdrop-filter:blur(2px)}
 }
-.scrim-enter-active,.scrim-leave-active{transition:opacity .32s ease}
+.scrim-enter-active{transition:opacity .3s ease}
+.scrim-leave-active{transition:opacity .2s ease}
 .scrim-enter-from,.scrim-leave-to{opacity:0}
 @media (prefers-reduced-motion: reduce){
   .sb,.sb *,.app.is-drawer .sb,.scrim-enter-active,.scrim-leave-active{transition:none !important}

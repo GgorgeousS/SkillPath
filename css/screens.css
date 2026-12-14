@@ -209,3 +209,7 @@ html[data-theme="dark"] .text-link--danger{color:#FFB4B4}
   .rows details{margin-left:0}
   .dir{flex-direction:column;gap:var(--s3)}
 }
+
+/* движение: смена экрана, нажатия, отметка шага */
+.app__main > .page{animation:page-in .18s var(--ease-out)}
+@keyframes page-in{from{opacity:0;transform:translateY(6px)}}
