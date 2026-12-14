@@ -48,7 +48,7 @@
         router.push('/profile');
       }
       function resume() {
-        router.push('/progress');
+        router.push('/plan');
       }
 
       return { STEPS, SAMPLE, STATE_TEXT, DIRECTIONS, loggedIn, hasProgress, start, login, cabinet, resume };

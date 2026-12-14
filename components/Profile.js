@@ -74,7 +74,7 @@
 
       // Главное действие: продолжить с того места, где остановились.
       const nextAction = Vue.computed(() => {
-        if (hasSavedPlan.value) return { label: 'Продолжить обучение', to: '/progress' };
+        if (hasSavedPlan.value) return { label: 'Продолжить обучение', to: '/plan' };
         if (hasDirection.value) return { label: 'Открыть roadmap', to: '/roadmap' };
         return { label: 'Пройти опрос', to: '/survey' };
       });
