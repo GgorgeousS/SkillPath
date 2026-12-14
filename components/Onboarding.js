@@ -142,7 +142,7 @@
               <div class="lp-mini">
                 <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Направления</span><span class="lp-mini__num">8</span></div>
                 <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Навыки</span><span class="lp-mini__num">30+</span></div>
-                <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Темп</span><span class="lp-mini__num">2-40<small> ч/нед</small></span></div>
+                <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Часов в неделю</span><span class="lp-mini__num">2-40</span></div>
               </div>
             </div>
 
