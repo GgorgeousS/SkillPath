@@ -44,7 +44,7 @@ js/                   app.js (маршруты, меню, тема), api.js (к�
                       store.js (состояние), directions.js (справочник направлений и навыков),
                       recommendations.js (логика рекомендаций), utils.js
 components/           экраны и компоненты Vue (Onboarding, Auth, Survey, Result, Compare, Skills,
-                      Roadmap, RoadmapTimeline, Plan, Progress, Profile, Knowledge, Support)
+                      Roadmap, RoadmapTimeline, Plan, Profile, Knowledge, Support)
 css/                  styles.css (основные стили), landing.css (лендинг), dark.css (тёмная тема)
 assets/               логотип и иллюстрации
 backend/              main.py (точка входа), app/ (модули API), migrations/ (SQL-миграции), tests/, requirements.txt, .env.example
