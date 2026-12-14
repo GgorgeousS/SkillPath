@@ -1,19 +1,7 @@
 /* Тёмная тема (переключается кнопкой в меню, значение хранится в localStorage).
    Основные токены обеих тем - в app.css. */
 
-html[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#060b1a;
-  --panel:#0e1830;
-  --text:#e7edf9;
-  --muted:#9aa8c6;
-  --border:rgba(91,140,255,.32);
-  --shadow:0 14px 36px rgba(0,0,0,.45);
-  --accent:#5b8cff;
-  --btn:#e7edf9;
-  --btnText:#060b1a;
-  --chip:rgba(255,255,255,.06);
-}
+html[data-theme="dark"]{color-scheme:dark}
 html[data-theme="dark"] body{
   color:var(--text);
   background:var(--bg);
@@ -65,26 +53,13 @@ html[data-theme="dark"] .rm__level--gap{color:#FF9AA8}
 /* иллюстрации направлений нарисованы на светлом фоне - слегка приглушаем */
 html[data-theme="dark"] .media-img{filter:brightness(.86) saturate(1.05)}
 
-/* auth + cabinet */
-html[data-theme="dark"] .tabs__tab.is-active{background:var(--accent);color:#060b1a}
+/* cabinet */
 html[data-theme="dark"] .link-btn{color:#9ccbff}
 html[data-theme="dark"] .cab-sync.is-error{color:#FFB4B4}
-
-/* auth: левая карточка в тех же розово-фиолетовых тонах, что и основная кнопка/навигация в тёмной теме */
-html[data-theme="dark"] .auth__aside{
-  background:var(--sb-bg);
-  color:#060b1a;
-  filter:drop-shadow(0 16px 32px rgba(91,140,255,.4));
-}
-html[data-theme="dark"] .auth__perk-icon{background:rgba(6,11,26,.16)}
-html[data-theme="dark"] .auth__aside::before,
-html[data-theme="dark"] .auth__aside::after{background:rgba(6,11,26,.10)}
-html[data-theme="dark"] .input-icon__toggle:hover{background:rgba(255,255,255,.08)}
 
 /* основная кнопка: как на лендинге - розово-фиолетовый градиент и тёмный текст */
 html[data-theme="dark"] .btn-primary,
 html[data-theme="dark"] a.btn.btn-primary{background:var(--accent);color:#060b1a}
-html[data-theme="dark"] .tabs__tab{color:#9aa8c6}
 
 /* логотип чёрный - на тёмном фоне делаем его белым и добавляем мягкое свечение */
 html[data-theme="dark"] .logo-mini{

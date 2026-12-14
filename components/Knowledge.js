@@ -5,6 +5,7 @@
 
   window.SkillPathComponents.Knowledge = {
     name: 'Knowledge',
+    components: { StateBlock: window.SkillPathComponents.StateBlock },
     setup() {
       const D = window.SkillPathDirections;
       const route = VueRouter.useRoute();
@@ -39,50 +40,40 @@
     },
     template: `
       <main class="page" id="main">
-        <div class="shell">
-          <div class="phone">
-            <h1 class="page-title">База знаний</h1>
+        <div class="shell view view--narrow">
+          <header>
+            <h1 class="view__title">База знаний</h1>
+            <p class="view__sub">Профессии, навыки и где их изучать.</p>
+          </header>
 
-            <div class="content compact">
-              <div class="hint" role="note">
-                <strong>Подсказка.</strong> Справочник по профессиям, технологиям и навыкам. Найдите нужное через поиск или раскройте направление.
-              </div>
+          <div class="field kb-search">
+            <label class="label" for="kb-search">Поиск</label>
+            <input id="kb-search" class="input" type="search" v-model="query" placeholder="Например: SQL, Figma, Docker" />
+          </div>
 
-              <div class="field">
-                <label class="label" for="kb-search">Поиск по профессиям, технологиям и навыкам</label>
-                <input id="kb-search" class="input" type="search" v-model="query" placeholder="Например: SQL, Figma, Docker" />
-              </div>
-
-              <div class="kb-list" aria-live="polite">
-                <details class="panel kb-item" v-for="it in items" :key="it.key">
-                  <summary class="kb-item__title">{{ it.title }}</summary>
-                  <p class="small kb-p">{{ it.summary }}</p>
-
-                  <div class="h2 kb-h">Навыки</div>
-                  <dl class="kb-skills">
-                    <template v-for="s in it.skills" :key="s.label">
-                      <dt>{{ s.label }}</dt>
-                      <dd>{{ s.desc }}</dd>
-                    </template>
-                  </dl>
-
-                  <div class="h2 kb-h">Примеры задач</div>
-                  <ul class="plain-list">
-                    <li v-for="t in it.tasks" :key="t">{{ t }}</li>
-                  </ul>
-
-                  <div class="h2 kb-h">Где изучать</div>
-                  <ul class="plain-list">
-                    <li v-for="r in it.resources" :key="r.id">
-                      <a :href="r.url" target="_blank" rel="noopener noreferrer">{{ r.title }}</a>
-                      <span class="small"> - {{ r.typeTitle }}</span>
-                    </li>
-                  </ul>
-                </details>
-
-                <div class="note" v-if="!items.length">Ничего не найдено. Попробуйте другой запрос.</div>
-              </div>
+          <div aria-live="polite">
+            <div class="sheet" v-if="items.length">
+              <ul class="rows">
+                <li v-for="it in items" :key="it.key">
+                  <details class="kb">
+                    <summary><b>{{ it.title }}</b><span>{{ it.summary }}</span></summary>
+                    <h2>Навыки</h2>
+                    <dl>
+                      <template v-for="s in it.skills" :key="s.label"><dt>{{ s.label }}</dt><dd>{{ s.desc }}</dd></template>
+                    </dl>
+                    <h2>Примеры задач</h2>
+                    <ul><li v-for="t in it.tasks" :key="t">{{ t }}</li></ul>
+                    <h2>Где изучать</h2>
+                    <ul>
+                      <li v-for="r in it.resources" :key="r.id"><a :href="r.url" target="_blank" rel="noopener noreferrer">{{ r.title }}</a> - {{ r.typeTitle }}</li>
+                    </ul>
+                  </details>
+                </li>
+              </ul>
             </div>
+            <state-block v-else icon="search" title="Ничего не найдено" text="Попробуйте другой запрос.">
+              <button type="button" class="btn btn-quiet" @click="query = ''">Сбросить поиск</button>
+            </state-block>
           </div>
         </div>
       </main>

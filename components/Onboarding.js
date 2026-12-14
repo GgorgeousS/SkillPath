@@ -3,61 +3,29 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
-  // Главная страница = лендинг + онбординг (руководство пользователя):
-  // ценность продукта и порядок работы «направление → навыки → план → прогресс».
   const STEPS = [
-    {
-      n: '01',
-      title: 'Выбор направления',
-      text: 'Отметьте интересы и получите 2-3 подходящих направления в IT с примерами задач специалиста.',
-      tags: ['Опрос по интересам', '2-3 рекомендации', 'Сравнение направлений'],
-    },
-    {
-      n: '02',
-      title: 'Оценка навыков',
-      text: 'Заполните чек-лист по выбранному направлению и увидите сильные стороны, пробелы и готовность к junior-позиции.',
-      tags: ['Чек-лист навыков', 'Карта навыков', 'Готовность в %'],
-    },
-    {
-      n: '03',
-      title: 'Карьерный план',
-      text: 'Получите план по шагам: уже освоенные навыки в него не попадают, а срок считается по вашему темпу.',
-      tags: ['Темп в часах в неделю', 'Шаги с материалами', 'Дата цели'],
-    },
-    {
-      n: '04',
-      title: 'Трекинг прогресса',
-      text: 'Отмечайте изученные шаги - готовность и прогноз даты обновляются сами.',
-      tags: ['Отметки шагов', 'Готовность в %', 'Прогноз даты'],
-    },
+    { title: 'Направление', text: 'Отметьте интересы и получите 2-3 подходящих направления с примерами задач.' },
+    { title: 'Оценка', text: 'Отметьте уровень каждого навыка и увидите готовность к позиции «Джун».' },
+    { title: 'План', text: 'Шаги только по пробелам, срок считается по вашему темпу.' },
+    { title: 'Шаги', text: 'Отмечайте изученное - готовность и дата цели обновляются сами.' },
   ];
 
-  const BENEFITS = [
-    { icon: 'map', title: 'Всё в одном месте', text: 'Профориентация, оценка навыков, план и трекер - не нужно собирать данные из разных сервисов.' },
-    { icon: 'target', title: 'Понятная оценка', text: 'Roadmap и процент готовности к junior показывают, что доучить в первую очередь.' },
-    { icon: 'calendar-check', title: 'Личный план', text: 'Шаги строятся под ваше направление, уровень навыков и выбранный темп.' },
-    { icon: 'monitor-smartphone', title: 'Без установки', text: 'Работает в браузере на компьютере, планшете и смартфоне.' },
+  const STATE_TEXT = { done: 'освоено', progress: 'в процессе', gap: 'пробел' };
+
+  // Пример карты на главной, не данные пользователя.
+  const SAMPLE = [
+    { title: 'HTML', state: 'done' },
+    { title: 'CSS', state: 'done' },
+    { title: 'JavaScript', state: 'done' },
+    { title: 'Vue', state: 'progress' },
+    { title: 'Git', state: 'gap' },
   ];
 
-  // Демонстрационные отзывы на основе персон продукта (не реальные пользователи).
-  const REVIEWS = [
-    { initial: 'А', name: 'Аня', role: 'студентка 2 курса', text: 'Наконец поняла, чем отличаются направления, и выбрала своё. Тревоги стало меньше.' },
-    { initial: 'И', name: 'Игорь', role: 'выпускник курсов', text: 'Увидел конкретные пробелы перед собеседованиями и получил список тем для доучивания.' },
-  ];
-
-  const PREVIEW_ROWS = [
-    { title: 'HTML', tag: 'Освоено', percent: 100 },
-    { title: 'CSS', tag: 'Есть база', percent: 42 },
-    { title: 'JavaScript', tag: 'Нужно изучить', percent: 12 },
-  ];
-
+  // Главная страница = лендинг + онбординг: направление, оценка, план, шаги.
   window.SkillPathComponents.Onboarding = {
     name: 'Onboarding',
-    components: { Icon: window.SkillPathIcons.Icon },
     setup() {
       const router = VueRouter.useRouter();
-      const state = SkillPathStore.state;
-      const root = Vue.ref(null);
       const DIRECTIONS = SkillPathDirections.ALL.map(SkillPathDirections.title);
 
       const auth = SkillPathAuth.auth;
@@ -80,213 +48,71 @@
         router.push('/profile');
       }
       function resume() {
-        router.push('/progress');
-      }
-      function scrollToHow() {
-        const el = document.getElementById('how');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        router.push('/plan');
       }
 
-      // Блоки плавно появляются при прокрутке. Без JS / IntersectionObserver всё остаётся видимым.
-      let observer = null;
-      Vue.onMounted(() => {
-        const el = root.value;
-        if (!el || !('IntersectionObserver' in window)) return;
-        const items = el.querySelectorAll('[data-reveal]');
-        el.classList.add('lp--js');
-        observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((e) => {
-              if (e.isIntersecting) {
-                e.target.classList.add('is-in');
-                observer.unobserve(e.target);
-              }
-            });
-          },
-          { threshold: 0.12 }
-        );
-        items.forEach((i) => observer.observe(i));
-      });
-      Vue.onBeforeUnmount(() => {
-        if (observer) observer.disconnect();
-      });
-
-      return { STEPS, BENEFITS, DIRECTIONS, REVIEWS, PREVIEW_ROWS, root, loggedIn, hasProgress, start, login, cabinet, resume, scrollToHow };
+      return { STEPS, SAMPLE, STATE_TEXT, DIRECTIONS, loggedIn, hasProgress, start, login, cabinet, resume };
     },
     template: `
-      <main class="lp" id="main" ref="root">
-        <!-- HERO -->
-        <section class="lp-hero" aria-labelledby="lp-title">
-          <div class="lp-stars" aria-hidden="true"></div>
-          <div class="lp-orb" aria-hidden="true"><span class="lp-orb__ring"></span><span class="lp-orb__ring lp-orb__ring--2"></span></div>
+      <main class="land" id="main">
+        <section class="land-hero" aria-labelledby="land-title">
+          <h1 class="land-title" id="land-title">Найдите своё направление в IT</h1>
+          <p class="land-lead">Опрос на 5 минут, 2-3 подходящих направления и план под ваш темп.</p>
+          <div class="land-actions">
+            <button class="btn btn-primary land-btn" type="button" @click="start">{{ loggedIn ? 'Пройти опрос' : 'Начать' }}</button>
+            <button v-if="!loggedIn" class="land-btn land-btn--quiet" type="button" @click="login">Войти</button>
+            <button v-if="hasProgress" class="land-btn land-btn--quiet" type="button" @click="resume">Продолжить обучение</button>
+            <button v-else-if="loggedIn" class="land-btn land-btn--quiet" type="button" @click="cabinet">Личный кабинет</button>
+          </div>
 
-          <div class="lp-wrap lp-hero__grid">
-            <div class="lp-hero__main">
-              <span class="lp-pill"><i class="lp-pill__dot"></i>Карьерный навигатор для IT</span>
-              <h1 class="lp-h1" id="lp-title">
-                Найдите своё<br />направление<br />в IT
-                <span class="lp-h1__side">от опроса до первой работы</span>
-              </h1>
-              <p class="lp-lead">
-                Выберите профессию, честно оцените навыки и получите личный roadmap и план обучения. Первый опрос займёт около 5 минут.
-              </p>
-              <div class="lp-actions">
-                <button class="lp-btn lp-btn--primary" type="button" @click="start">{{ loggedIn ? 'Пройти опрос' : 'Создать аккаунт и начать' }}</button>
-                <button v-if="!loggedIn" class="lp-btn lp-btn--ghost" type="button" @click="login">Войти</button>
-                <button v-if="loggedIn" class="lp-btn lp-btn--ghost" type="button" @click="cabinet">Личный кабинет</button>
-                <button v-if="hasProgress" class="lp-btn lp-btn--ghost" type="button" @click="resume">Продолжить обучение</button>
-                <button v-if="!loggedIn" class="lp-btn lp-btn--ghost" type="button" @click="scrollToHow">Как это работает</button>
-              </div>
-              <p class="lp-auth-note" v-if="!loggedIn">Чтобы пройти опрос и сохранять прогресс, понадобится аккаунт - регистрация займёт минуту.</p>
-
-              <div class="lp-mini">
-                <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Направления</span><span class="lp-mini__num">8</span></div>
-                <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Навыки</span><span class="lp-mini__num">30+</span></div>
-                <div class="lp-glass lp-mini__card"><span class="lp-mini__label">Часов в неделю</span><span class="lp-mini__num">2-40</span></div>
-              </div>
+          <figure class="trail">
+            <figcaption class="trail__head">
+              <span>Пример карты: Frontend</span>
+              <strong>готовность 73 %</strong>
+            </figcaption>
+            <div class="trail__road">
+              <svg class="trail__line trail__line--wide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M10 68 C20 68 20 22 30 22 S40 68 50 68 S60 22 70 22 S80 68 90 68" />
+              </svg>
+              <svg class="trail__line trail__line--tall" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M16 10 C16 20 44 20 44 30 S16 40 16 50 S44 60 44 70 S16 80 16 90" />
+              </svg>
+              <ol class="trail__nodes">
+                <li v-for="n in SAMPLE" :key="n.title" :class="'is-' + n.state">
+                  <i aria-hidden="true"></i>
+                  <span><b>{{ n.title }}</b><small>{{ STATE_TEXT[n.state] }}</small></span>
+                </li>
+              </ol>
             </div>
-
-            <aside class="lp-hero__side" aria-label="Кратко о сервисе">
-              <div class="lp-glass lp-stat">
-                <span class="lp-stat__label">Первый опрос</span>
-                <span class="lp-stat__num">5 мин</span>
-                <span class="lp-stat__text">и вы получите 2-3 рекомендованных направления</span>
-              </div>
-              <div class="lp-glass lp-stat">
-                <span class="lp-stat__num">4 шага</span>
-                <span class="lp-stat__text">до персонального карьерного плана</span>
-                <div class="lp-chips lp-chips--steps">
-                  <span>Направление</span><span>Навыки</span><span>План</span><span>Прогресс</span>
-                </div>
-                <button class="lp-btn lp-btn--primary lp-btn--block" type="button" @click="start">Начать</button>
-              </div>
-            </aside>
-          </div>
+          </figure>
         </section>
 
-        <!-- ABOUT -->
-        <section class="lp-section lp-about" aria-labelledby="about-title">
-          <div class="lp-wrap lp-about__grid">
-            <span class="lp-pill lp-pill--small" data-reveal><i class="lp-pill__dot"></i>О сервисе</span>
-            <h2 class="lp-statement" id="about-title" data-reveal>
-              Мы помогаем выбрать направление, честно оценить навыки и пройти путь до первой работы - с планом, который подстраивается под ваш темп.
-            </h2>
-          </div>
+        <section class="land-how" aria-labelledby="how-title">
+          <h2 class="land-h2" id="how-title">Как это работает</h2>
+          <ol class="land-steps">
+            <li v-for="s in STEPS" :key="s.title">
+              <h3>{{ s.title }}</h3>
+              <p>{{ s.text }}</p>
+            </li>
+          </ol>
         </section>
 
-        <!-- BENTO -->
-        <section class="lp-section" aria-label="Возможности">
-          <div class="lp-wrap lp-bento">
-            <article class="lp-glass lp-bento__big" data-reveal>
-              <span class="lp-pill lp-pill--small"><i class="lp-pill__dot"></i>Без установки</span>
-              <h2 class="lp-h2">Откройте в браузере - и начните</h2>
-              <button class="lp-btn lp-btn--dark" type="button" @click="start">Начать опрос</button>
-
-              <div class="lp-mock" aria-label="Пример карточек roadmap">
-                <div class="lp-mock__row" v-for="r in PREVIEW_ROWS" :key="r.title">
-                  <div class="lp-mock__top"><strong>{{ r.title }}</strong><span class="lp-mock__tag">{{ r.tag }}</span><span class="lp-mock__pct">{{ r.percent }}%</span></div>
-                  <div class="lp-bar"><i :style="{ width: r.percent + '%' }"></i></div>
-                </div>
-                <p class="lp-mock__note">Пример: так выглядит ваш roadmap</p>
-              </div>
-            </article>
-
-            <article class="lp-glass lp-bento__num" data-reveal style="--d:.1s">
-              <p class="lp-bento__lead">8 направлений: от Frontend и Backend до DevOps и кибербезопасности</p>
-              <div class="lp-bignum">8<span class="lp-bignum__plus">+</span></div>
-              <div class="lp-chips lp-chips--left"><span v-for="d in DIRECTIONS.slice(0, 4)" :key="d">{{ d }}</span></div>
-            </article>
-
-            <figure class="lp-glass lp-bento__quote" data-reveal style="--d:.2s">
-              <div class="lp-avatar" aria-hidden="true">{{ REVIEWS[0].initial }}</div>
-              <div>
-                <span class="lp-quote__mark" aria-hidden="true">“</span>
-                <blockquote>{{ REVIEWS[0].text }}</blockquote>
-                <figcaption><strong>{{ REVIEWS[0].name }}</strong> | {{ REVIEWS[0].role }}</figcaption>
-              </div>
-            </figure>
-          </div>
+        <section class="land-dirs" aria-labelledby="dirs-title">
+          <h2 class="land-h2" id="dirs-title">Направления</h2>
+          <ul>
+            <li v-for="d in DIRECTIONS" :key="d"><router-link to="/compare">{{ d }}</router-link></li>
+          </ul>
         </section>
 
-        <!-- DIRECTIONS STRIP -->
-        <section class="lp-strip" aria-label="Направления">
-          <div class="lp-wrap lp-strip__grid">
-            <p class="lp-strip__label">Направления,<br />которые мы разбираем</p>
-            <ul class="lp-strip__list">
-              <li v-for="d in DIRECTIONS" :key="d">{{ d }}</li>
-            </ul>
-          </div>
-        </section>
-
-        <!-- HOW IT WORKS -->
-        <section class="lp-section lp-how" id="how" aria-labelledby="how-title">
-          <div class="lp-wrap lp-how__grid">
-            <div class="lp-how__intro" data-reveal>
-              <span class="lp-pill lp-pill--small"><i class="lp-pill__dot"></i>Как это работает</span>
-              <h2 class="lp-h2" id="how-title">От опроса<br />до личного плана</h2>
-              <p class="lp-text">Четыре шага в одном сервисе: не нужно собирать информацию о профессиях, тестах и трекерах из разных мест.</p>
-              <button class="lp-btn lp-btn--primary" type="button" @click="start">Пройти опрос</button>
-            </div>
-
-            <ol class="lp-steps">
-              <li class="lp-glass lp-step" v-for="(s, i) in STEPS" :key="s.n" data-reveal :style="{ '--d': (i * 0.06) + 's' }">
-                <span class="lp-step__n" aria-hidden="true">{{ s.n }}</span>
-                <h3 class="lp-step__title">{{ s.title }}</h3>
-                <p class="lp-step__text">{{ s.text }}</p>
-                <div class="lp-chips lp-chips--left"><span v-for="t in s.tags" :key="t">{{ t }}</span></div>
-              </li>
-            </ol>
-          </div>
-        </section>
-
-        <!-- BENEFITS -->
-        <section class="lp-section" aria-labelledby="benefits-title">
-          <div class="lp-wrap">
-            <h2 class="lp-h2 lp-center" id="benefits-title" data-reveal>Почему SkillPath</h2>
-            <div class="lp-benefits">
-              <article class="lp-glass lp-benefit" v-for="(b, i) in BENEFITS" :key="b.title" data-reveal :style="{ '--d': (i * 0.06) + 's' }">
-                <span class="lp-benefit__icon" aria-hidden="true"><Icon :name="b.icon" /></span>
-                <h3>{{ b.title }}</h3>
-                <p>{{ b.text }}</p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <!-- REVIEWS -->
-        <section class="lp-section" aria-labelledby="reviews-title">
-          <div class="lp-wrap">
-            <h2 class="lp-h2 lp-center" id="reviews-title" data-reveal>Что говорят пользователи</h2>
-            <div class="lp-reviews">
-              <figure class="lp-glass lp-review" v-for="(r, i) in REVIEWS" :key="r.name" data-reveal :style="{ '--d': (i * 0.08) + 's' }">
-                <div class="lp-avatar" aria-hidden="true">{{ r.initial }}</div>
-                <blockquote>«{{ r.text }}»</blockquote>
-                <figcaption><strong>{{ r.name }}</strong> | {{ r.role }}</figcaption>
-              </figure>
-            </div>
-            <p class="lp-note">Демонстрационные отзывы: примеры типовых пользователей.</p>
-          </div>
-        </section>
-
-        <!-- FINAL CTA -->
-        <section class="lp-section lp-cta" aria-labelledby="cta-title">
-          <div class="lp-wrap">
-            <div class="lp-cta__box" data-reveal>
-              <h2 class="lp-h2" id="cta-title">Готовы выбрать<br />своё направление?</h2>
-              <p class="lp-text">Пройдите короткий опрос - и уже через 5 минут увидите подходящие направления.</p>
-              <button class="lp-btn lp-btn--primary" type="button" @click="start">Пройти опрос</button>
-            </div>
-            <footer class="lp-footer">
-              <span>SkillPath - ваш путь в IT</span>
-              <nav aria-label="Дополнительные ссылки">
-                <router-link to="/knowledge">База знаний</router-link>
-                <router-link to="/compare">Направления</router-link>
-                <router-link to="/support">Поддержка</router-link>
-                <router-link to="/privacy">Политика обработки персональных данных</router-link>
-              </nav>
-            </footer>
-          </div>
-        </section>
+        <footer class="land-footer">
+          <span>SkillPath - ваш путь в IT</span>
+          <nav aria-label="Дополнительные ссылки">
+            <router-link to="/knowledge">База знаний</router-link>
+            <router-link to="/compare">Направления</router-link>
+            <router-link to="/support">Поддержка</router-link>
+            <router-link to="/privacy">Политика обработки персональных данных</router-link>
+          </nav>
+        </footer>
       </main>
     `,
   };

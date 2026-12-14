@@ -9,7 +9,6 @@
     'Skills',
     'Roadmap',
     'Plan',
-    'Progress',
     'Knowledge',
     'Profile',
     'Support',
@@ -50,9 +49,9 @@
     { path: '/result', component: C.Result, meta: { title: 'Рекомендованные направления - SkillPath', requiresAuth: true } },
     { path: '/compare', component: C.Compare, meta: { title: 'Сравнение направлений - SkillPath' } },
     { path: '/skills', component: C.Skills, meta: { title: 'Оценка навыков - SkillPath', requiresAuth: true } },
-    { path: '/roadmap', component: C.Roadmap, meta: { title: 'Roadmap - SkillPath', requiresAuth: true } },
+    { path: '/roadmap', component: C.Roadmap, meta: { title: 'Карта навыков - SkillPath', requiresAuth: true } },
     { path: '/plan', component: C.Plan, meta: { title: 'Карьерный план - SkillPath', requiresAuth: true } },
-    { path: '/progress', component: C.Progress, meta: { title: 'Прогресс - SkillPath', requiresAuth: true } },
+    { path: '/progress', redirect: '/plan' },
     { path: '/knowledge', component: C.Knowledge, meta: { title: 'База знаний - SkillPath' } },
     { path: '/profile', component: C.Profile, meta: { title: 'Личный кабинет - SkillPath', requiresAuth: true } },
     { path: '/support', component: C.Support, meta: { title: 'Контакты и поддержка - SkillPath' } },
@@ -93,7 +92,6 @@
         { to: '/skills', label: 'Оценка навыков', icon: 'clipboard-check', roles: ['user'] },
         { to: '/roadmap', label: 'Карта навыков', icon: 'map', roles: ['user'], badge: 'readiness' },
         { to: '/plan', label: 'Карьерный план', icon: 'calendar-check', roles: ['user'] },
-        { to: '/progress', label: 'Прогресс', icon: 'chart-column', roles: ['user'] },
       ],
     },
     {
@@ -315,6 +313,8 @@
     app.mount('#app');
   }
 
+  const loader = document.querySelector('.sp-loader');
+
   function showLoadError(message) {
     const box = document.getElementById('app');
     box.innerHTML =
@@ -329,8 +329,9 @@
 
   // Сначала справочник (нужен всем экранам и при разборе данных пользователя), затем сессия, затем приложение.
   function start() {
+    window.spStarted = true;
     const box = document.getElementById('app');
-    box.innerHTML = '<div class="loading">Загрузка… Сервер может просыпаться до минуты.</div>';
+    if (loader && !box.contains(loader)) box.replaceChildren(loader);
     window.SkillPathDirections.load()
       .then(() =>
         window.SkillPathAuth.init()

@@ -129,3 +129,13 @@ def test_feedback_with_invalid_token_is_still_accepted(client):
         headers=auth_header("expired"),
     )
     assert res.status_code == 201
+
+
+def test_request_survives_dropped_db_connections(client, db_url):
+    token = register(client).json()["token"]
+    with psycopg.connect(db_url, autocommit=True) as conn:
+        conn.execute(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity"
+            " WHERE datname = current_database() AND pid <> pg_backend_pid()"
+        )
+    assert client.get("/api/me", headers=auth_header(token)).status_code == 200
