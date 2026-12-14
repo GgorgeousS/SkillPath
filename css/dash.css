@@ -661,10 +661,6 @@ html[data-theme] .kb-item{padding:var(--s4) var(--s5)}
 }
 
 /* иконки Lucide внутри старых блоков */
-.auth__perk-icon .ico,.auth__note .ico{width:14px;height:14px}
-html[data-theme] .input-icon .input,
-html[data-theme] .input-icon .select{padding-left:40px;padding-right:38px}
-.tabs[role="tablist"]{margin-bottom:var(--s5)}
 
 /* карта: правая колонка - статусы и приоритетные пробелы */
 .dash-col{display:flex;flex-direction:column;gap:var(--s4);min-width:0}
@@ -733,8 +729,7 @@ html[data-theme] .skill-item.is-error{border-color:var(--st-gap)}
 
 /* синяя карточка экрана */
 html[data-theme] .dash .card.hero,
-html[data-theme] .dash .tile--accent,
-html[data-theme] .auth__aside{
+html[data-theme] .dash .tile--accent{
   background:var(--glass-accent);
   border:1px solid rgba(255,255,255,.26);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 24px 50px -28px rgba(30,60,140,.45);
@@ -745,9 +740,7 @@ html[data-theme] .auth__aside{
 
 /* текст в синей карточке - чисто белый (контраст 4.5:1) */
 .dash .hero__text,.dash .hero__stats dt,.dash .hero .ring__label,
-.dash .tile--accent .tile__sub,
-.auth__kicker,.auth__headline span,.auth__note{color:#fff;opacity:1}
-html[data-theme="dark"] .auth__aside{color:#fff}
+.dash .tile--accent .tile__sub{color:#fff;opacity:1}
 
 /* телефон: круги вдвое меньше, размытие слабее */
 @media (max-width: 899px){

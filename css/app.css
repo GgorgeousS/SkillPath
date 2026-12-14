@@ -393,9 +393,6 @@ html[data-theme="dark"] .btn-primary,
 html[data-theme="dark"] a.btn.btn-primary{background:var(--accent);color:#06102A}
 html[data-theme="dark"] .btn-primary:hover,
 html[data-theme="dark"] a.btn.btn-primary:hover{background:var(--accent-strong)}
-.tabs__tab.is-active,
-html[data-theme="dark"] .tabs__tab.is-active{background:var(--accent);color:#fff}
-html[data-theme="dark"] .tabs__tab.is-active{color:#06102A}
 .input,.select{border-radius:12px}
 .input:focus,.select:focus{outline:2px solid rgba(47,91,234,.35);outline-offset:1px;border-color:var(--accent)}
 :focus-visible{outline-color:var(--accent)}
@@ -405,8 +402,6 @@ html[data-theme="dark"] .tabs__tab.is-active{color:#06102A}
 
 /* логотип в тёмной теме - без свечения */
 html[data-theme="dark"] .logo-mini{filter:invert(1)}
-.auth__aside,html[data-theme="dark"] .auth__aside{filter:none;background:var(--glass-accent);color:#fff}
-html[data-theme="dark"] .auth__perk-icon{background:rgba(255,255,255,.14)}
 
 /* ===== Экран загрузки ===== */
 .sp-loader{
@@ -474,3 +469,17 @@ html[data-theme="dark"] .sp-loader{
   --sp-line:rgba(156,203,255,.35);
 }
 
+/* ---------- вход и регистрация ---------- */
+.page.auth-page{align-items:center;justify-content:center;min-height:calc(100vh - 160px)}
+html[data-theme] .auth{width:100%;max-width:420px;padding:var(--s6);border-radius:var(--r-lg)}
+.auth__title{margin:0 0 var(--s5);font-size:26px;letter-spacing:-.02em;text-align:center}
+.auth__switch{margin:var(--s4) 0 0;text-align:center;font-size:14px}
+.auth__consent{flex-direction:row;align-items:flex-start;gap:10px}
+.auth__consent input{flex:0 0 auto;margin:1px 0 0}
+.auth__consent label{line-height:1.45;cursor:pointer}
+.auth__consent a{color:var(--accent)}
+.pass{position:relative}
+html[data-theme] .pass .input{padding-right:44px}
+.pass__toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);cursor:pointer}
+.pass__toggle svg{width:18px;height:18px}
+.pass__toggle:hover{color:var(--text);background:var(--chip)}
