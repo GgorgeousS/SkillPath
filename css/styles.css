@@ -545,7 +545,7 @@ main:focus{outline:none}
 .textarea{resize:vertical;min-height:110px;font:inherit}
 
 @media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+  *:not(.sp-loader *),*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}
 }
 
 /* ===== Hints (short instructions on each key screen) ===== */

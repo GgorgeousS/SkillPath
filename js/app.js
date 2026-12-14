@@ -315,6 +315,8 @@
     app.mount('#app');
   }
 
+  const loader = document.querySelector('.sp-loader');
+
   function showLoadError(message) {
     const box = document.getElementById('app');
     box.innerHTML =
@@ -331,7 +333,7 @@
   function start() {
     window.spStarted = true;
     const box = document.getElementById('app');
-    box.innerHTML = '<div class="loading">Загрузка… Сервер может просыпаться до минуты.</div>';
+    if (loader && !box.contains(loader)) box.replaceChildren(loader);
     window.SkillPathDirections.load()
       .then(() =>
         window.SkillPathAuth.init()

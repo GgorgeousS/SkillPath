@@ -432,3 +432,70 @@ html[data-theme="dark"] .lp{--lp-btn-text:#06102A;--lp-icon-text:#06102A}
 html[data-theme="dark"] .logo-mini{filter:invert(1)}
 .auth__aside,html[data-theme="dark"] .auth__aside{filter:none;background:var(--glass-accent);color:#fff}
 html[data-theme="dark"] .auth__perk-icon{background:rgba(255,255,255,.14)}
+
+/* ===== Экран загрузки ===== */
+.sp-loader{
+  --sp-n1:#8FB2F5;
+  --sp-n2:#5B8CFF;
+  --sp-n3:#2F5BEA;
+  --sp-line:rgba(47,91,234,.25);
+  position:fixed;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:20px;
+  text-align:center;
+}
+.sp-loader__logo{ width:64px; height:64px; display:block; overflow:visible; }
+.sp-loader__node{
+  transform-box:fill-box;
+  transform-origin:center;
+  opacity:.35;
+  transform:scale(.85);
+  animation:sp-node 1.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+}
+.sp-loader__node--2{ animation-delay:.18s; }
+.sp-loader__node--3{ animation-delay:.36s; }
+.sp-loader__halo{
+  transform-box:fill-box;
+  transform-origin:center;
+  opacity:0;
+  animation:sp-halo 1.4s cubic-bezier(0.23, 1, 0.32, 1) .36s infinite;
+}
+@keyframes sp-node{
+  0%,60%,100%{ opacity:.35; transform:scale(.85); }
+  30%{ opacity:1; transform:scale(1); }
+}
+@keyframes sp-halo{
+  0%,15%{ opacity:0; transform:scale(.8); }
+  35%{ opacity:.35; transform:scale(1); }
+  70%,100%{ opacity:0; transform:scale(1.1); }
+}
+.sp-loader__hint{
+  margin:0;
+  font-size:14px;
+  color:var(--muted);
+  opacity:0;
+  animation:sp-hint .4s cubic-bezier(0.23, 1, 0.32, 1) .2s forwards;
+}
+@keyframes sp-hint{
+  from{ opacity:0; transform:translateY(4px); }
+  to{ opacity:1; transform:none; }
+}
+.sp-visually-hidden{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+@media (prefers-reduced-motion: reduce){
+  .sp-loader__node{ animation-name:sp-node-fade; transform:none; }
+  .sp-loader__halo{ animation-name:sp-node-fade; transform:none; }
+  .sp-loader__hint{ animation-name:sp-fade; }
+}
+@keyframes sp-node-fade{ 0%,60%,100%{ opacity:.35; } 30%{ opacity:1; } }
+@keyframes sp-fade{ to{ opacity:1; } }
+html[data-theme="dark"] .sp-loader{
+  --sp-n1:#9CCBFF;
+  --sp-n2:#CFE4FF;
+  --sp-n3:#FFFFFF;
+  --sp-line:rgba(156,203,255,.35);
+}
+
