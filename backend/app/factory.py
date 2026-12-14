@@ -16,7 +16,10 @@ from .security import RateLimiter
 def create_app(database_url: Optional[str] = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        pool = ConnectionPool(database_url or config.database_url(), min_size=1, max_size=5, open=False)
+        # check: Neon закрывает соединения во время простоя
+        pool = ConnectionPool(
+            database_url or config.database_url(), min_size=1, max_size=5, open=False, check=ConnectionPool.check_connection
+        )
         pool.open(wait=True, timeout=15)
         with pool.connection() as conn:
             apply_migrations(conn)
