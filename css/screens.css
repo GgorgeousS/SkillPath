@@ -126,8 +126,8 @@ html[data-theme] .pace-own .input{width:96px;text-align:center}
 .step:last-child{padding-bottom:0}
 .step.is-target{background:var(--chip);border-radius:var(--r-md)}
 .step__mark{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
-.step__check{width:26px;height:26px;margin:0;appearance:none;border:2px solid var(--accent);border-radius:8px;cursor:pointer;background:transparent}
-.step__check:checked{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/18px no-repeat}
+.step__check{width:26px;height:26px;margin:0;appearance:none;border:2px solid var(--accent);border-radius:8px;cursor:pointer}
+.step__check:checked{background-color:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
 .step__check:disabled{opacity:.6;cursor:default}
 .step__head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--s1) var(--s4)}
 .step__title{margin:0;font-size:16px;font-weight:700}
@@ -213,3 +213,23 @@ html[data-theme="dark"] .text-link--danger{color:#FFB4B4}
 /* движение: смена экрана, нажатия, отметка шага */
 .app__main > .page{animation:page-in .18s var(--ease-out)}
 @keyframes page-in{from{opacity:0;transform:translateY(6px)}}
+html[data-theme] .btn{transition:transform .14s var(--ease-out),background-color .15s ease,border-color .15s ease,filter .15s ease}
+html[data-theme] .btn:active:not(:disabled){transform:scale(.97)}
+.area,.levels4 label,.pace,.text-link,.road__node i{transition:transform .14s var(--ease-out),background-color .15s ease,border-color .15s ease,color .15s ease}
+.area:active,.levels4 label:active,.pace:active{transform:scale(.97)}
+.road__node:active i{transform:scale(.92)}
+@media (hover: hover) and (pointer: fine){
+  html[data-theme] .area:hover{border-color:var(--accent)}
+  .pace:not(.is-on):hover{background:var(--glass-strong)}
+  .road__node:hover i{transform:scale(1.12)}
+  .text-link:hover{text-decoration-thickness:2px}
+}
+.step__check{background:center/0 no-repeat;transition:background-size .2s var(--ease-out),background-color .15s ease,transform .14s var(--ease-out)}
+.step__check:checked{background-size:18px}
+.step__check:active:not(:disabled){transform:scale(.9)}
+.alert,.rows details[open] > :not(summary),.step details[open] > ul{transition:opacity .18s ease,transform .18s var(--ease-out)}
+@starting-style{
+  .alert,.rows details[open] > :not(summary),.step details[open] > ul{opacity:0;transform:translateY(-4px)}
+}
+.state__icon--circle-check{animation:pop .3s var(--ease-out)}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}

@@ -35,7 +35,7 @@
     },
     template: `
       <section class="state" :class="tone ? 'state--' + tone : ''" :role="tone === 'error' ? 'alert' : 'status'">
-        <span class="state__icon" aria-hidden="true"><Icon :name="icon" /></span>
+        <span class="state__icon" :class="'state__icon--' + icon" aria-hidden="true"><Icon :name="icon" /></span>
         <h2 class="state__title">{{ title }}</h2>
         <p class="state__text" v-if="text">{{ text }}</p>
         <div class="state__actions" v-if="$slots.default"><slot></slot></div>
