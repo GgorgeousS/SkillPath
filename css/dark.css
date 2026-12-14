@@ -1,19 +1,7 @@
 /* Тёмная тема (переключается кнопкой в меню, значение хранится в localStorage).
    Основные токены обеих тем - в app.css. */
 
-html[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#060b1a;
-  --panel:#0e1830;
-  --text:#e7edf9;
-  --muted:#9aa8c6;
-  --border:rgba(91,140,255,.32);
-  --shadow:0 14px 36px rgba(0,0,0,.45);
-  --accent:#5b8cff;
-  --btn:#e7edf9;
-  --btnText:#060b1a;
-  --chip:rgba(255,255,255,.06);
-}
+html[data-theme="dark"]{color-scheme:dark}
 html[data-theme="dark"] body{
   color:var(--text);
   background:var(--bg);

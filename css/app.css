@@ -16,6 +16,8 @@
   --btn:#0F1B33;
   --btnText:#FFFFFF;
   --shadow:0 1px 2px rgba(15,27,51,.05),0 18px 40px -18px rgba(15,27,51,.18);
+  --content-max:1120px;
+  --gutter:clamp(16px,4vw,32px);
   --sb-w:280px;
   --sb-w-min:92px;
   /* шкала отступов: 4 / 8 / 12 / 16 / 24 / 32 */
@@ -24,7 +26,7 @@
   /* стекло (9.12): уровни, обводка, блик и тень, размытие */
   --glass:rgba(255,255,255,.45);
   --glass-strong:rgba(255,255,255,.68);
-  --glass-side:rgba(19,42,92,.62);
+  --glass-side:rgba(19,42,92,.82);
   --glass-accent:linear-gradient(135deg,rgba(47,91,234,.95),rgba(36,72,200,.9));
   --glass-border:rgba(255,255,255,.75);
   --glass-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 24px 50px -28px rgba(30,60,140,.35);
@@ -36,7 +38,7 @@
   --orb-4:rgba(147,197,253,.60);
   --sb-bg:var(--glass-side);
   --sb-text:#E6EEFF;
-  --sb-muted:rgba(214,226,255,.58);
+  --sb-muted:rgba(214,226,255,.82);
   --sb-line:rgba(255,255,255,.1);
   --sb-hover:rgba(255,255,255,.07);
   --sb-active:rgba(255,255,255,.15);
@@ -327,7 +329,7 @@ html{background:var(--bg)}
 .gbar{
   position:absolute;top:0;left:0;right:0;z-index:30;
   display:flex;align-items:center;gap:16px 28px;flex-wrap:wrap;
-  padding:16px clamp(16px,4vw,48px);
+  padding:16px max(var(--gutter),calc((100% - var(--content-max)) / 2));
   color:var(--text);
 }
 .gbar a{color:inherit;text-decoration:none}
@@ -351,8 +353,8 @@ html{background:var(--bg)}
 }
 
 /* ---------- экраны ---------- */
-.page{padding:var(--s6) var(--s6) var(--s6)}
-.shell{max-width:1120px}
+.page{padding:var(--s6) var(--gutter)}
+.shell{max-width:var(--content-max);margin-inline:auto}
 .phone{
   border-radius:24px;
   border:1px solid var(--border);

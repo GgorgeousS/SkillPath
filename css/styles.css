@@ -1,18 +1,4 @@
 /* Mobile-first, "phone UI" like the provided wireframes */
-:root{
-  --bg:#edf1f7;
-  --panel:#ffffff;
-  --text:#101010;
-  --muted:#6b6b6b;
-  --border:#e4e4e4;
-  --shadow:0 14px 36px rgba(0,0,0,.12);
-  --accent:#111111;
-  --btn:#111111;
-  --btnText:#ffffff;
-  --chip:#f7f7f7;
-  --accentA:#2f5bea;
-  --accentB:#3ba0f0;
-}
 *{box-sizing:border-box}
 html,body{min-height:100%}
 body{
@@ -243,7 +229,7 @@ html[data-theme="dark"] .skill-missing{color:#ff8a8a}
 input[type="checkbox"]{
   width:18px;
   height:18px;
-  accent-color:#111111;
+  accent-color:var(--accent);
 }
 
 input[type="radio"]{

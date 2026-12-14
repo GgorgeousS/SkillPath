@@ -34,10 +34,10 @@ html[data-theme="dark"]{
 }
 
 /* ---------- раскладка ---------- */
-.dash{max-width:1280px;min-height:auto;display:flex;flex-direction:column;justify-content:flex-start;gap:var(--s5)}
+.dash{max-width:var(--content-max);min-height:auto;display:flex;flex-direction:column;justify-content:flex-start;gap:var(--s5)}
 .dash__head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
 .dash__titles{min-width:0;flex:1 1 420px}
-.dash__eyebrow{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--step-ink);margin-bottom:var(--s1)}
+.dash__eyebrow{display:block;font-size:12px;font-weight:600;color:var(--step-ink);margin-bottom:var(--s1)}
 .dash__title{margin:0;font-size:clamp(26px,2.6vw,34px);line-height:1.15;font-weight:700;letter-spacing:-.02em}
 .dash__sub{margin:var(--s2) 0 0;max-width:72ch;color:var(--muted);font-size:14px;line-height:1.5}
 .dash__actions{display:flex;gap:var(--s2);flex-wrap:wrap}
@@ -230,7 +230,7 @@ html[data-theme="dark"] .dash .tile--accent{background:var(--hero-bg);border-col
 
 /* ---------- навыки по разделам ---------- */
 .skills + .skills{margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--border)}
-.skills__section{margin:0 0 var(--s2);font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.skills__section{margin:0 0 var(--s2);font-size:11.5px;font-weight:600;color:var(--muted)}
 .skills ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .skill{
   display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(120px,1.6fr) 44px 128px;
@@ -349,7 +349,7 @@ html[data-theme="dark"] .gap__rank{color:#06102A}
 /* ---------- прогресс: рекомендации ---------- */
 .recs__line{margin:0 0 var(--s3);font-size:14px;line-height:1.5}
 .recs__chips{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--border)}
-.recs__label{width:100%;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.recs__label{width:100%;font-size:12px;font-weight:600;color:var(--muted)}
 .chip-link{
   display:inline-flex;align-items:center;
   padding:5px 12px;border-radius:999px;
@@ -475,8 +475,7 @@ html[data-theme] .pace-input .input{width:88px;min-height:36px;padding:6px 10px}
 }
 
 /* ---------- старые экраны: общая оболочка, панели, кнопки и поля в стиле дашборда ---------- */
-.page:not(.dash){justify-content:flex-start}
-.page:not(.dash) .shell{max-width:1280px}
+.page:not(.dash) .shell{max-width:var(--content-max)}
 html[data-theme] .phone{background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;min-height:0}
 .phone > .page-title{padding:0;font-size:clamp(26px,2.6vw,34px);line-height:1.15;letter-spacing:-.02em}
 html[data-theme] .phone > .content,
@@ -533,7 +532,7 @@ html[data-theme] .select{
 html[data-theme] .input:hover,
 html[data-theme] .select:hover{border-color:var(--muted)}
 html[data-theme] .input:focus,
-html[data-theme] .select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--st-in_progress-bg)}
+html[data-theme] .select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 html[data-theme] .textarea{min-height:120px}
 html[data-theme] .chip{border-radius:999px}
 html[data-theme] .badge{border-radius:999px;font-weight:600}
@@ -541,7 +540,7 @@ html[data-theme] .badge{border-radius:999px;font-weight:600}
 /* таблицы - общий вид для будущих панелей КМ и администратора */
 .table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .table th{
-  text-align:left;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+  text-align:left;font-size:12px;font-weight:600;color:var(--muted);
   padding:var(--s2) var(--s3);border-bottom:1px solid var(--border);white-space:nowrap;
 }
 .table td{padding:var(--s3);border-bottom:1px solid var(--border);vertical-align:middle}
@@ -558,7 +557,7 @@ html[data-theme] .badge{border-radius:999px;font-weight:600}
 
 /* ---------- оценка навыков ---------- */
 .skill-section{margin-top:var(--s5)}
-.skill-section > .h2{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 var(--s3)}
+.skill-section > .h2{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 var(--s3)}
 .skill-list{gap:var(--s3)}
 html[data-theme] .skill-list .skill-item{
   border:1px solid var(--border);
@@ -622,7 +621,7 @@ html[data-theme] .level-legend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s
 html[data-theme] .kb-item{padding:var(--s4) var(--s5)}
 .kb-item > summary{font-size:16px;font-weight:600;min-height:28px}
 .kb-item[open] > summary{margin-bottom:var(--s3);padding-bottom:var(--s3);border-bottom:1px solid var(--border)}
-.kb-item .kb-h{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:var(--s4) 0 var(--s2)}
+.kb-item .kb-h{font-size:12px;font-weight:600;color:var(--muted);margin:var(--s4) 0 var(--s2)}
 .kb-item a{color:var(--accent);font-weight:500}
 .faq{padding:var(--s3) 0}
 .faq > summary{font-weight:600;font-size:14.5px}
