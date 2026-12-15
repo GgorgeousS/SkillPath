@@ -43,7 +43,7 @@
 
   // requiresAuth: экраны, доступные только после входа в аккаунт.
   const routes = [
-    { path: '/', component: C.Onboarding, meta: { title: 'SkillPath - ваш путь в IT' } },
+    { path: '/', component: C.Home, meta: { title: 'SkillPath - ваш путь в IT' } },
     { path: '/auth', component: C.Auth, meta: { title: 'Вход и регистрация - SkillPath', guestOnly: true } },
     { path: '/survey', component: C.Survey, meta: { title: 'Выбор направления - SkillPath', requiresAuth: true } },
     { path: '/result', component: C.Result, meta: { title: 'Рекомендованные направления - SkillPath', requiresAuth: true } },
@@ -89,7 +89,7 @@
       items: [
         { to: '/', label: 'Главная', icon: 'house' },
         { to: '/compare', label: 'Направления', icon: 'compass' },
-        { to: '/skills', label: 'Оценка навыков', icon: 'clipboard-check', roles: ['user'] },
+        { to: '/skills', label: 'Оценка навыков', icon: 'clipboard-check', roles: ['user'], hideWhen: 'assessed' },
         { to: '/roadmap', label: 'Карта навыков', icon: 'map', roles: ['user'], badge: 'readiness' },
         { to: '/plan', label: 'Карьерный план', icon: 'calendar-check', roles: ['user'] },
       ],
@@ -124,9 +124,15 @@
       const searchInput = Vue.ref(null);
 
       const role = Vue.computed(() => (auth.user ? auth.user.role || 'user' : 'guest'));
+      // Оценка пройдена - пункт не нужен; «Оценить заново» остаётся на карте и в плане.
+      const hidden = (item) => item.hideWhen === 'assessed' && !!(window.SkillPathStore.skillMap.data && window.SkillPathStore.skillMap.data.assessment);
+      Vue.watch(() => auth.user, (u) => {
+        const map = window.SkillPathStore.skillMap;
+        if (u && !map.data && !map.loading) window.SkillPathStore.loadSkillMap();
+      }, { immediate: true });
       const groups = Vue.computed(() =>
         NAV.filter((g) => g.roles.includes(role.value))
-          .map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role.value)) }))
+          .map((g) => ({ ...g, items: g.items.filter((i) => (!i.roles || i.roles.includes(role.value)) && !hidden(i)) }))
           .filter((g) => g.items.length)
       );
 
