@@ -10,7 +10,20 @@ from .conftest import auth_header, register, requires_db
 
 pytestmark = requires_db
 
-LEVELS = {"testing": 2, "testcases": 3, "bugreports": 1, "api": 0, "sql": 1, "devtools": 2, "git": 3, "autotests": 0}
+LEVELS = {
+    "testing": 2, "testcases": 3, "bugreports": 1, "api": 0, "sql": 1, "devtools": 2, "git": 3, "autotests": 0,
+    "requirements": 2, "testdesign": 1, "checklists": 3, "smoke": 2, "sdlc": 1, "bugtracker": 2, "postman": 0,
+    "crossbrowser": 1, "mobiletest": 0, "perftest": 0, "usability": 1,
+}
+# Расширение справочника (9.20): уровень джуна по новым навыкам, чтобы у «нулевой» оценки оставались прежние пробелы.
+NEW_JUNIOR = {
+    "requirements": 2, "testdesign": 2, "checklists": 2, "smoke": 1, "sdlc": 1, "bugtracker": 1, "postman": 1,
+    "crossbrowser": 1, "mobiletest": 0, "perftest": 0, "usability": 0,
+}
+
+
+def zeros():
+    return {code: NEW_JUNIOR.get(code, 0) for code in LEVELS}
 
 
 @pytest.fixture

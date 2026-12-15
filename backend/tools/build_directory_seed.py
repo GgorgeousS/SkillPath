@@ -1,14 +1,20 @@
-"""Справочник для миграций 003, 004 и docs/DIRECTORY_DATA.md из одного источника.
+"""Справочник для миграций 003, 004, 006 и docs/DIRECTORY_DATA.md из одного источника.
 
 Запуск из backend: python tools/build_directory_seed.py
 Миграция, уже слитая в dev, не меняется: правки данных - новой миграцией.
+Базовые данные (003, 004) - здесь, расширение (006) - в directory_extra.py.
 """
 
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from directory_extra import EXTRA_MATERIALS, EXTRA_PREREQUISITES, EXTRA_REQUIREMENTS, EXTRA_SKILLS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SQL_PATH = ROOT / "backend" / "migrations" / "003_seed_directory.sql"
 SQL_004_PATH = ROOT / "backend" / "migrations" / "004_skill_description.sql"
+SQL_006_PATH = ROOT / "backend" / "migrations" / "006_expand_directory.sql"
 MD_PATH = ROOT / "docs" / "DIRECTORY_DATA.md"
 
 # Описание навыка (Skill.description, миграция 004).
@@ -280,6 +286,12 @@ MATERIALS = [
     ("Криптография (Wikipedia)", "article", 2, "https://en.wikipedia.org/wiki/Cryptography", ["crypto"]),
 ]
 
+ALL_SKILLS = {**SKILLS, **{c: v[:4] for c, v in EXTRA_SKILLS.items()}}
+ALL_DESCRIPTIONS = {**DESCRIPTIONS, **{c: v[4] for c, v in EXTRA_SKILLS.items()}}
+ALL_REQUIREMENTS = {d: {**reqs, **EXTRA_REQUIREMENTS.get(d, {})} for d, reqs in REQUIREMENTS.items()}
+ALL_PREREQUISITES = PREREQUISITES + EXTRA_PREREQUISITES
+ALL_MATERIALS = MATERIALS + EXTRA_MATERIALS
+
 TYPE_TITLES = {"article": "статья", "course": "курс", "video": "видео", "documentation": "документация"}
 LEVEL_TITLES = {1: "низкий", 2: "средний", 3: "высокий"}
 
@@ -372,6 +384,65 @@ def build_sql_004() -> str:
     return "\n".join(out) + "\n"
 
 
+def check_extra() -> None:
+    assert not set(EXTRA_SKILLS) & set(SKILLS), "новый навык совпал с базовым"
+    assert set(EXTRA_REQUIREMENTS) <= set(REQUIREMENTS), "неизвестное направление"
+    for d, reqs in EXTRA_REQUIREMENTS.items():
+        assert not set(reqs) & set(REQUIREMENTS[d]), "пара направление-навык уже есть: " + d
+        for s, (jl, jm, ml, mm) in reqs.items():
+            assert s in ALL_SKILLS, s
+            assert ml >= jl and (not jm or jl > 0) and (not mm or ml > 0), (d, s)
+    assert {s for r in ALL_REQUIREMENTS.values() for s in r} == set(ALL_SKILLS), "навык без направления"
+    assert {s["section"] if isinstance(s, dict) else s[1] for s in ALL_SKILLS.values()} <= set(SECTIONS), "раздел"
+    for s, p in EXTRA_PREREQUISITES:
+        assert s in ALL_SKILLS and p in ALL_SKILLS and s != p, (s, p)
+    urls = [m[3] for m in ALL_MATERIALS]
+    assert len(urls) == len(set(urls)), "дубликат ссылки материала"
+    covered = {s for m in ALL_MATERIALS for s in m[4]}
+    assert covered == set(ALL_SKILLS), "у навыка нет материала: %s" % (set(ALL_SKILLS) - covered)
+
+
+def build_sql_006() -> str:
+    out = [
+        "-- 006: расширение справочника (задача 9.20): новые навыки, требования, зависимости и материалы.",
+        "-- Сгенерировано tools/build_directory_seed.py из tools/directory_extra.py; значения - docs/DIRECTORY_DATA.md.",
+        "",
+        "INSERT INTO skills (code, title, section, weight, hours_per_level, description) VALUES",
+        ",\n".join("    (%s, %s, %s, %d, %d, %s)" % (q(c), q(t), q(sec), w, h, q(desc))
+                  for c, (t, sec, w, h, desc) in EXTRA_SKILLS.items()) + ";\n",
+        "INSERT INTO direction_skill (direction_id, skill_id)",
+        "SELECT d.id, s.id FROM (VALUES",
+        ",\n".join("    (%s, %s)" % (q(d), q(s)) for d, reqs in EXTRA_REQUIREMENTS.items() for s in reqs),
+        ") AS v (direction, skill) JOIN directions d ON d.code = v.direction JOIN skills s ON s.code = v.skill;\n",
+        "INSERT INTO skill_requirements (position_id, skill_id, required_level, mandatory)",
+        "SELECT p.id, s.id, v.level, v.mandatory FROM (VALUES",
+    ]
+    rows = []
+    for d, reqs in EXTRA_REQUIREMENTS.items():
+        for s, (jl, jm, ml, mm) in reqs.items():
+            rows.append("    (%s, 'junior', %s, %d, %s)" % (q(d), q(s), jl, str(jm).lower()))
+            rows.append("    (%s, 'middle', %s, %d, %s)" % (q(d), q(s), ml, str(mm).lower()))
+    out += [
+        ",\n".join(rows),
+        ") AS v (direction, position, skill, level, mandatory)",
+        "JOIN directions d ON d.code = v.direction",
+        "JOIN positions p ON p.direction_id = d.id AND p.code = v.position",
+        "JOIN skills s ON s.code = v.skill;\n",
+        "INSERT INTO skill_prerequisite (skill_id, prerequisite_id)",
+        "SELECT s.id, p.id FROM (VALUES",
+        ",\n".join("    (%s, %s)" % (q(s), q(p)) for s, p in EXTRA_PREREQUISITES),
+        ") AS v (skill, prerequisite) JOIN skills s ON s.code = v.skill JOIN skills p ON p.code = v.prerequisite;\n",
+        "INSERT INTO materials (title, type, url, difficulty, status_id) VALUES",
+        ",\n".join("    (%s, %s, %s, %d, %s)" % (q(t), q(kind), q(url), diff, status_sql("material", "published"))
+                  for t, kind, diff, url, _ in EXTRA_MATERIALS) + ";\n",
+        "INSERT INTO skill_material (skill_id, material_id)",
+        "SELECT s.id, m.id FROM (VALUES",
+        ",\n".join("    (%s, %s)" % (q(s), q(url)) for _, _, _, url, skills in EXTRA_MATERIALS for s in skills),
+        ") AS v (skill, url) JOIN skills s ON s.code = v.skill JOIN materials m ON m.url = v.url;",
+    ]
+    return "\n".join(out) + "\n"
+
+
 def mark(flag: bool) -> str:
     return "да" if flag else "-"
 
@@ -385,7 +456,7 @@ def build_md() -> str:
         "не основаны на исследовании рынка труда. В рабочем режиме их ведёт Контент-менеджер (КМ1, КМ2).",
         "",
         "Источник - `backend/tools/build_directory_seed.py`, из него собраны этот документ и миграции "
-        "`backend/migrations/003_seed_directory.sql` и `004_skill_description.sql` (описание навыка). Правки до применения к рабочей базе - в генераторе с пересборкой обоих файлов, "
+        "`backend/migrations/003_seed_directory.sql`, `004_skill_description.sql` (описание навыка) и `006_expand_directory.sql` (расширение справочника, задача 9.20; данные - `backend/tools/directory_extra.py`). Правки до применения к рабочей базе - в генераторе с пересборкой обоих файлов, "
         "после - новой миграцией.",
         "",
         "Шкалы: порог входа и востребованность 1 - низкий, 2 - средний, 3 - высокий; вес навыка 1-3 (значимость для готовности, F3); "
@@ -408,7 +479,7 @@ def build_md() -> str:
     for code, (t, entry, demand, _, _) in DIRECTIONS.items():
         areas = [a for a, (_, dirs) in INTEREST_AREAS.items() if code in dirs]
         lines.append("| `%s` | %s | %d - %s | %d - %s | %d | %s |" % (
-            code, t, entry, LEVEL_TITLES[entry], demand, LEVEL_TITLES[demand], len(REQUIREMENTS[code]), "; ".join(areas)))
+            code, t, entry, LEVEL_TITLES[entry], demand, LEVEL_TITLES[demand], len(ALL_REQUIREMENTS[code]), "; ".join(areas)))
 
     lines += ["", "## 2. Области интересов", "| Область | Пояснение | Направления |", "|---|---|---|"]
     for t, (desc, dirs) in INTEREST_AREAS.items():
@@ -416,40 +487,42 @@ def build_md() -> str:
 
     lines += ["", "## 3. Навыки", "| Код | Навык | Раздел | Вес | Часов на уровень | Направления | Описание |", "|---|---|---|---|---|---|---|"]
     for section in SECTIONS:
-        for code, (t, sec, weight, hours) in SKILLS.items():
+        for code, (t, sec, weight, hours) in ALL_SKILLS.items():
             if sec != section:
                 continue
-            dirs = [dir_title[d] for d, reqs in REQUIREMENTS.items() if code in reqs]
+            dirs = [dir_title[d] for d, reqs in ALL_REQUIREMENTS.items() if code in reqs]
             lines.append("| `%s` | %s | %s | %d | %d | %s | %s |" % (
-                code, t, sec, weight, hours, ", ".join(dirs), DESCRIPTIONS[code]))
+                code, t, sec, weight, hours, ", ".join(dirs), ALL_DESCRIPTIONS[code]))
 
     lines += ["", "## 4. Требуемые уровни и обязательность",
               "Для каждой позиции: требуемый уровень (0-3) и обязательность для ПЛ3 А3 (`mandatory`); шаг плана по необязательному "
               "навыку помечается `optional`."]
-    for d, reqs in REQUIREMENTS.items():
+    for d, reqs in ALL_REQUIREMENTS.items():
         lines += ["", "### %s" % dir_title[d],
                   "| Навык | Джун: уровень | Джун: обязательный | Мидл: уровень | Мидл: обязательный |", "|---|---|---|---|---|"]
         for s, (jl, jm, ml, mm) in reqs.items():
-            lines.append("| %s | %d | %s | %d | %s |" % (SKILLS[s][0], jl, mark(jm), ml, mark(mm)))
+            lines.append("| %s | %d | %s | %d | %s |" % (ALL_SKILLS[s][0], jl, mark(jm), ml, mark(mm)))
 
     lines += ["", "## 5. Зависимости навыков",
               "Общие для всех направлений (решение 08.12): связь записывается, только если она верна везде. При построении плана "
               "(F4) учитываются зависимости между навыками одного направления.",
               "", "| Навык | Изучается после |", "|---|---|"]
-    for s, p in PREREQUISITES:
-        lines.append("| %s | %s |" % (SKILLS[s][0], SKILLS[p][0]))
+    for s, p in ALL_PREREQUISITES:
+        lines.append("| %s | %s |" % (ALL_SKILLS[s][0], ALL_SKILLS[p][0]))
 
     lines += ["", "## 6. Материалы",
-              "Все материалы опубликованы. Доступность ссылок проверена 08.12.2026 (HTTP 200). Язык и длительность - в задаче 7.1.",
+              "Все материалы опубликованы. Доступность ссылок проверена 08.12.2026 и 15.12.2026 (HTTP 200). Язык и длительность - в задаче 7.1.",
               "", "| Материал | Тип | Сложность | Навыки | Ссылка |", "|---|---|---|---|---|"]
-    for t, kind, diff, url, skills in MATERIALS:
-        lines.append("| %s | %s | %d | %s | %s |" % (t, TYPE_TITLES[kind], diff, ", ".join(SKILLS[s][0] for s in skills), url))
+    for t, kind, diff, url, skills in ALL_MATERIALS:
+        lines.append("| %s | %s | %d | %s | %s |" % (t, TYPE_TITLES[kind], diff, ", ".join(ALL_SKILLS[s][0] for s in skills), url))
     return "\n".join(lines) + "\n"
 
 
 if __name__ == "__main__":
     assert set(DESCRIPTIONS) == set(SKILLS), "описание нужно каждому навыку"
-    for path, text in ((SQL_PATH, build_sql()), (SQL_004_PATH, build_sql_004()), (MD_PATH, build_md())):
+    check_extra()
+    for path, text in ((SQL_PATH, build_sql()), (SQL_004_PATH, build_sql_004()), (SQL_006_PATH, build_sql_006()),
+                       (MD_PATH, build_md())):
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
     print("OK:", SQL_PATH.name, MD_PATH.name)

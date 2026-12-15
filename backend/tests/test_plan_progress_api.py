@@ -3,7 +3,7 @@ from datetime import timedelta
 from app import config
 
 from .conftest import requires_db
-from .test_assessments_complete import LEVELS, answer_all, complete
+from .test_assessments_complete import LEVELS, answer_all, complete, zeros
 from .test_plans_api import F4_ORDER, HOURS, h, outbox, plans, profile, q, reorder, run, save  # noqa: F401
 
 pytestmark = requires_db
@@ -39,7 +39,7 @@ def stored(db_url):
 def test_mark_step_raises_level_readiness_and_forecast(client, h, reorder):
     assert save(client, h).status_code == 201
     before = current(client, h)["progress"]
-    assert before["readiness"] == 0 and before["steps_done"] == 0 and before["lagging"] is False
+    assert before["steps_done"] == 0 and before["lagging"] is False
 
     res = mark(client, h, "testing")
     assert res.status_code == 200
@@ -48,7 +48,7 @@ def test_mark_step_raises_level_readiness_and_forecast(client, h, reorder):
     assert s["done"] is True and s["done_at"]
     p = plan["progress"]
     assert (p["steps_done"], p["steps_total"], p["percent"], p["hours_left"]) == (1, 6, 17, 145 - 40)
-    assert p["readiness"] > 0
+    assert p["readiness"] > before["readiness"]
     assert p["forecast_date"] == (config.today() + timedelta(days=-(-105 * 7 // 10))).isoformat()
     assert map_level(client, h, "testing") == 2
     assert current(client, h) == plan
@@ -64,11 +64,12 @@ def test_mark_does_not_change_schedule(client, h, db_url, reorder):
 
 def test_unmark_step_while_active(client, h, reorder):
     save(client, h)
+    base = current(client, h)["progress"]["readiness"]
     mark(client, h, "testing")
     plan = mark(client, h, "testing", False).json()
     s = step(plan, "testing")
     assert s["done"] is False and s["done_at"] is None
-    assert plan["progress"]["readiness"] == 0 and map_level(client, h, "testing") == 0
+    assert plan["progress"]["readiness"] == base and map_level(client, h, "testing") == 0
 
 
 def test_mark_in_any_order(client, h, reorder):
@@ -107,13 +108,13 @@ def test_new_lower_assessment_wins_over_earlier_steps(client, h, reorder):
     save(client, h)
     mark(client, h, "testing")
     assert map_level(client, h, "testing") == 2
-    answer_all(client, h, {**{code: 0 for code in LEVELS}, "testing": 1})
+    answer_all(client, h, {**zeros(), "testing": 1})
     assert complete(client, h).status_code == 200
     assert map_level(client, h, "testing") == 1
 
 
 def test_step_after_new_assessment_counts(client, h, reorder):
-    answer_all(client, h, {**{code: 0 for code in LEVELS}, "testing": 1})
+    answer_all(client, h, {**zeros(), "testing": 1})
     assert complete(client, h).status_code == 200
     save(client, h)
     mark(client, h, "testing")

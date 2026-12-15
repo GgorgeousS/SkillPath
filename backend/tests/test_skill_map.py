@@ -8,7 +8,7 @@ from app.services.readiness import NoRequirements
 from app.services.skill_map import GAP, IN_PROGRESS, MASTERED, NOT_REQUIRED, priority_gaps, skill_status
 
 from .conftest import auth_header, register, requires_db
-from .test_assessments_complete import LEVELS, answer_all, complete, requirements
+from .test_assessments_complete import LEVELS, answer_all, complete, requirements, zeros
 
 
 def s(code, weight, required, level, mandatory=False):
@@ -117,7 +117,7 @@ def test_map_after_completion(client, h, db_url):
 
 @requires_db
 def test_map_uses_last_completed_and_shows_dynamics(client, h):
-    answer_all(client, h, {code: 0 for code in LEVELS})
+    answer_all(client, h, zeros())
     first = complete(client, h).json()
     answer_all(client, h, {code: 3 for code in LEVELS})
     second = complete(client, h).json()
