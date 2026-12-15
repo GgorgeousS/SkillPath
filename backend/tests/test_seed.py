@@ -55,8 +55,15 @@ def test_skills_have_sections_and_directions(conn):
     assert rows(conn, """
         SELECT s.code FROM skills s LEFT JOIN direction_skill ds ON ds.skill_id = s.id WHERE ds.direction_id IS NULL
     """) == []
-    small = rows(conn, "SELECT direction_id FROM direction_skill GROUP BY direction_id HAVING count(*) < 7")
-    assert small == []
+    small = rows(conn, "SELECT direction_id FROM direction_skill GROUP BY direction_id HAVING count(*) < 18")
+    assert small == []  # расширение справочника, 9.20
+    # Юниорская карта навыков не пустая и не перегруженная: 10-16 тем с уровнем > 0.
+    sizes = rows(conn, """
+        SELECT d.code, count(*) FROM skill_requirements r
+        JOIN positions p ON p.id = r.position_id AND p.code = 'junior'
+        JOIN directions d ON d.id = p.direction_id WHERE r.required_level > 0 GROUP BY d.code
+    """)
+    assert len(sizes) == 8 and all(10 <= n <= 16 for _, n in sizes), sizes
 
 
 def test_every_direction_has_junior_and_middle(conn):

@@ -6,7 +6,7 @@ import pytest
 from app.services.notifier import Account, EmailNotifier
 
 from .conftest import auth_header, register, requires_db
-from .test_assessments_complete import LEVELS, answer_all, complete, requirements
+from .test_assessments_complete import LEVELS, answer_all, complete, requirements, zeros
 
 pytestmark = requires_db
 
@@ -292,7 +292,7 @@ def reorder(client, h, db_url):
         "INSERT INTO skill_prerequisite (skill_id, prerequisite_id) SELECT s.id, p.id FROM skills s, skills p "
         "WHERE (s.code, p.code) IN (('api', 'testing'), ('bugreports', 'sql'))",
     )
-    answer_all(client, h, {code: 0 for code in LEVELS})
+    answer_all(client, h, zeros())
     assert complete(client, h).status_code == 200
 
 
