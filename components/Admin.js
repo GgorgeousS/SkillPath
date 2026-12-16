@@ -1,0 +1,159 @@
+﻿(function () {
+  'use strict';
+
+  const roles = { user: 'Пользователь', content_manager: 'Контент-менеджер', admin: 'Администратор' };
+  const statuses = { active: 'Активна', unconfirmed: 'Не подтверждена', blocked: 'Заблокирована', deleted: 'Удалена' };
+  const sections = { users: 'Пользователи', emails: 'Письма', audit: 'Аудит' };
+  const actions = {
+    'account.role': 'Смена роли',
+    'account.block': 'Блокировка',
+    'account.unblock': 'Разблокировка',
+    'reminders.send': 'Запуск напоминаний',
+  };
+
+  window.SkillPathComponents.Admin = {
+    setup() {
+      const api = window.SkillPathAPI;
+      const section = Vue.ref('users');
+      const query = Vue.ref('');
+      const appliedQuery = Vue.ref('');
+      const rows = Vue.ref([]);
+      const loading = Vue.ref(false);
+      const busy = Vue.ref(false);
+      const error = Vue.ref('');
+      const notice = Vue.ref('');
+      const hasMore = Vue.ref(false);
+      const pageSize = 30;
+      let requestId = 0;
+
+      async function load(append = false) {
+        const id = ++requestId;
+        loading.value = true;
+        error.value = '';
+        if (!append) {
+          rows.value = [];
+          hasMore.value = false;
+        }
+        const params = new URLSearchParams({ limit: pageSize });
+        if (section.value === 'users') params.set('q', appliedQuery.value);
+        if (append) params.set('before', rows.value[rows.value.length - 1].id);
+        const result = await api.adminList(section.value, params);
+        if (id !== requestId) return;
+        loading.value = false;
+        if (result.error) {
+          error.value = result.error.message;
+          return;
+        }
+        const items = result.data.items;
+        rows.value = rows.value.concat(items.map((item) => ({ ...item, newRole: item.role })));
+        hasMore.value = items.length === pageSize;
+      }
+
+      function open(next) {
+        section.value = next;
+        notice.value = '';
+        load();
+      }
+
+      function search() {
+        appliedQuery.value = query.value.trim();
+        load();
+      }
+
+      async function perform(task, message) {
+        if (busy.value) return;
+        busy.value = true;
+        error.value = notice.value = '';
+        try {
+          const result = await task();
+          if (result.error) error.value = result.error.message;
+          else {
+            notice.value = message(result.data);
+            await load();
+          }
+        } finally {
+          busy.value = false;
+        }
+      }
+
+      function change(row, action) {
+        const label = { role: 'Изменить роль', block: 'Заблокировать', unblock: 'Разблокировать' }[action];
+        if (!window.confirm(label + ' для ' + row.email + '?')) return;
+        perform(() => api.adminChange(row.id, action, row.newRole), () => 'Изменение сохранено.');
+      }
+
+      function reminders() {
+        if (!window.confirm('Запустить подготовку еженедельных напоминаний?')) return;
+        perform(api.adminReminders, (result) =>
+          'Добавлено в журнал: ' + result.sent + '. Пропущено: ' + result.skipped + '. Ошибок: ' + result.failed + '.');
+      }
+
+      const stamp = (value) => new Date(value).toLocaleString('ru-RU', {
+        dateStyle: 'medium', timeStyle: 'short',
+      });
+      function detail(row) {
+        if (row.action === 'account.role') return roles[row.details.before] + ' → ' + roles[row.details.after];
+        if (row.action === 'reminders.send') return 'Добавлено: ' + row.details.sent + ', пропущено: ' + row.details.skipped + ', ошибок: ' + row.details.failed;
+        return '';
+      }
+      Vue.onMounted(load.bind(null, false));
+      return { roles, statuses, sections, actions, section, query, rows, loading, busy,
+        error, notice, hasMore, open, search, load, change, reminders, stamp, detail };
+    },
+    template: `
+      <main class="page" id="main">
+        <div class="shell view">
+          <h1 class="view__title">Панель администратора</h1>
+          <nav class="view__actions" aria-label="Разделы панели">
+            <button v-for="(label, key) in sections" :key="key" type="button" class="btn"
+              :class="section === key ? 'btn-primary' : 'btn-quiet'" :aria-pressed="section === key"
+              :disabled="busy" @click="open(key)">{{ label }}</button>
+          </nav>
+          <form v-if="section === 'users'" class="view__actions" @submit.prevent="search">
+            <label for="admin-search">Поиск по имени или email</label>
+            <input id="admin-search" type="search" class="input" v-model="query" maxlength="254" />
+            <button type="submit" class="btn btn-primary" :disabled="busy">Найти</button>
+          </form>
+          <div v-if="section === 'emails'" class="view__actions">
+            <button type="button" class="btn btn-primary" :disabled="busy" @click="reminders">Отправить напоминания сейчас</button>
+          </div>
+          <p v-if="notice" role="status">{{ notice }}</p>
+          <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+          <p v-if="loading" role="status">Загружаем…</p>
+          <p v-else-if="!rows.length && !error">Записей пока нет.</p>
+          <section v-if="rows.length" class="sheet admin-sheet" :aria-label="sections[section]">
+            <ul class="rows admin-rows">
+              <li v-for="row in rows" :key="row.id">
+                <template v-if="section === 'users'">
+                  <strong>{{ row.name }}</strong>
+                  <p>{{ row.email }} · {{ statuses[row.status] || row.status }}</p>
+                  <p v-if="row.locked_until && Date.parse(row.locked_until) > Date.now()">Вход временно закрыт до {{ stamp(row.locked_until) }}</p>
+                  <div v-if="row.status !== 'deleted'" class="view__actions">
+                    <select class="select" v-model="row.newRole" :aria-label="'Роль ' + row.email" :disabled="busy">
+                      <option v-for="(label, key) in roles" :value="key" :key="key">{{ label }}</option>
+                    </select>
+                    <button class="btn btn-quiet" type="button" :disabled="busy || row.role === row.newRole" @click="change(row, 'role')">Сохранить роль</button>
+                    <button class="btn btn-quiet" type="button" :disabled="busy"
+                      @click="change(row, row.status === 'blocked' ? 'unblock' : 'block')">{{ row.status === 'blocked' ? 'Разблокировать' : 'Заблокировать' }}</button>
+                  </div>
+                </template>
+                <template v-else-if="section === 'emails'">
+                  <strong>{{ row.to_email }}</strong>
+                  <p>{{ row.kind }} · {{ stamp(row.created_at) }}</p>
+                  <details v-if="row.body !== null"><summary>{{ row.subject }}</summary><p class="admin-email">{{ row.body }}</p></details>
+                </template>
+                <template v-else>
+                  <strong>{{ actions[row.action] || row.action }}</strong>
+                  <p>{{ stamp(row.created_at) }} · {{ row.actor_id === null ? 'Автор отсутствует' : 'Автор № ' + row.actor_id }}</p>
+                  <p v-if="row.entity_id !== null">Запись № {{ row.entity_id }}</p>
+                  <p v-if="detail(row)">{{ detail(row) }}</p>
+                </template>
+              </li>
+            </ul>
+          </section>
+          <button v-if="hasMore" type="button" class="btn btn-quiet" :disabled="busy || loading" @click="load(true)">Показать ещё</button>
+        </div>
+      </main>
+    `,
+  };
+})();

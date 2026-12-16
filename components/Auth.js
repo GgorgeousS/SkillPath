@@ -79,7 +79,7 @@
             router.replace('/skills');
             return;
           }
-          router.replace(redirectTo.value || (isRegister.value ? '/survey' : '/profile'));
+          router.replace(redirectTo.value || (res.user.role === 'admin' ? '/admin' : isRegister.value ? '/survey' : '/profile'));
         } finally {
           loading.value = false;
         }

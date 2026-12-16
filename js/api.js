@@ -116,6 +116,13 @@
     register: (payload) => request('POST', '/api/auth/register', payload),
     login: (payload) => request('POST', '/api/auth/login', payload),
     logout: () => request('POST', '/api/auth/logout'),
+    adminList: (section, params) => request('GET', '/api/admin/' + section + '?' + params),
+    adminChange: (id, action, role) => request(
+      action === 'role' ? 'PATCH' : 'POST',
+      '/api/admin/users/' + id + '/' + action,
+      action === 'role' ? { role } : undefined,
+    ),
+    adminReminders: () => request('POST', '/api/admin/reminders/send'),
     me: () => request('GET', '/api/me'),
     getState: () => request('GET', '/api/me/state'),
     putState: (state, opts) => request('PUT', '/api/me/state', { state }, opts),
