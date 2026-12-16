@@ -47,6 +47,7 @@ def me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depe
         "id": user["id"],
         "email": user["email"],
         "name": user["name"],
+        "role": user["role"],
         "target_direction": direction[0] if direction else None,
         "target_position": direction[1] if direction else None,
         "study_pace": direction[2] if direction else None,

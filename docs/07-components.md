@@ -30,7 +30,7 @@
 | SkillMapRouter | `app/routers/skill_map.py` | Карта навыков и готовности (ПЛ4) | оба |
 | PlansRouter | `app/routers/plans.py` | Показ, сохранение и активный карьерный план (ПЛ5) | оба |
 | Deps | `app/deps.py` | Общие зависимости маршрутов: пул БД, текущий пользователь | оба |
-| Security | `app/security.py` | Хеш пароля (PBKDF2), правило пароля, хеш токена, ограничитель частоты | оба |
+| Security | `app/security.py` | Хеш пароля (Argon2id, старые PBKDF2 проверяются), правило пароля, хеш токена, ограничитель частоты | оба |
 | Config | `app/config.py` | Настройки из переменных окружения; часовой пояс сервиса `TIME_ZONE` и «сегодня» по нему | независимый |
 | Migrator | `app/migrate.py` | SQL-миграции, таблица `schema_migrations` | независимый |
 | DirectoryService | `app/services/directory.py` | Чтение опубликованного справочника | независимый |
@@ -69,7 +69,7 @@
 | IPlansApi | PlansRouter | ApiClient | `POST /api/plans/preview`, `POST /api/plans`, `GET /api/plans/active` (активный или последний выполненный), `PUT /api/plans/active/steps/{skill}`, `PATCH /api/plans/active` |
 | IDeps | Deps | все роутеры | get_pool, require_user, user_by_token, db_error |
 | ISecurity | Security | App, AuthRouter, Deps, FeedbackRouter | hash_password, verify_password, password_problem, token_hash, bearer_token, RateLimiter |
-| ISettings | Config | App, Security, Migrator, роутеры | database_url, allowed_origins, today, TIME_ZONE, MIGRATIONS_DIR, PBKDF2_ITERATIONS, SESSION_TTL_SECONDS |
+| ISettings | Config | App, Security, Migrator, роутеры | database_url, allowed_origins, today, TIME_ZONE, MIGRATIONS_DIR, ARGON2_MEMORY_KIB, HASH_CONCURRENCY, SESSION_TTL_SECONDS, MAX_FAILED_ATTEMPTS, LOCK_MINUTES |
 | IMigrations | Migrator | App | apply_migrations(conn) |
 | IDirectoryService | DirectoryService | DirectoryRouter | load_directory(conn) |
 | IDirectionMatcher | DirectionMatcher | DirectionsRouter | match(area_ids), count_matches(direction) |

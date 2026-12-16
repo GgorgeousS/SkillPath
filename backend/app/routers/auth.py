@@ -7,9 +7,10 @@ from psycopg import errors as pg_errors
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
 
-from ..config import EMAIL_PATTERN, REGISTER_LIMIT_PER_HOUR, SESSION_TTL_SECONDS
+from ..config import EMAIL_PATTERN, LOGIN_IP_LIMIT, LOGIN_IP_WINDOW_SECONDS, REGISTER_LIMIT_PER_HOUR, SESSION_TTL_SECONDS
 from ..deps import db_error, get_pool, require_user, user_json
-from ..security import DUMMY_HASH, client_ip, hash_password, password_problem, token_hash, verify_password
+from ..services import login_guard
+from ..security import DUMMY_HASH, client_ip, hash_password, needs_rehash, password_problem, token_hash, verify_password
 
 log = logging.getLogger("skillpath.api")
 router = APIRouter(prefix="/api/auth")
@@ -55,7 +56,7 @@ def register(body: RegisterIn, request: Request, pool: ConnectionPool = Depends(
                 """
                 INSERT INTO accounts (email, name, password_hash, status_id, pd_consent_at)
                 VALUES (%s, %s, %s, (SELECT id FROM statuses WHERE entity_type = 'account' AND code = 'active'), now())
-                RETURNING id, email, name
+                RETURNING id, email, name, role
                 """,
                 (email, body.name.strip(), hash_password(body.password)),
             ).fetchone()
@@ -68,28 +69,57 @@ def register(body: RegisterIn, request: Request, pool: ConnectionPool = Depends(
     return {"token": token, "user": user_json(row)}
 
 
+def locked(minutes: int) -> HTTPException:
+    return HTTPException(status_code=423, detail="Слишком много неудачных попыток. Попробуйте через %d мин" % minutes)
+
+
 @router.post("/login")
 def login(body: LoginIn, request: Request, pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
     email = body.email.strip().lower()
-    key = "login:%s:%s" % (client_ip(request), email)
     limiter = request.app.state.limiter
-    limiter.hit(key, limit=8, window_seconds=600)
+    ip_key = "login:" + client_ip(request)
+    if limiter.exceeded(ip_key, LOGIN_IP_LIMIT, LOGIN_IP_WINDOW_SECONDS):
+        raise HTTPException(status_code=429, detail="Слишком много попыток. Попробуйте позже.")
+    key = login_guard.email_key(email)
+    outcome = None  # исключение поднимаем после выхода из транзакции, иначе счётчик откатится
     try:
         with pool.connection(timeout=5) as conn:
             row = conn.execute(
-                "SELECT id, email, name, password_hash FROM accounts WHERE lower(email) = %s", (email,)
+                """
+                SELECT a.id, a.email, a.name, a.password_hash, a.role, s.code,
+                       GREATEST(0, CEIL(EXTRACT(EPOCH FROM (a.locked_until - now())) / 60))::int
+                FROM accounts a JOIN statuses s ON s.id = a.status_id WHERE lower(a.email) = %s
+                """,
+                (email,),
             ).fetchone()
-            ok = verify_password(body.password, row[3] if row else DUMMY_HASH)
-            if not row or not ok:
-                raise HTTPException(status_code=401, detail="Неверный email или пароль")
-            token = create_session(conn, row[0])
-    except HTTPException:
-        raise
+            if row and row[5] == "deleted":
+                row = None
+            minutes = row[6] if row else login_guard.unknown_minutes_left(conn, key)
+            if minutes:
+                outcome = locked(minutes)
+            else:
+                ok = verify_password(body.password, row[3] if row else DUMMY_HASH)
+                if not row or not ok:
+                    limiter.record(ip_key)
+                    minutes = login_guard.fail_account(conn, row[0]) if row else login_guard.fail_unknown(conn, key)
+                    outcome = locked(minutes) if minutes else HTTPException(status_code=401, detail="Неверный email или пароль")
+                elif row[5] == "blocked":
+                    outcome = HTTPException(status_code=403, detail="Учётная запись заблокирована")
+                else:
+                    login_guard.succeed(conn, row[0])
+                    if needs_rehash(row[3]):
+                        # условие по старому хешу: смена пароля параллельным запросом не затирается
+                        conn.execute(
+                            "UPDATE accounts SET password_hash = %s WHERE id = %s AND password_hash = %s",
+                            (hash_password(body.password), row[0], row[3]),
+                        )
+                    token = create_session(conn, row[0])
     except Exception:
         log.exception("Database error")
         raise db_error()
-    limiter.reset(key)
-    return {"token": token, "user": user_json(row[:3])}
+    if outcome:
+        raise outcome
+    return {"token": token, "user": user_json((row[0], row[1], row[2], row[4]))}
 
 
 @router.post("/logout", status_code=204, response_class=Response, response_model=None)
