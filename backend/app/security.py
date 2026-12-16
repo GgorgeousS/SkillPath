@@ -75,6 +75,17 @@ class RateLimiter:
             raise HTTPException(status_code=429, detail="Слишком много попыток. Попробуйте позже.")
         q.append(now)
 
+    def exceeded(self, key: str, limit: int, window_seconds: int) -> bool:
+        """Лимит уже исчерпан? Попытку не записывает."""
+        now = self._clock()
+        q = self._attempts[key]
+        while q and now - q[0] > window_seconds:
+            q.popleft()
+        return len(q) >= limit
+
+    def record(self, key: str) -> None:
+        self._attempts[key].append(self._clock())
+
     def reset(self, key: str) -> None:
         self._attempts.pop(key, None)
 

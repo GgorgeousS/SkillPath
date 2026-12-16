@@ -27,8 +27,8 @@ def user_by_token(pool: ConnectionPool, token: str) -> Optional[Tuple[Any, ...]]
     with pool.connection(timeout=5) as conn:
         return conn.execute(
             """
-            SELECT u.id, u.email, u.name, u.role
-            FROM sessions s JOIN accounts u ON u.id = s.account_id
+            SELECT u.id, u.email, u.name, u.role, st.code
+            FROM sessions s JOIN accounts u ON u.id = s.account_id JOIN statuses st ON st.id = u.status_id
             WHERE s.token_hash = %s AND s.expires_at > now()
             """,
             (token_hash(token),),
@@ -47,8 +47,10 @@ def require_user(
     except Exception:
         log.exception("Database error")
         raise db_error()
-    if not row:
+    if not row or row[4] == "deleted":
         raise HTTPException(status_code=401, detail="Сессия истекла, войдите снова")
+    if row[4] == "blocked":
+        raise HTTPException(status_code=403, detail="Учётная запись заблокирована")
     user = user_json(row)
     user["token"] = token
     return user

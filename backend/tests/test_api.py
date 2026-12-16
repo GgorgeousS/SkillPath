@@ -75,11 +75,11 @@ def test_login_wrong_password_and_unknown_email(client):
     assert unknown.status_code == 401
 
 
-def test_login_rate_limit(client):
-    register(client)
-    payload = {"email": "user@example.com", "password": "wrong123"}
-    codes = [client.post("/api/auth/login", json=payload).status_code for _ in range(9)]
-    assert codes[:8] == [401] * 8 and codes[8] == 429
+def test_login_ip_limit_gives_429(client, monkeypatch):
+    monkeypatch.setattr("app.routers.auth.LOGIN_IP_LIMIT", 4)
+    payload = {"email": "nobody%d@example.com", "password": "wrong123"}
+    codes = [client.post("/api/auth/login", json={**payload, "email": payload["email"] % i}).status_code for i in range(5)]
+    assert codes == [401] * 4 + [429]
 
 
 def test_protected_endpoints_require_token(client):

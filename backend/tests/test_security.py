@@ -72,3 +72,15 @@ def test_password_accepted(password):
 )
 def test_password_rejected(password, detail):
     assert password_problem(password) == detail
+
+
+def test_rate_limiter_exceeded_and_record():
+    now = [0.0]
+    limiter = RateLimiter(clock=lambda: now[0])
+    assert not limiter.exceeded("k", limit=2, window_seconds=60)
+    limiter.record("k")
+    limiter.record("k")
+    assert limiter.exceeded("k", limit=2, window_seconds=60)
+    assert not limiter.exceeded("other", limit=2, window_seconds=60)
+    now[0] = 61.0
+    assert not limiter.exceeded("k", limit=2, window_seconds=60)

@@ -16,6 +16,11 @@ load_dotenv(BACKEND_DIR / ".env")
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 PBKDF2_ITERATIONS = 600_000
 SESSION_TTL_SECONDS = 30 * 24 * 3600
+MAX_FAILED_ATTEMPTS = 5
+LOCK_MINUTES = 15
+# Неудачные попытки входа с одного IP за окно; выше порога блокировки учётной записи.
+LOGIN_IP_LIMIT = 30
+LOGIN_IP_WINDOW_SECONDS = 600
 MAX_STATE_BYTES = 512 * 1024
 REGISTER_LIMIT_PER_HOUR = int(os.getenv("REGISTER_LIMIT_PER_HOUR", "20"))
 # Пояс сервиса: «сегодня» и даты для пользователя; в БД время в UTC.

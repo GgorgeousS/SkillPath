@@ -113,7 +113,7 @@
     const me = await window.SkillPathAPI.me();
     if (me.error) {
       // 401 - токен недействителен; при сетевой ошибке токен оставляем, чтобы не разлогинить зря.
-      if (me.error.status === 401) window.SkillPathAPI.setToken('');
+      if ([401, 403].includes(me.error.status)) window.SkillPathAPI.setToken('');
       auth.ready = true;
       return;
     }
