@@ -249,3 +249,7 @@ html[data-theme] .btn:active:not(:disabled){transform:scale(.97)}
 .today-next li{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0;border-top:1px solid var(--border)}
 .today-next li:first-child{border-top:0}
 .today-next time{color:var(--muted);font-size:13px;white-space:nowrap}
+.admin-sheet { overflow-wrap: anywhere; }
+.admin-rows p { margin: var(--s1) 0; }
+.admin-rows .select { width: auto; max-width: 100%; }
+.admin-email { white-space: pre-wrap; }

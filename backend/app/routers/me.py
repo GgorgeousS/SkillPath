@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from ..config import MAX_STATE_BYTES
 from ..deps import db_error, get_pool, require_user
+from ..services import accounts
 from ..services.direction_matcher import DirectionMatcher
 
 log = logging.getLogger("skillpath.api")
@@ -132,4 +133,8 @@ def put_state(
 def delete_me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> None:
     # Сессии и состояние удаляются каскадом; в обратной связи account_id обнуляется.
     with pool.connection(timeout=5) as conn:
+        accounts.lock_admin_changes(conn)
+        row = accounts.locked_status(conn, user["id"])
+        if row and row[0] == "admin" and row[1] in ("active", "unconfirmed") and accounts.active_admins(conn) <= 1:
+            raise HTTPException(409, "Должен остаться хотя бы один администратор с доступом")
         conn.execute("DELETE FROM accounts WHERE id = %s", (user["id"],))

@@ -9,7 +9,7 @@ from psycopg_pool import ConnectionPool
 
 from . import config
 from .migrate import apply_migrations
-from .routers import assessments, auth, directions, directory, feedback, health, me, plans, skill_map
+from .routers import admin, assessments, auth, directions, directory, feedback, health, me, plans, skill_map
 from .security import RateLimiter
 
 
@@ -41,6 +41,6 @@ def create_app(database_url: Optional[str] = None) -> FastAPI:
         allow_headers=["Content-Type", "Authorization"],
     )
 
-    for module in (health, auth, me, feedback, directory, directions, assessments, skill_map, plans):
+    for module in (health, auth, admin, me, feedback, directory, directions, assessments, skill_map, plans):
         app.include_router(module.router)
     return app

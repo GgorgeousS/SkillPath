@@ -1,0 +1,136 @@
+from contextlib import contextmanager
+import os
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from psycopg_pool import ConnectionPool
+from pydantic import BaseModel
+
+from ..deps import get_pool, require_role
+from ..services import accounts, audit
+from ..services.notifier import EmailNotifier
+from ..services.reminders import ReminderService
+
+admin_only = require_role("admin")
+router = APIRouter(prefix="/api/admin", dependencies=[Depends(admin_only)])
+
+
+@router.get("/audit")
+def audit_log(
+    before: Optional[int] = Query(default=None, gt=0),
+    limit: int = Query(default=30, ge=1, le=100),
+    pool: ConnectionPool = Depends(get_pool),
+):
+    with pool.connection() as conn:
+        return {"items": audit.list_events(conn, before, limit)}
+
+
+@router.get("/users")
+def users(
+    q: str = Query(default="", max_length=254),
+    before: Optional[int] = Query(default=None, gt=0),
+    limit: int = Query(default=30, ge=1, le=100),
+    pool: ConnectionPool = Depends(get_pool),
+):
+    with pool.connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT a.id, a.email, a.name, a.role, s.code, a.locked_until
+            FROM accounts a JOIN statuses s ON s.id = a.status_id
+            WHERE (strpos(lower(a.email), lower(%s)) > 0 OR strpos(lower(a.name), lower(%s)) > 0)
+              AND a.id < COALESCE(%s, 9223372036854775807)
+            ORDER BY a.id DESC LIMIT %s
+            """,
+            (q.strip(), q.strip(), before, limit),
+        ).fetchall()
+    return {"items": [
+        dict(id=r[0], email=r[1], name=r[2], role=r[3], status=r[4], locked_until=r[5])
+        for r in rows
+    ]}
+
+
+class RoleChange(BaseModel):
+    role: Literal["user", "content_manager", "admin"]
+
+
+def change_account(conn, actor_id, account_id, action, role=None):
+    accounts.lock_admin_changes(conn)
+    actor = accounts.locked_status(conn, actor_id)
+    if not actor or actor[0] != "admin" or actor[1] not in ("active", "unconfirmed"):
+        raise HTTPException(403, "Недостаточно прав")
+    target = accounts.locked_status(conn, account_id)
+    if not target or target[1] == "deleted":
+        raise HTTPException(404, "Учётная запись не найдена")
+    try:
+        if action == "role":
+            accounts.set_role(conn, account_id, role, actor_id=actor_id)
+        elif action == "block" and target[1] != "blocked":
+            accounts.block_account(conn, account_id)
+            audit.record(conn, actor_id, "account.block", "account", account_id)
+        elif action == "unblock" and target[1] == "blocked":
+            accounts.unblock_account(conn, account_id)
+            audit.record(conn, actor_id, "account.unblock", "account", account_id)
+    except accounts.LastAdmin as exc:
+        raise HTTPException(409, "Должен остаться хотя бы один администратор с доступом") from exc
+
+
+@router.patch("/users/{account_id}/role", status_code=204)
+def set_role(account_id: int, body: RoleChange, user=Depends(admin_only), pool=Depends(get_pool)):
+    with pool.connection() as conn:
+        change_account(conn, user["id"], account_id, "role", body.role)
+
+
+@router.post("/users/{account_id}/block", status_code=204)
+def block(account_id: int, user=Depends(admin_only), pool=Depends(get_pool)):
+    with pool.connection() as conn:
+        change_account(conn, user["id"], account_id, "block")
+
+
+@router.post("/users/{account_id}/unblock", status_code=204)
+def unblock(account_id: int, user=Depends(admin_only), pool=Depends(get_pool)):
+    with pool.connection() as conn:
+        change_account(conn, user["id"], account_id, "unblock")
+
+
+@router.get("/emails")
+def emails(
+    before: Optional[int] = Query(default=None, gt=0),
+    limit: int = Query(default=30, ge=1, le=100),
+    pool=Depends(get_pool),
+):
+    demo = [address.strip().lower() for address in os.getenv("DEMO_EMAILS", "").split(",") if address.strip()]
+    with pool.connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, to_email, kind, created_at,
+                   CASE WHEN lower(to_email) = ANY(%s) THEN subject END,
+                   CASE WHEN lower(to_email) = ANY(%s) THEN body END
+            FROM email_outbox WHERE id < COALESCE(%s, 9223372036854775807)
+            ORDER BY id DESC LIMIT %s
+            """,
+            (demo, demo, before, limit),
+        ).fetchall()
+    return {"items": [
+        dict(id=r[0], to_email=r[1], kind=r[2], created_at=r[3], subject=r[4], body=r[5]) for r in rows
+    ]}
+
+
+class ReminderTransaction:
+    def __init__(self, conn):
+        self.conn = conn
+
+    @contextmanager
+    def connection(self, timeout=None):
+        with self.conn.transaction():
+            yield self.conn
+
+
+@router.post("/reminders/send")
+def send_reminders(user=Depends(admin_only), pool=Depends(get_pool)):
+    with pool.connection() as conn:
+        conn.execute("SELECT pg_advisory_xact_lock(73524, 2)")
+        transaction = ReminderTransaction(conn)
+        result = ReminderService(transaction).send_weekly_reminders(EmailNotifier(transaction))
+        counts = dict(sent=result.sent, skipped=result.skipped, failed=result.failed)
+        audit.record(conn, user["id"], "reminders.send", "email_outbox", details=counts)
+        return counts
