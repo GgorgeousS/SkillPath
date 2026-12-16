@@ -1,6 +1,6 @@
 # GAP-анализ: спецификация `docs/` ↔ код
 
-Первая версия - 07.12.2026 (этап 0). Обновлено 11.12.2026 после задач 1.0-1.4, 2.1, 3.1, 3.2 и 4.4 (код в `dev` и `main`, коммит b4bdb75); 14.12.2026 - после задачи 4.1 (ПЛ5, F4, R3, PlanBuilder, SkillAssessment). Проверено: `backend/app`, `backend/migrations`, `js/*.js`, `components/*.js`, `index.html`, конфиги деплоя; сверка с ПР1-ПР8.
+Первая версия - 07.12.2026 (этап 0). Раздел 5 сверен с кодом 16.12.2026 (после 4.3 и 9.20). Обновлено 11.12.2026 после задач 1.0-1.4, 2.1, 3.1, 3.2 и 4.4 (код в `dev` и `main`, коммит b4bdb75); 14.12.2026 - после задачи 4.1 (ПЛ5, F4, R3, PlanBuilder, SkillAssessment). Проверено: `backend/app`, `backend/migrations`, `js/*.js`, `components/*.js`, `index.html`, конфиги деплоя; сверка с ПР1-ПР8.
 
 Статусы: **да** - реализовано по спецификации; **частично** - есть, но с отличиями; **нет** - отсутствует. В столбце «Задача» - задача `ROADMAP.md`, которая закрывает остаток.
 
@@ -75,22 +75,22 @@
 |---|---|---|---|---|
 | Account | частично | таблица `accounts` (role, status_id, pd_consent_at), [routers/auth.py](../backend/app/routers/auth.py) | Вход, выход, регистрация есть; нет changePassword, confirm (в модели с 11.12), смены статусов. | 6.2, 6.3, 7.2 |
 | User : Account | частично | `accounts` (study_pace, reminders_on, target_direction_id, target_position_id), `user_interest_area` | selectAreas и setTargetDirection - `PUT /api/me/direction` (2.1); deleteAccount - `DELETE /api/me`. setTarget, updateProfile нет; имя дублируется в `user_state`. | 4.1, 7.2 |
-| ContentManager, Administrator | нет | `accounts.role` | Роли есть в данных, операций нет. | 6.4, 8.1, 8.2 |
+| ContentManager, Administrator | нет | `accounts.role` | Роли есть в данных, проверок прав и операций нет. | 6.4, 8.1, 8.2 |
 | Direction | да | `directions` (code, entry_threshold, demand, version, status_id) | publish() как операции нет. | 8.1 |
 | InterestArea | да | `interest_areas`, `direction_interest_area` | - | - |
 | Skill | да | `skills` (section, weight, hours_per_level, description), `skill_prerequisite`, `skill_material` | - | - |
 | Position | да | `positions` (direction_id) | - | - |
 | SkillRequirement | да | `skill_requirements` (required_level, mandatory) | - | - |
-| Material | частично | `materials` (type, url, difficulty, status_id) | Нет языка и длительности (КМ2), archive() нет. | 7.1, 8.1 |
+| Material | частично | `materials` (type, url, difficulty, status_id) | Нет языка и длительности (КМ2), archive() нет; 118 материалов добавлено в 9.20. | 7.1, 8.1 |
 | SkillAssessment | да | `skill_assessments`, [services/assessments.py](../backend/app/services/assessments.py) | saveAnswer, complete, история; getGaps - `SkillAssessment.get_gaps` в PlanBuilder (4.1). | - |
 | AssessmentAnswer | да | `assessment_answers` (level 0-3) | Старая шкала `no/mid/yes` удалена в 3.3. | - |
-| CareerPlan, PlanStep | частично | таблицы `career_plans`, `plan_steps`, `plan_step_material`; план на клиенте в [Plan.js](../components/Plan.js) | Таблицы не используются; операции activate, archive, recalculate, getProgress, markDone - нет. | 4.1-4.3 |
-| Status | да | `statuses` | Используется для учётных записей, направлений, материалов, оценок; для планов - в 4.2. | 4.2 |
+| CareerPlan, PlanStep | да | таблицы `career_plans`, `plan_steps`, `plan_step_material`, [services/plans.py](../backend/app/services/plans.py) | Построение и сохранение (activate, archive), recalculate, getProgress, markDone - на backend (4.1-4.3); экран плана - [Plan.js](../components/Plan.js). | - |
+| Status | да | `statuses` | Используется для учётных записей, направлений, материалов, оценок и планов. | - |
 | DirectionMatcher | да | [direction_matcher.py](../backend/app/services/direction_matcher.py) | - | - |
 | ReadinessCalculator | да | [readiness.py](../backend/app/services/readiness.py) | Используется при завершении оценки и на карте навыков. | - |
 | PlanBuilder | да | [plan_builder.py](../backend/app/services/plan_builder.py) | На backend по `05-interactions.md`; «сегодня» - параметр build. | - |
 | Notifier, EmailNotifier | да | [notifier.py](../backend/app/services/notifier.py) | Атрибута smtpHost нет: реальной отправки в MVP нет, SMTP на Render free закрыт (`07-components.md`). | - |
-| ReminderService | да | [reminders.py](../backend/app/services/reminders.py) | Не вызывается: кнопка - 8.2. | 8.2 |
+| ReminderService | да | [reminders.py](../backend/app/services/reminders.py) | Письмо об активации плана отправляется при сохранении; запуск напоминаний вручную (кнопка) - 8.2. | 8.2 |
 
 ## 6. Расхождения со спецификацией ПР и решения
 
