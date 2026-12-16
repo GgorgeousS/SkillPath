@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from ..config import EMAIL_PATTERN, LOGIN_IP_LIMIT, LOGIN_IP_WINDOW_SECONDS, REGISTER_LIMIT_PER_HOUR, SESSION_TTL_SECONDS
 from ..deps import db_error, get_pool, require_user, user_json
 from ..services import login_guard
-from ..security import DUMMY_HASH, client_ip, hash_password, password_problem, token_hash, verify_password
+from ..security import DUMMY_HASH, client_ip, hash_password, needs_rehash, password_problem, token_hash, verify_password
 
 log = logging.getLogger("skillpath.api")
 router = APIRouter(prefix="/api/auth")
@@ -107,6 +107,12 @@ def login(body: LoginIn, request: Request, pool: ConnectionPool = Depends(get_po
                     outcome = HTTPException(status_code=403, detail="Учётная запись заблокирована")
                 else:
                     login_guard.succeed(conn, row[0])
+                    if needs_rehash(row[3]):
+                        # условие по старому хешу: смена пароля параллельным запросом не затирается
+                        conn.execute(
+                            "UPDATE accounts SET password_hash = %s WHERE id = %s AND password_hash = %s",
+                            (hash_password(body.password), row[0], row[3]),
+                        )
                     token = create_session(conn, row[0])
     except Exception:
         log.exception("Database error")

@@ -1,16 +1,18 @@
-"""Пароли, токены сессий и ограничение частоты запросов."""
+"""Пароли (Argon2id), токены сессий и ограничение частоты запросов."""
 
 import hashlib
 import hmac
-import os
 import re
+import threading
 import time
 from collections import defaultdict, deque
 from typing import Callable, Deque, Dict, Optional
 
+from argon2 import PasswordHasher, Type
+from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import HTTPException, Request
 
-from .config import PBKDF2_ITERATIONS
+from .config import ARGON2_MEMORY_KIB, ARGON2_PARALLELISM, ARGON2_TIME_COST, HASH_CONCURRENCY
 
 
 PASSWORD_MIN_LENGTH = 8
@@ -27,21 +29,45 @@ def password_problem(password: str) -> Optional[str]:
     return None
 
 
+_hasher = PasswordHasher(
+    time_cost=ARGON2_TIME_COST, memory_cost=ARGON2_MEMORY_KIB, parallelism=ARGON2_PARALLELISM, type=Type.ID
+)
+# Расчёт хеша держит память; лишние запросы ждут очереди, а не занимают память сервера.
+_hash_slots = threading.BoundedSemaphore(HASH_CONCURRENCY)
+
+
 def hash_password(password: str) -> str:
-    salt = os.urandom(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS)
-    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt.hex()}${digest.hex()}"
+    with _hash_slots:
+        return _hasher.hash(password)
+
+
+def _verify_pbkdf2(password: str, stored: str) -> bool:
+    algo, iterations, salt_hex, digest_hex = stored.split("$")
+    if algo != "pbkdf2_sha256":
+        return False
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iterations))
+    return hmac.compare_digest(digest, bytes.fromhex(digest_hex))
 
 
 def verify_password(password: str, stored: str) -> bool:
+    """Проверяет Argon2id и старые хеши PBKDF2-SHA256 (до задачи 6.1)."""
     try:
-        algo, iterations, salt_hex, digest_hex = stored.split("$")
-        if algo != "pbkdf2_sha256":
-            return False
-        digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iterations))
-        return hmac.compare_digest(digest, bytes.fromhex(digest_hex))
-    except Exception:
+        with _hash_slots:
+            if stored.startswith("$argon2"):
+                return _hasher.verify(stored, password)
+            return _verify_pbkdf2(password, stored)
+    except (VerificationError, InvalidHashError, ValueError):
         return False
+
+
+def needs_rehash(stored: str) -> bool:
+    """Старый PBKDF2 или Argon2 с другими параметрами: хеш обновляется при успешном входе."""
+    if not stored.startswith("$argon2"):
+        return True
+    try:
+        return _hasher.check_needs_rehash(stored)
+    except InvalidHashError:
+        return True
 
 
 # Для несуществующего email проверяем пароль против «пустышки», чтобы время ответа не выдавало,

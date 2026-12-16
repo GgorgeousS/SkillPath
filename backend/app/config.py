@@ -14,7 +14,12 @@ MIGRATIONS_DIR = BACKEND_DIR / "migrations"
 load_dotenv(BACKEND_DIR / ".env")
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
-PBKDF2_ITERATIONS = 600_000
+# Argon2id по рекомендации OWASP (19 МиБ, 2 прохода, 1 поток); PBKDF2 нужен только для старых хешей.
+ARGON2_MEMORY_KIB = int(os.getenv("ARGON2_MEMORY_KIB", "19456"))
+ARGON2_TIME_COST = 2
+ARGON2_PARALLELISM = 1
+# Одновременных расчётов хеша: каждый держит в памяти ARGON2_MEMORY_KIB, на бесплатном Render памяти немного.
+HASH_CONCURRENCY = int(os.getenv("HASH_CONCURRENCY", "2"))
 SESSION_TTL_SECONDS = 30 * 24 * 3600
 MAX_FAILED_ATTEMPTS = 5
 LOCK_MINUTES = 15
