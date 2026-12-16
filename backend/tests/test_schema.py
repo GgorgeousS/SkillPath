@@ -22,6 +22,7 @@ DOMAIN_TABLES = {
 }
 
 EXPECTED_STATUSES = {
+    ("ticket", "new"), ("ticket", "in_progress"), ("ticket", "closed"),
     ("account", "unconfirmed"), ("account", "active"), ("account", "blocked"), ("account", "deleted"),
     ("direction", "draft"), ("direction", "published"), ("direction", "archived"),
     ("material", "draft"), ("material", "published"), ("material", "archived"),

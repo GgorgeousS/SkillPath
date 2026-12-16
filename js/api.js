@@ -122,6 +122,8 @@
       '/api/admin/users/' + id + '/' + action,
       action === 'role' ? { role } : undefined,
     ),
+    myTickets: (params) => request('GET', '/api/me/tickets?' + params),
+    adminTicket: (id, body) => request('PATCH', '/api/admin/tickets/' + id, body),
     adminReminders: () => request('POST', '/api/admin/reminders/send'),
     me: () => request('GET', '/api/me'),
     getState: () => request('GET', '/api/me/state'),

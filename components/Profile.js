@@ -28,6 +28,37 @@
     },
     setup() {
       const router = VueRouter.useRouter();
+      const route = VueRouter.useRoute();
+      const ticketStatuses = { new: 'Новое', in_progress: 'В работе', closed: 'Закрыто' };
+      const tickets = Vue.ref([]);
+      const ticketError = Vue.ref('');
+      const ticketsLoading = Vue.ref(false);
+      const moreTickets = Vue.ref(false);
+      const ticketsSection = Vue.ref(null);
+
+      async function loadTickets(append = false) {
+        if (ticketsLoading.value) return;
+        ticketsLoading.value = true;
+        ticketError.value = '';
+        const params = new URLSearchParams({ limit: 20 });
+        if (append) params.set('before', tickets.value[tickets.value.length - 1].id);
+        try {
+          const result = await SkillPathAPI.myTickets(params);
+          if (result.error) {
+            ticketError.value = result.error.message;
+            return;
+          }
+          tickets.value = append ? tickets.value.concat(result.data.items) : result.data.items;
+          moreTickets.value = result.data.items.length === 20;
+        } finally {
+          ticketsLoading.value = false;
+        }
+      }
+
+      Vue.onMounted(() => {
+        loadTickets();
+        if (route.query.section === 'tickets') ticketsSection.value?.focus();
+      });
       const state = SkillPathStore.state;
       const auth = SkillPathAuth.auth;
       const D = window.SkillPathDirections;
@@ -124,6 +155,7 @@
       return {
         state, auth, PERSONAS, displayName, directionKey, role, readiness, figures, nextAction,
         chart, history, assessmentsError, syncText, busy, error, logout, deleteAccount,
+        ticketStatuses, tickets, ticketError, ticketsLoading, moreTickets, ticketsSection, loadTickets,
       };
     },
     template: `
@@ -159,6 +191,27 @@
             <ol class="log" tabindex="0">
               <li v-for="(e, i) in history" :key="i"><span>{{ e.text }}</span><time>{{ e.when }}</time></li>
             </ol>
+          </section>
+
+          <section class="sheet tickets-sheet" aria-labelledby="cab-tickets" tabindex="-1" ref="ticketsSection">
+            <h2 class="sheet__title" id="cab-tickets">Мои обращения</h2>
+            <router-link class="btn btn-quiet" to="/support">Написать в поддержку</router-link>
+            <p v-if="ticketsLoading" role="status">Загружаем обращения…</p>
+            <p v-if="ticketError" class="form-error" role="alert">{{ ticketError }}</p>
+            <button v-if="ticketError" class="btn btn-quiet" type="button" @click="loadTickets()">Повторить</button>
+            <p v-if="!tickets.length && !ticketsLoading && !ticketError">У вас пока нет обращений.</p>
+            <ul v-if="tickets.length" class="rows admin-rows">
+              <li v-for="ticket in tickets" :key="ticket.id">
+                <details>
+                  <summary>№ {{ ticket.id }} · {{ ticket.subject }} · {{ ticketStatuses[ticket.status] }}</summary>
+                  <p class="admin-email">{{ ticket.message }}</p>
+                  <h3 v-if="ticket.answer">Ответ поддержки</h3>
+                  <p v-if="ticket.answer" class="admin-email">{{ ticket.answer }}</p>
+                  <p v-else>Ответа пока нет.</p>
+                </details>
+              </li>
+            </ul>
+            <button v-if="moreTickets" class="btn btn-quiet" type="button" :disabled="ticketsLoading" @click="loadTickets(true)">Показать ещё</button>
           </section>
 
           <section aria-labelledby="cab-data">
