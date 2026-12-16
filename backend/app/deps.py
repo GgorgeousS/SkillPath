@@ -1,7 +1,7 @@
 """Общие зависимости маршрутов: пул БД и текущий пользователь."""
 
 import logging
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from fastapi import Depends, Header, HTTPException, Request
 from psycopg_pool import ConnectionPool
@@ -20,14 +20,14 @@ def get_pool(request: Request) -> ConnectionPool:
 
 
 def user_json(row: Tuple[Any, ...]) -> Dict[str, Any]:
-    return {"id": row[0], "email": row[1], "name": row[2]}
+    return {"id": row[0], "email": row[1], "name": row[2], "role": row[3]}
 
 
 def user_by_token(pool: ConnectionPool, token: str) -> Optional[Tuple[Any, ...]]:
     with pool.connection(timeout=5) as conn:
         return conn.execute(
             """
-            SELECT u.id, u.email, u.name
+            SELECT u.id, u.email, u.name, u.role
             FROM sessions s JOIN accounts u ON u.id = s.account_id
             WHERE s.token_hash = %s AND s.expires_at > now()
             """,
@@ -52,3 +52,14 @@ def require_user(
     user = user_json(row)
     user["token"] = token
     return user
+
+
+def require_role(*roles: str) -> Callable[..., Dict[str, Any]]:
+    """Пускает только перечисленные роли: администратор в разделы контент-менеджера не проходит (ПР3)."""
+
+    def check(user: Dict[str, Any] = Depends(require_user)) -> Dict[str, Any]:
+        if user["role"] not in roles:
+            raise HTTPException(status_code=403, detail="Недостаточно прав")
+        return user
+
+    return check

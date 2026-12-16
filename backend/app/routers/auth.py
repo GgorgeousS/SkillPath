@@ -55,7 +55,7 @@ def register(body: RegisterIn, request: Request, pool: ConnectionPool = Depends(
                 """
                 INSERT INTO accounts (email, name, password_hash, status_id, pd_consent_at)
                 VALUES (%s, %s, %s, (SELECT id FROM statuses WHERE entity_type = 'account' AND code = 'active'), now())
-                RETURNING id, email, name
+                RETURNING id, email, name, role
                 """,
                 (email, body.name.strip(), hash_password(body.password)),
             ).fetchone()
@@ -77,7 +77,7 @@ def login(body: LoginIn, request: Request, pool: ConnectionPool = Depends(get_po
     try:
         with pool.connection(timeout=5) as conn:
             row = conn.execute(
-                "SELECT id, email, name, password_hash FROM accounts WHERE lower(email) = %s", (email,)
+                "SELECT id, email, name, password_hash, role FROM accounts WHERE lower(email) = %s", (email,)
             ).fetchone()
             ok = verify_password(body.password, row[3] if row else DUMMY_HASH)
             if not row or not ok:
@@ -89,7 +89,7 @@ def login(body: LoginIn, request: Request, pool: ConnectionPool = Depends(get_po
         log.exception("Database error")
         raise db_error()
     limiter.reset(key)
-    return {"token": token, "user": user_json(row[:3])}
+    return {"token": token, "user": user_json((row[0], row[1], row[2], row[4]))}
 
 
 @router.post("/logout", status_code=204, response_class=Response, response_model=None)
