@@ -39,6 +39,7 @@
       const form = Vue.reactive({
         name: state.profile.name || (auth.user ? auth.user.name : ''),
         email: (auth.user && auth.user.email) || state.profile.email || '',
+        subject: '',
         message: '',
       });
       const status = Vue.ref({ type: 'idle', message: '' });
@@ -46,13 +47,13 @@
 
       const canSend = Vue.computed(() => {
         const email = form.email.trim();
-        return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && form.message.trim().length >= 5;
+        return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && form.subject.trim().length >= 3 && form.message.trim().length >= 5;
       });
 
       async function send() {
         status.value = { type: 'idle', message: '' };
         if (!canSend.value) {
-          status.value = { type: 'error', message: 'Укажите email и сообщение (не короче 5 символов).' };
+          status.value = { type: 'error', message: 'Укажите email, тему (от 3 символов) и сообщение (от 5 символов).' };
           return;
         }
         if (!SkillPathAPI.isConfigured()) {
@@ -65,13 +66,15 @@
           const res = await SkillPathAPI.sendFeedback({
             name: form.name.trim() || 'Аноним',
             email: form.email.trim(),
+            subject: form.subject.trim(),
             message: form.message.trim(),
           });
           if (res.error) {
             status.value = { type: 'error', message: 'Не удалось отправить сообщение: ' + res.error.message };
             return;
           }
-          status.value = { type: 'success', message: 'Спасибо! Сообщение отправлено, мы свяжемся с вами по email.' };
+          status.value = { type: 'success', message: 'Обращение № ' + res.data.id + ' принято. Статус: «Новое».' };
+          form.subject = '';
           form.message = '';
         } catch (e) {
           status.value = { type: 'error', message: e.message || String(e) };
@@ -80,7 +83,7 @@
         }
       }
 
-      return { FAQ, form, status, isSending, send };
+      return { FAQ, form, status, isSending, send, auth };
     },
     template: `
       <main class="page" id="main">
@@ -109,12 +112,17 @@
                 <input id="fb-email" class="input" type="email" autocomplete="email" v-model="form.email" placeholder="you@example.com" />
               </div>
               <div class="field">
+                <label class="label" for="fb-subject">Тема</label>
+                <input id="fb-subject" class="input" type="text" maxlength="120" v-model="form.subject" />
+              </div>
+              <div class="field">
                 <label class="label" for="fb-msg">Сообщение</label>
-                <textarea id="fb-msg" class="input textarea" rows="5" v-model="form.message"></textarea>
+                <textarea id="fb-msg" class="input textarea" rows="5" maxlength="2000" v-model="form.message"></textarea>
               </div>
 
               <div v-if="status.type !== 'idle'" class="note" :class="status.type" :role="status.type === 'error' ? 'alert' : 'status'">
                 {{ status.message }}
+                <router-link v-if="status.type === 'success' && auth.user" :to="{ path: '/profile', query: { section: 'tickets' } }">Мои обращения</router-link>
               </div>
 
               <div class="view__actions">

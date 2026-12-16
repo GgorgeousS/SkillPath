@@ -1,14 +1,17 @@
-﻿(function () {
+(function () {
   'use strict';
 
   const roles = { user: 'Пользователь', content_manager: 'Контент-менеджер', admin: 'Администратор' };
   const statuses = { active: 'Активна', unconfirmed: 'Не подтверждена', blocked: 'Заблокирована', deleted: 'Удалена' };
-  const sections = { users: 'Пользователи', emails: 'Письма', audit: 'Аудит' };
+  const ticketStatuses = { new: 'Новое', in_progress: 'В работе', closed: 'Закрыто' };
+  const sections = { users: 'Пользователи', tickets: 'Обращения', emails: 'Письма', audit: 'Аудит' };
   const actions = {
     'account.role': 'Смена роли',
     'account.block': 'Блокировка',
     'account.unblock': 'Разблокировка',
     'reminders.send': 'Запуск напоминаний',
+    'ticket.status': 'Статус обращения',
+    'ticket.reply': 'Ответ на обращение',
   };
 
   window.SkillPathComponents.Admin = {
@@ -16,6 +19,7 @@
       const api = window.SkillPathAPI;
       const section = Vue.ref('users');
       const query = Vue.ref('');
+      const ticketStatus = Vue.ref('');
       const appliedQuery = Vue.ref('');
       const rows = Vue.ref([]);
       const loading = Vue.ref(false);
@@ -36,6 +40,7 @@
         }
         const params = new URLSearchParams({ limit: pageSize });
         if (section.value === 'users') params.set('q', appliedQuery.value);
+        if (section.value === 'tickets' && ticketStatus.value) params.set('status', ticketStatus.value);
         if (append) params.set('before', rows.value[rows.value.length - 1].id);
         const result = await api.adminList(section.value, params);
         if (id !== requestId) return;
@@ -45,7 +50,7 @@
           return;
         }
         const items = result.data.items;
-        rows.value = rows.value.concat(items.map((item) => ({ ...item, newRole: item.role })));
+        rows.value = rows.value.concat(items.map((item) => ({ ...item, newRole: item.role, draftAnswer: '' })));
         hasMore.value = items.length === pageSize;
       }
 
@@ -82,6 +87,13 @@
         perform(() => api.adminChange(row.id, action, row.newRole), () => 'Изменение сохранено.');
       }
 
+      function updateTicket(row, status) {
+        const answer = status === 'closed' ? row.draftAnswer.trim() : null;
+        if (status === 'closed' && !answer) return;
+        perform(() => api.adminTicket(row.id, { status, answer }), () =>
+          status === 'closed' ? 'Ответ сохранён. Обращение закрыто.' : 'Обращение взято в работу.');
+      }
+
       function reminders() {
         if (!window.confirm('Запустить подготовку еженедельных напоминаний?')) return;
         perform(api.adminReminders, (result) =>
@@ -98,7 +110,8 @@
       }
       Vue.onMounted(load.bind(null, false));
       return { roles, statuses, sections, actions, section, query, rows, loading, busy,
-        error, notice, hasMore, open, search, load, change, reminders, stamp, detail };
+        error, notice, hasMore, open, search, load, change, reminders, stamp, detail,
+        ticketStatuses, ticketStatus, updateTicket };
     },
     template: `
       <main class="page" id="main">
@@ -114,6 +127,13 @@
             <input id="admin-search" type="search" class="input" v-model="query" maxlength="254" />
             <button type="submit" class="btn btn-primary" :disabled="busy">Найти</button>
           </form>
+          <div v-if="section === 'tickets'" class="view__actions">
+            <label for="admin-ticket-status">Статус</label>
+            <select id="admin-ticket-status" class="select" v-model="ticketStatus" @change="load()" :disabled="busy">
+              <option value="">Все</option>
+              <option v-for="(label, code) in ticketStatuses" :key="code" :value="code">{{ label }}</option>
+            </select>
+          </div>
           <div v-if="section === 'emails'" class="view__actions">
             <button type="button" class="btn btn-primary" :disabled="busy" @click="reminders">Отправить напоминания сейчас</button>
           </div>
@@ -136,6 +156,25 @@
                     <button class="btn btn-quiet" type="button" :disabled="busy"
                       @click="change(row, row.status === 'blocked' ? 'unblock' : 'block')">{{ row.status === 'blocked' ? 'Разблокировать' : 'Заблокировать' }}</button>
                   </div>
+                </template>
+                <template v-else-if="section === 'tickets'">
+                  <strong>№ {{ row.id }} · {{ row.subject }}</strong>
+                  <p>{{ ticketStatuses[row.status] }} · {{ stamp(row.created_at) }}</p>
+                  <p>{{ row.name }} · {{ row.email }}</p>
+                  <p class="admin-email">{{ row.message }}</p>
+                  <button v-if="row.status === 'new'" type="button" class="btn btn-quiet"
+                    :disabled="busy" @click="updateTicket(row, 'in_progress')">Взять в работу</button>
+                  <form v-else-if="row.status === 'in_progress'" @submit.prevent="updateTicket(row, 'closed')">
+                    <div class="field">
+                      <label class="label" :for="'ticket-answer-' + row.id">Ответ на обращение № {{ row.id }}</label>
+                      <textarea :id="'ticket-answer-' + row.id" class="input textarea" rows="4" maxlength="4000" required v-model="row.draftAnswer"></textarea>
+                    </div>
+                    <button class="btn btn-primary" type="submit" :disabled="busy || !row.draftAnswer.trim()">Ответить и закрыть</button>
+                  </form>
+                  <template v-else-if="row.answer">
+                    <strong>Ответ</strong>
+                    <p class="admin-email">{{ row.answer }}</p>
+                  </template>
                 </template>
                 <template v-else-if="section === 'emails'">
                   <strong>{{ row.to_email }}</strong>

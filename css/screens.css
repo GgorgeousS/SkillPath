@@ -253,3 +253,4 @@ html[data-theme] .btn:active:not(:disabled){transform:scale(.97)}
 .admin-rows p { margin: var(--s1) 0; }
 .admin-rows .select { width: auto; max-width: 100%; }
 .admin-email { white-space: pre-wrap; }
+.tickets-sheet { overflow-wrap: anywhere; }

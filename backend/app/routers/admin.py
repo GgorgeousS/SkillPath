@@ -4,10 +4,10 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg_pool import ConnectionPool
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 from ..deps import get_pool, require_role
-from ..services import accounts, audit
+from ..services import accounts, audit, tickets
 from ..services.notifier import EmailNotifier
 from ..services.reminders import ReminderService
 
@@ -134,3 +134,41 @@ def send_reminders(user=Depends(admin_only), pool=Depends(get_pool)):
         counts = dict(sent=result.sent, skipped=result.skipped, failed=result.failed)
         audit.record(conn, user["id"], "reminders.send", "email_outbox", details=counts)
         return counts
+
+
+TicketStatus = Literal["new", "in_progress", "closed"]
+
+
+class TicketChange(BaseModel):
+    status: TicketStatus
+    answer: Optional[str] = Field(default=None, min_length=1, max_length=4000)
+
+    @field_validator("answer", mode="before")
+    @classmethod
+    def trim_answer(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+@router.get("/tickets")
+def list_tickets(
+    status: Optional[TicketStatus] = None,
+    before: Optional[int] = Query(default=None, gt=0),
+    limit: int = Query(default=30, ge=1, le=100),
+    pool=Depends(get_pool),
+):
+    with pool.connection() as conn:
+        return {"items": tickets.list_tickets(conn, status=status, before=before, limit=limit)}
+
+
+@router.patch("/tickets/{ticket_id}", status_code=204)
+def update_ticket(ticket_id: int, body: TicketChange, user=Depends(admin_only), pool=Depends(get_pool)):
+    try:
+        with pool.connection() as conn:
+            actor = accounts.locked_status(conn, user["id"])
+            if not actor or actor[0] != "admin" or actor[1] not in ("active", "unconfirmed"):
+                raise HTTPException(403, "Недостаточно прав")
+            tickets.update_ticket(conn, ticket_id, user["id"], body.status, body.answer)
+    except tickets.TicketNotFound as exc:
+        raise HTTPException(404, "Обращение не найдено") from exc
+    except tickets.InvalidTicketTransition as exc:
+        raise HTTPException(409, "Сначала возьмите обращение в работу, затем отправьте ответ для закрытия.") from exc
