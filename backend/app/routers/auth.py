@@ -88,7 +88,7 @@ def login(body: LoginIn, request: Request, pool: ConnectionPool = Depends(get_po
                 """
                 SELECT a.id, a.email, a.name, a.password_hash, a.role, s.code,
                        GREATEST(0, CEIL(EXTRACT(EPOCH FROM (a.locked_until - now())) / 60))::int
-                FROM accounts a JOIN statuses s ON s.id = a.status_id WHERE lower(a.email) = %s
+                FROM accounts a JOIN statuses s ON s.id = a.status_id WHERE lower(a.email) = %s FOR UPDATE OF a
                 """,
                 (email,),
             ).fetchone()
