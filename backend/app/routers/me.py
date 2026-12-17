@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
@@ -11,6 +11,7 @@ from ..config import MAX_STATE_BYTES
 from ..deps import db_error, get_pool, require_user
 from ..services import accounts
 from ..services.direction_matcher import DirectionMatcher
+from ..security import hash_password, password_problem, token_hash, verify_password
 
 log = logging.getLogger("skillpath.api")
 router = APIRouter(prefix="/api/me")
@@ -25,13 +26,63 @@ class DirectionIn(BaseModel):
     area_ids: Optional[List[int]] = Field(default=None, max_length=50)
 
 
+class ProfileIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    reminders_on: bool
+
+
+class PasswordIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
+
+
+def lock_session_account(conn, user):
+    row = conn.execute("SELECT password_hash FROM accounts WHERE id = %s FOR UPDATE", (user["id"],)).fetchone()
+    valid = conn.execute(
+        "SELECT 1 FROM sessions WHERE account_id = %s AND token_hash = %s AND expires_at > now()",
+        (user["id"], token_hash(user["token"])),
+    ).fetchone()
+    if not row or not valid:
+        raise HTTPException(401, "Сессия истекла, войдите снова")
+    return row[0]
+
+
+@router.put("/profile")
+def put_profile(body: ProfileIn, user=Depends(require_user), pool=Depends(get_pool)):
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(422, "Укажите имя")
+    with pool.connection(timeout=5) as conn:
+        lock_session_account(conn, user)
+        conn.execute("UPDATE accounts SET name = %s, reminders_on = %s WHERE id = %s",
+                     (name, body.reminders_on, user["id"]))
+    return {"name": name, "reminders_on": body.reminders_on}
+
+
+@router.post("/password")
+def change_password(body: PasswordIn, request: Request, user=Depends(require_user), pool=Depends(get_pool)):
+    request.app.state.limiter.hit("change-password:" + str(user["id"]), 5, 600)
+    problem = password_problem(body.password)
+    if problem:
+        raise HTTPException(422, problem)
+    with pool.connection(timeout=5) as conn:
+        old_hash = lock_session_account(conn, user)
+        if not verify_password(body.current_password, old_hash):
+            raise HTTPException(400, "Текущий пароль неверен")
+        conn.execute("UPDATE accounts SET password_hash = %s WHERE id = %s", (hash_password(body.password), user["id"]))
+        conn.execute("DELETE FROM sessions WHERE account_id = %s AND token_hash <> %s",
+                     (user["id"], token_hash(user["token"])))
+        conn.execute("DELETE FROM account_tokens WHERE account_id = %s AND purpose = 'reset_password'", (user["id"],))
+    return {"message": "Пароль изменён. Остальные сессии завершены."}
+
+
 @router.get("")
 def me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
     try:
         with pool.connection(timeout=5) as conn:
             direction = conn.execute(
                 """
-                SELECT d.code, p.code, a.study_pace FROM accounts a
+                SELECT d.code, p.code, a.study_pace, a.reminders_on, a.email_verified_at FROM accounts a
                 LEFT JOIN directions d ON d.id = a.target_direction_id
                 LEFT JOIN positions p ON p.id = a.target_position_id
                 WHERE a.id = %s
@@ -52,6 +103,8 @@ def me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depe
         "target_direction": direction[0] if direction else None,
         "target_position": direction[1] if direction else None,
         "study_pace": direction[2] if direction else None,
+        "reminders_on": direction[3] if direction else False,
+        "email_verified": bool(direction and direction[4]),
         "interest_areas": [r[0] for r in areas],
     }
 
@@ -111,6 +164,8 @@ def get_state(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool
 def put_state(
     body: StateIn, user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)
 ) -> Dict[str, Any]:
+    # Персональные данные профиля больше не дублируются в произвольном состоянии.
+    body.state.pop("profile", None)
     if len(json.dumps(body.state, ensure_ascii=False)) > MAX_STATE_BYTES:
         raise HTTPException(status_code=413, detail="Слишком большой объём данных")
     try:

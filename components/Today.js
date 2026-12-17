@@ -34,7 +34,7 @@
         SkillPathStore.loadActivePlan();
       });
 
-      const name = Vue.computed(() => (state.profile.name || (auth.user && auth.user.name) || '').trim());
+      const name = Vue.computed(() => ((auth.user && auth.user.name) || '').trim());
       const plan = Vue.computed(() => active.data);
       const progress = Vue.computed(() => (plan.value ? plan.value.progress : null));
       const hasDirection = Vue.computed(() => !!state.selected_direction);

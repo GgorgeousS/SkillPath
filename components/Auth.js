@@ -3,14 +3,6 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
-  const PERSONAS = [
-    { value: 'student', label: 'Студент IT-специальности' },
-    { value: 'junior', label: 'Выпускник / джун' },
-    { value: 'switcher', label: 'Перехожу в IT' },
-    { value: 'specialist', label: 'Специалист (карьерный рост)' },
-  ];
-
-  // Как на backend (ГС1): хотя бы одна буква (латиница или кириллица) и одна цифра.
   const PASSWORD_LETTER = /[A-Za-zА-Яа-яЁё]/;
   const PASSWORD_DIGIT = /[0-9]/;
 
@@ -27,7 +19,7 @@
       const router = VueRouter.useRouter();
       const Auth = window.SkillPathAuth;
 
-      const form = Vue.reactive({ name: '', email: '', password: '', persona_type: 'student', pd_consent: false });
+      const form = Vue.reactive({ name: '', email: '', password: '', pd_consent: false });
       const showPassword = Vue.ref(false);
       const loading = Vue.ref(false);
       const error = Vue.ref('');
@@ -85,7 +77,7 @@
         }
       }
 
-      return { PERSONAS, form, showPassword, loading, error, isRegister, setMode, submit };
+      return { form, showPassword, loading, error, isRegister, setMode, submit };
     },
     template: `
       <main class="page auth-page" id="main">
@@ -119,13 +111,6 @@
               </div>
               <span class="small" id="a-pass-hint" v-if="isRegister">Не меньше 8 символов, буквы и цифры. Пароль хранится на сервере только в зашифрованном виде.</span>
             </div>
-            <div class="field" v-if="isRegister">
-              <label class="label" for="a-persona">Кто вы</label>
-              <select id="a-persona" class="select" v-model="form.persona_type">
-                <option v-for="p in PERSONAS" :key="p.value" :value="p.value">{{ p.label }}</option>
-              </select>
-            </div>
-
             <div class="field auth__consent" v-if="isRegister">
               <input id="a-consent" type="checkbox" v-model="form.pd_consent" />
               <label for="a-consent" class="small">
@@ -143,6 +128,7 @@
             </div>
           </form>
 
+          <p v-if="!isRegister" class="small"><router-link to="/forgot-password">Забыли пароль?</router-link></p>
           <p class="small auth__switch">
             <template v-if="isRegister">Уже есть аккаунт? <button type="button" class="link-btn" @click="setMode('login')">Войти</button></template>
             <template v-else>Впервые здесь? <button type="button" class="link-btn" @click="setMode('register')">Создать аккаунт</button></template>

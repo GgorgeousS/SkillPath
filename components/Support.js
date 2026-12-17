@@ -33,12 +33,11 @@
   window.SkillPathComponents.Support = {
     name: 'Support',
     setup() {
-      const state = SkillPathStore.state;
 
       const auth = SkillPathAuth.auth;
       const form = Vue.reactive({
-        name: state.profile.name || (auth.user ? auth.user.name : ''),
-        email: (auth.user && auth.user.email) || state.profile.email || '',
+        name: (auth.user ? auth.user.name : ''),
+        email: (auth.user && auth.user.email) || '',
         subject: '',
         message: '',
       });

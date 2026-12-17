@@ -3,13 +3,6 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
-  const PERSONAS = [
-    { value: 'student', label: 'Студент IT-специальности' },
-    { value: 'junior', label: 'Выпускник / джун' },
-    { value: 'switcher', label: 'Перехожу в IT' },
-    { value: 'specialist', label: 'Специалист (карьерный рост)' },
-  ];
-
   const SYNC_TEXT = {
     idle: '',
     saving: 'Сохраняем…',
@@ -66,7 +59,7 @@
       const activePlan = SkillPathStore.activePlan;
       const time = window.SkillPathTime;
 
-      const displayName = Vue.computed(() => (state.profile.name || (auth.user && auth.user.name) || '').trim());
+      const displayName = Vue.computed(() => ((auth.user && auth.user.name) || '').trim());
       const directionKey = Vue.computed(() => state.selected_direction || '');
 
       const assessments = Vue.ref([]);
@@ -131,6 +124,50 @@
       const syncText = Vue.computed(() => SYNC_TEXT[auth.sync] || '');
       const busy = Vue.ref(false);
       const error = Vue.ref('');
+      const profile = Vue.reactive({ name: auth.user ? auth.user.name : '', reminders_on: true });
+      const emailVerified = Vue.ref(false);
+      const profileReady = Vue.ref(false);
+      const message = Vue.ref('');
+      const password = Vue.reactive({ current_password: '', password: '', repeat: '' });
+      Vue.onMounted(async () => {
+        const res = await SkillPathAPI.me();
+        if (res.error) { error.value = res.error.message; return; }
+        Object.assign(profile, { name: res.data.name, reminders_on: res.data.reminders_on });
+        emailVerified.value = res.data.email_verified;
+        profileReady.value = true;
+      });
+
+      async function saveProfile() {
+        busy.value = true; error.value = ''; message.value = '';
+        try {
+          const res = await SkillPathAPI.updateProfile(profile);
+          if (res.error) { error.value = res.error.message; return; }
+          Object.assign(auth.user, res.data);
+          profile.name = res.data.name;
+          message.value = 'Данные сохранены.';
+        } finally { busy.value = false; }
+      }
+
+      async function resendConfirmation() {
+        busy.value = true; error.value = ''; message.value = '';
+        try {
+          const res = await SkillPathAPI.resendConfirmation();
+          if (res.error) error.value = res.error.message;
+          else message.value = res.data.message;
+        } finally { busy.value = false; }
+      }
+
+      async function changePassword() {
+        error.value = ''; message.value = '';
+        if (password.password !== password.repeat) { error.value = 'Пароли не совпадают.'; return; }
+        busy.value = true;
+        try {
+          const res = await SkillPathAPI.changePassword({ current_password: password.current_password, password: password.password });
+          if (res.error) { error.value = res.error.message; return; }
+          password.current_password = ''; password.password = ''; password.repeat = '';
+          message.value = res.data.message;
+        } finally { busy.value = false; }
+      }
 
       async function logout() {
         busy.value = true;
@@ -153,8 +190,9 @@
       }
 
       return {
-        state, auth, PERSONAS, displayName, directionKey, role, readiness, figures, nextAction,
+        state, auth, displayName, directionKey, role, readiness, figures, nextAction,
         chart, history, assessmentsError, syncText, busy, error, logout, deleteAccount,
+        profile, profileReady, emailVerified, message, password, saveProfile, resendConfirmation, changePassword,
         ticketStatuses, tickets, ticketError, ticketsLoading, moreTickets, ticketsSection, loadTickets,
       };
     },
@@ -217,28 +255,32 @@
           <section aria-labelledby="cab-data">
             <h2 class="sheet__title" id="cab-data">Мои данные</h2>
             <p class="view__sub" role="status" aria-live="polite" :class="{ 'form-error': auth.sync === 'error' }">{{ syncText }}</p>
+            <p>{{ auth.user ? auth.user.email : '' }} · {{ profileReady ? (emailVerified ? 'Email подтверждён' : 'Email не подтверждён') : 'Загружаем…' }}</p>
+            <button v-if="profileReady && !emailVerified" class="btn btn-quiet" type="button" :disabled="busy" @click="resendConfirmation">Отправить подтверждение повторно</button>
+            <form @submit.prevent="saveProfile">
             <div class="form-grid">
               <div class="field">
                 <label class="label" for="p-name">Имя</label>
-                <input id="p-name" class="input" type="text" autocomplete="given-name" v-model="state.profile.name" />
-              </div>
-              <div class="field">
-                <label class="label" for="p-last">Фамилия</label>
-                <input id="p-last" class="input" type="text" autocomplete="family-name" v-model="state.profile.last_name" />
-              </div>
-              <div class="field">
-                <label class="label" for="p-phone">Телефон</label>
-                <input id="p-phone" class="input" type="tel" autocomplete="tel" v-model="state.profile.phone" />
-              </div>
-              <div class="field">
-                <label class="label" for="p-persona">Кто вы</label>
-                <select id="p-persona" class="select" v-model="state.profile.persona_type">
-                  <option v-for="p in PERSONAS" :key="p.value" :value="p.value">{{ p.label }}</option>
-                </select>
+                <input id="p-name" class="input" type="text" autocomplete="given-name" v-model="profile.name" maxlength="100" required />
               </div>
             </div>
+            <p><label><input type="checkbox" v-model="profile.reminders_on" /> Еженедельные напоминания о плане</label></p>
+            <button class="btn btn-primary" type="submit" :disabled="busy || !profileReady">Сохранить данные</button>
+            </form>
           </section>
 
+          <section aria-labelledby="cab-password">
+            <h2 class="sheet__title" id="cab-password">Смена пароля</h2>
+            <form @submit.prevent="changePassword">
+              <div class="field"><label class="label" for="p-current">Текущий пароль</label><input class="input" id="p-current" type="password" autocomplete="current-password" v-model="password.current_password" maxlength="128" required /></div>
+              <div class="field"><label class="label" for="p-new">Новый пароль</label><input class="input" id="p-new" type="password" autocomplete="new-password" v-model="password.password" minlength="8" maxlength="128" required /></div>
+              <p class="small">Не меньше 8 символов, буквы и цифры. Остальные сессии будут завершены.</p>
+              <div class="field"><label class="label" for="p-repeat">Повторите новый пароль</label><input class="input" id="p-repeat" type="password" autocomplete="new-password" v-model="password.repeat" minlength="8" maxlength="128" required /></div>
+              <button class="btn btn-primary" type="submit" :disabled="busy">Изменить пароль</button>
+            </form>
+          </section>
+
+          <p role="status" aria-live="polite" v-if="message">{{ message }}</p>
           <p class="form-error" role="alert" v-if="error">{{ error }}</p>
           <div class="account">
             <button class="btn btn-quiet" type="button" :disabled="busy" @click="logout">Выйти</button>
