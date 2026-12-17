@@ -119,7 +119,7 @@ def test_existing_accounts_survive_migration(db_url, tmp_path):
 
     with TestClient(create_app(db_url)) as client:
         me = client.get("/api/me", headers=auth_header(token))
-        assert me.status_code == 200 and me.json() == {"id": uid, "email": "old@x.ru", "name": "Старый", "role": "user", "target_direction": None, "target_position": None, "study_pace": None, "interest_areas": []}
+        assert me.status_code == 200 and me.json() == {"id": uid, "email": "old@x.ru", "name": "Старый", "role": "user", "target_direction": None, "target_position": None, "study_pace": None, "interest_areas": [], "reminders_on": True, "email_verified": True}
         assert client.get("/api/me/state", headers=auth_header(token)).json()["state"] == {"k": 1}
         assert client.post("/api/auth/login", json={"email": "old@x.ru", "password": "oldpass123"}).status_code == 200
 
@@ -136,7 +136,7 @@ def test_registration_sets_role_and_status(client, db_url):
         row = c.execute(
             "SELECT a.role, s.entity_type, s.code, a.reminders_on, a.study_pace FROM accounts a JOIN statuses s ON s.id = a.status_id"
         ).fetchone()
-    assert row == ("user", "account", "active", True, None)
+    assert row == ("user", "account", "unconfirmed", True, None)
 
 
 @pytest.mark.parametrize(

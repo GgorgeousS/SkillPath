@@ -78,7 +78,7 @@ def block_account(conn, account_id: int) -> None:
 
 
 def unblock_account(conn, account_id: int) -> None:
-    """Разблокировка: статус «Активна», счётчик неудачных входов обнуляется."""
+    """Разблокировка восстанавливает статус по подтверждению email и обнуляет ошибки входа."""
     lock_admin_changes(conn)
     row = locked_status(conn, account_id)
     if not row:
@@ -86,7 +86,8 @@ def unblock_account(conn, account_id: int) -> None:
     conn.execute(
         """
         UPDATE accounts SET failed_attempts = 0, locked_until = NULL,
-            status_id = (SELECT id FROM statuses WHERE entity_type = 'account' AND code = 'active')
+            status_id = (SELECT id FROM statuses WHERE entity_type = 'account'
+                         AND code = CASE WHEN accounts.email_verified_at IS NULL THEN 'unconfirmed' ELSE 'active' END)
         WHERE id = %s AND status_id = (SELECT id FROM statuses WHERE entity_type = 'account' AND code = 'blocked')
         """,
         (account_id,),

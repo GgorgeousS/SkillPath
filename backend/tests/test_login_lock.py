@@ -196,7 +196,7 @@ def test_last_admin_cannot_be_blocked(client, db_url):
             accounts.block_account(conn, a1)
         with pytest.raises(accounts.UnknownAccount):
             accounts.block_account(conn, 999999)
-    assert q(db_url, "SELECT s.code FROM accounts a JOIN statuses s ON s.id = a.status_id WHERE a.id = %s", (a1,))[0][0] == "active"
+    assert q(db_url, "SELECT s.code FROM accounts a JOIN statuses s ON s.id = a.status_id WHERE a.id = %s", (a1,))[0][0] == "unconfirmed"
 
 
 def test_parallel_failures_cannot_skip_the_lock(client, db_url):

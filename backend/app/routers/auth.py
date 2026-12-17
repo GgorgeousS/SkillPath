@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from ..config import EMAIL_PATTERN, LOGIN_IP_LIMIT, LOGIN_IP_WINDOW_SECONDS, REGISTER_LIMIT_PER_HOUR, SESSION_TTL_SECONDS
 from ..deps import db_error, get_pool, require_user, user_json
-from ..services import login_guard
+from ..services import account_tokens, login_guard
 from ..security import DUMMY_HASH, client_ip, hash_password, needs_rehash, password_problem, token_hash, verify_password
 
 log = logging.getLogger("skillpath.api")
@@ -26,6 +26,18 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: str = Field(pattern=EMAIL_PATTERN, max_length=254)
     password: str = Field(min_length=1, max_length=128)
+
+
+class EmailIn(BaseModel):
+    email: str = Field(pattern=EMAIL_PATTERN, max_length=254)
+
+
+class TokenIn(BaseModel):
+    token: str = Field(min_length=20, max_length=128)
+
+
+class ResetIn(TokenIn):
+    password: str = Field(min_length=8, max_length=128)
 
 
 def create_session(conn, account_id: int) -> str:
@@ -49,23 +61,26 @@ def register(body: RegisterIn, request: Request, pool: ConnectionPool = Depends(
     if not body.pd_consent:
         raise HTTPException(status_code=422, detail="Нужно согласие на обработку персональных данных")
     email = body.email.strip().lower()
+    if not body.name.strip():
+        raise HTTPException(422, "Укажите имя")
     try:
         with pool.connection(timeout=5) as conn:
             row = conn.execute(
-                # Статус «активна» до подтверждения email (задача 6.3).
                 """
                 INSERT INTO accounts (email, name, password_hash, status_id, pd_consent_at)
-                VALUES (%s, %s, %s, (SELECT id FROM statuses WHERE entity_type = 'account' AND code = 'active'), now())
+                VALUES (%s, %s, %s, (SELECT id FROM statuses WHERE entity_type = 'account' AND code = 'unconfirmed'), now())
                 RETURNING id, email, name, role
                 """,
                 (email, body.name.strip(), hash_password(body.password)),
             ).fetchone()
             token = create_session(conn, row[0])
+            confirmation = account_tokens.issue(conn, row[0], "confirm_email")
     except pg_errors.UniqueViolation:
         raise HTTPException(status_code=409, detail="Пользователь с таким email уже зарегистрирован")
     except Exception:
         log.exception("Database error")
         raise db_error()
+    account_tokens.send(pool, row[:3], "confirm_email", confirmation)
     return {"token": token, "user": user_json(row)}
 
 
@@ -126,3 +141,64 @@ def login(body: LoginIn, request: Request, pool: ConnectionPool = Depends(get_po
 def logout(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> None:
     with pool.connection(timeout=5) as conn:
         conn.execute("DELETE FROM sessions WHERE token_hash = %s", (token_hash(user["token"]),))
+
+
+@router.post("/forgot-password")
+def forgot_password(body: EmailIn, request: Request, pool: ConnectionPool = Depends(get_pool)):
+    email = body.email.strip().lower()
+    limiter = request.app.state.limiter
+    limiter.hit("recovery-ip:" + client_ip(request), 20, 3600)
+    limiter.hit("recovery-email:" + token_hash(email), 3, 3600)
+    with pool.connection(timeout=5) as conn:
+        row = conn.execute(
+            "SELECT a.id, a.email, a.name FROM accounts a JOIN statuses s ON s.id = a.status_id "
+            "WHERE lower(a.email) = %s AND s.code IN ('active', 'unconfirmed') FOR UPDATE OF a", (email,)
+        ).fetchone()
+        if row:
+            token = account_tokens.issue(conn, row[0], "reset_password")
+    if row:
+        account_tokens.send(pool, row, "reset_password", token)
+    return {"message": "Если адрес зарегистрирован и аккаунт доступен, письмо с инструкцией отправлено."}
+
+
+@router.post("/resend-confirmation")
+def resend_confirmation(request: Request, user=Depends(require_user), pool=Depends(get_pool)):
+    request.app.state.limiter.hit("confirm-ip:" + client_ip(request), 20, 3600)
+    request.app.state.limiter.hit("confirm-account:" + str(user["id"]), 3, 3600)
+    with pool.connection(timeout=5) as conn:
+        row = conn.execute(
+            "SELECT id, email, name, email_verified_at FROM accounts WHERE id = %s FOR UPDATE", (user["id"],)
+        ).fetchone()
+        token = account_tokens.issue(conn, row[0], "confirm_email") if row and row[3] is None else None
+    if token:
+        sent = account_tokens.send(pool, row[:3], "confirm_email", token)
+        if not sent:
+            raise HTTPException(503, "Письмо не отправлено. Попробуйте позже.")
+    return {"message": "Email уже подтверждён." if not token else "Письмо подтверждения отправлено."}
+
+
+@router.post("/confirm-email")
+def confirm_email(body: TokenIn, request: Request, pool=Depends(get_pool)):
+    request.app.state.limiter.hit("confirm-token-ip:" + client_ip(request), 20, 3600)
+    with pool.connection(timeout=5) as conn:
+        uid = account_tokens.lock_token_account(conn, body.token, "confirm_email")
+        conn.execute(
+            "UPDATE accounts SET email_verified_at = now(), "
+            "status_id = (SELECT id FROM statuses WHERE entity_type = 'account' AND code = 'active') WHERE id = %s",
+            (uid,),
+        )
+    return {"message": "Email подтверждён."}
+
+
+@router.post("/reset-password")
+def reset_password(body: ResetIn, request: Request, pool=Depends(get_pool)):
+    request.app.state.limiter.hit("reset-ip:" + client_ip(request), 20, 3600)
+    problem = password_problem(body.password)
+    if problem:
+        raise HTTPException(422, problem)
+    hashed = hash_password(body.password)
+    with pool.connection(timeout=5) as conn:
+        uid = account_tokens.lock_token_account(conn, body.token, "reset_password")
+        conn.execute("UPDATE accounts SET password_hash = %s WHERE id = %s", (hashed, uid))
+        conn.execute("DELETE FROM sessions WHERE account_id = %s", (uid,))
+    return {"message": "Пароль изменён. Войдите с новым паролем."}

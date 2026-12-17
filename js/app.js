@@ -15,6 +15,7 @@
     'Profile',
     'Support',
     'Auth',
+    'AccountLink',
     'Privacy',
   ];
 
@@ -47,6 +48,9 @@
   const routes = [
     { path: '/', component: C.Home, meta: { title: 'SkillPath - ваш путь в IT' } },
     { path: '/auth', component: C.Auth, meta: { title: 'Вход и регистрация - SkillPath', guestOnly: true } },
+    { path: '/forgot-password', component: C.AccountLink, meta: { title: 'Восстановление пароля - SkillPath' } },
+    { path: '/reset-password', component: C.AccountLink, meta: { title: 'Новый пароль - SkillPath' } },
+    { path: '/confirm-email', component: C.AccountLink, meta: { title: 'Подтверждение email - SkillPath' } },
     { path: '/survey', component: C.Survey, meta: { title: 'Выбор направления - SkillPath', requiresAuth: true } },
     { path: '/result', component: C.Result, meta: { title: 'Рекомендованные направления - SkillPath', requiresAuth: true } },
     { path: '/compare', component: C.Compare, meta: { title: 'Сравнение направлений - SkillPath' } },
@@ -310,7 +314,7 @@
         </aside>
 
         <div class="app__main">
-          <router-view />
+          <router-view :key="$route.path" />
           <footer class="sitefooter" v-if="showFooter">
             <span>SkillPath</span>
             <router-link to="/privacy">Политика обработки персональных данных</router-link>

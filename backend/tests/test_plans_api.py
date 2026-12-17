@@ -23,7 +23,8 @@ def run(db_url, sql, params=()):
 
 def outbox(db_url, kind=None):
     sql = "SELECT account_id, kind, dedup_key, subject FROM email_outbox"
-    return q(db_url, sql + " WHERE kind = %s ORDER BY id" if kind else sql + " ORDER BY id", (kind,) if kind else ())
+    # Здесь проверяем письма плана; регистрация отдельно отправляет подтверждение email.
+    return q(db_url, sql + " WHERE kind = %s ORDER BY id" if kind else sql + " WHERE kind <> 'confirm_email' ORDER BY id", (kind,) if kind else ())
 
 
 def profile(db_url, email="user@example.com"):
@@ -161,7 +162,8 @@ def test_replace_active_plan_a5(client, h, db_url, assessed):
 
 def test_missing_materials_a3_one_letter_per_skill_on_save(client, h, db_url, assessed):
     cm = register(client, email="cm@example.com").json()["user"]["id"]
-    run(db_url, "UPDATE accounts SET role = 'content_manager' WHERE id = %s", (cm,))
+    run(db_url, "UPDATE accounts SET role = 'content_manager', email_verified_at = now(), "
+        "status_id = (SELECT id FROM statuses WHERE entity_type = 'account' AND code = 'active') WHERE id = %s", (cm,))
     step_codes = [s["skill"]["code"] for s in preview(client, h).json()["plan"]["steps"]]
     bare = step_codes[0]
     run(db_url, "DELETE FROM skill_material WHERE skill_id = (SELECT id FROM skills WHERE code = %s)", (bare,))

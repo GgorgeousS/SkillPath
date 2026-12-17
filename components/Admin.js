@@ -28,6 +28,11 @@
       const notice = Vue.ref('');
       const hasMore = Vue.ref(false);
       const pageSize = 30;
+      function accountLink(row) {
+        if (!['confirm_email', 'reset_password'].includes(row.kind) || typeof row.body !== 'string') return '';
+        const match = row.body.match(/\/#\/(confirm-email|reset-password)\?token=[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/);
+        return match ? match[0] : '';
+      }
       let requestId = 0;
 
       async function load(append = false) {
@@ -110,7 +115,7 @@
       }
       Vue.onMounted(load.bind(null, false));
       return { roles, statuses, sections, actions, section, query, rows, loading, busy,
-        error, notice, hasMore, open, search, load, change, reminders, stamp, detail,
+        error, notice, hasMore, open, search, load, change, reminders, stamp, detail, accountLink,
         ticketStatuses, ticketStatus, updateTicket };
     },
     template: `
@@ -179,7 +184,7 @@
                 <template v-else-if="section === 'emails'">
                   <strong>{{ row.to_email }}</strong>
                   <p>{{ row.kind }} · {{ stamp(row.created_at) }}</p>
-                  <details v-if="row.body !== null"><summary>{{ row.subject }}</summary><p class="admin-email">{{ row.body }}</p></details>
+                  <details v-if="row.body !== null"><summary>{{ row.subject }}</summary><p class="admin-email">{{ row.body }}</p><a v-if="accountLink(row)" :href="accountLink(row)" target="_blank" rel="noopener noreferrer">Открыть ссылку из письма</a></details>
                 </template>
                 <template v-else>
                   <strong>{{ actions[row.action] || row.action }}</strong>

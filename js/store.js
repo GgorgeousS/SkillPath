@@ -5,13 +5,6 @@
 
   function defaultState() {
     return {
-      profile: {
-        email: '',
-        name: '',
-        last_name: '',
-        phone: '',
-        persona_type: 'student',
-      },
       survey: {
         interests: [],
       },
@@ -38,13 +31,6 @@
     // Небольшая защита от поломанной структуры
     const state = defaultState();
 
-    if (parsed.profile && typeof parsed.profile === 'object') {
-      state.profile.email = String(parsed.profile.email || '');
-      state.profile.name = String(parsed.profile.name || '');
-      state.profile.last_name = String(parsed.profile.last_name || '');
-      state.profile.phone = String(parsed.profile.phone || '');
-      state.profile.persona_type = String(parsed.profile.persona_type || 'student');
-    }
     if (parsed.survey && typeof parsed.survey === 'object') {
       // Области интересов - id из справочника; старые теги опроса (строки) отбрасываются.
       state.survey.interests = Array.isArray(parsed.survey.interests)

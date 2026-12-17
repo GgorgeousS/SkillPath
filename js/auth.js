@@ -35,13 +35,6 @@
     applying = false;
   }
 
-  // Профиль в данных всегда согласован с аккаунтом: email нельзя менять, имя по умолчанию из регистрации.
-  function syncProfileWithAccount() {
-    const st = store().state;
-    st.profile.email = auth.user.email;
-    if (!st.profile.name) st.profile.name = auth.user.name;
-  }
-
   // Целевое направление и области интересов хранятся в профиле на сервере (ПЛ1, ПЛ10), в state - копия.
   function applyChoice(me) {
     const st = store().state;
@@ -54,7 +47,6 @@
     if (res.error) return res;
     await applyState(res.data && res.data.state);
     applying = true;
-    syncProfileWithAccount();
     applyChoice(me);
     await Vue.nextTick();
     await Vue.nextTick();
@@ -126,7 +118,7 @@
     return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || '').trim()) && String(password || '').length > 0;
   }
 
-  async function register({ email, password, name, persona_type, pd_consent }) {
+  async function register({ email, password, name, pd_consent }) {
     const res = await window.SkillPathAPI.register({
       email: String(email).trim(),
       password,
@@ -138,8 +130,6 @@
     auth.user = res.data.user;
     await applyState(null);
     applying = true;
-    syncProfileWithAccount();
-    if (persona_type) store().state.profile.persona_type = persona_type;
     await Vue.nextTick();
     await Vue.nextTick();
     applying = false;
@@ -225,6 +215,7 @@
     login,
     logout,
     deleteAccount,
+    localLogout,
     validCredentials,
     setPendingDirection,
     consumePendingDirection,
