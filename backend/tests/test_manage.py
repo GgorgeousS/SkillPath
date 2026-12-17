@@ -129,6 +129,7 @@ def test_new_skill_material_area_and_direction_publish(client, manager):
     skill_id = publish(client, manager, draft).json()["id"]
     material = dict(title="New article", type="article", url="https://example.com/material", difficulty=1,
                     status="published", skills=[skill_id])
+    material.update(language="English", duration_minutes=25)
     draft = save(client, manager, "material", {"id": "new:material", "data": material}).json()
     assert publish(client, manager, draft).status_code == 200
     area = dict(title="New area", description="New interest area")
@@ -144,6 +145,8 @@ def test_new_skill_material_area_and_direction_publish(client, manager):
     public = client.get("/api/directory").json()
     assert next(d for d in public["directions"] if d["code"] == "new-direction")["version"] == 1
     assert public["skills"]["new-topic"]["materials"]
+    published_material = next(m for m in public["materials"] if m["title"] == "New article")
+    assert (published_material["language"], published_material["duration_minutes"]) == ("English", 25)
     assert client.get(f"/api/manage/directions/{direction_id}/versions/1", headers=manager).status_code == 200
 
 

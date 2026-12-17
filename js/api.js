@@ -138,6 +138,8 @@
     adminTicket: (id, body) => request('PATCH', '/api/admin/tickets/' + id, body),
     adminReminders: () => request('POST', '/api/admin/reminders/send'),
     me: () => request('GET', '/api/me'),
+    favorites: () => request('GET', '/api/me/favorites'),
+    setFavorite: (id, saved) => request(saved ? 'PUT' : 'DELETE', '/api/me/favorites/' + id),
     getState: () => request('GET', '/api/me/state'),
     putState: (state, opts) => request('PUT', '/api/me/state', { state }, opts),
     deleteAccount: () => request('DELETE', '/api/me'),

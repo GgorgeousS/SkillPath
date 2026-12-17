@@ -1,4 +1,4 @@
-from typing import List, Literal
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator, model_validator
 
@@ -83,6 +83,8 @@ class MaterialContent(Content):
     type: Literal["article", "course", "video", "documentation"]
     url: HttpUrl
     difficulty: int = Field(ge=1, le=3)
+    language: Optional[str] = Field(default=None, min_length=1, max_length=40)
+    duration_minutes: Optional[int] = Field(default=None, gt=0, le=2147483647)
     status: Literal["published", "archived"] = "published"
     skills: List[int] = Field(min_length=1, max_length=500)
 

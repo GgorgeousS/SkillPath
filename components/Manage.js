@@ -145,8 +145,13 @@
       }
       function save() {
         task(async () => {
+          const data = { ...form.value };
+          if (kind.value === 'material') {
+            data.language = (data.language || '').trim() || null;
+            if (data.duration_minutes === '') data.duration_minutes = null;
+          }
           const result = check(await api.saveContentDraft({
-            entity_type: kind.value, entity_key: selected.value, data: form.value, revision: revision.value, base_revision: formBase.value,
+            entity_type: kind.value, entity_key: selected.value, data, revision: revision.value, base_revision: formBase.value,
           }));
           draftId.value = result.id;
           revision.value = result.revision;
@@ -287,6 +292,8 @@
                     <div class="field"><label class="label" for="manage-url">Ссылка</label><input id="manage-url" class="input" type="url" v-model="form.url" required /><a v-if="form.url.startsWith('https://') || form.url.startsWith('http://')" :href="form.url" target="_blank" rel="noopener noreferrer">Открыть материал</a></div>
                     <div class="field"><label class="label" for="manage-difficulty">Сложность</label><select id="manage-difficulty" class="select" v-model.number="form.difficulty"><option :value="1">Начальная</option><option :value="2">Средняя</option><option :value="3">Высокая</option></select></div>
                     <content-picker v-model="form.skills" :items="content.skill" label="Связанные навыки" />
+                    <div class="field"><label class="label" for="manage-language">Язык материала</label><input id="manage-language" class="input" v-model="form.language" maxlength="40" /></div>
+                    <div class="field"><label class="label" for="manage-duration">Длительность, мин</label><input id="manage-duration" class="input" type="number" v-model.number="form.duration_minutes" min="1" max="2147483647" step="1" /></div>
                   </template>
                   <div v-if="'status' in form" class="field"><label class="label" for="manage-status">Публикация</label><select id="manage-status" class="select" v-model="form.status"><option value="published">Опубликовано</option><option value="archived">В архиве</option></select></div>
                   <p v-if="affected.length">Обновятся версии направлений: {{ affected.map(r => r.data.title).join(', ') }}.</p>

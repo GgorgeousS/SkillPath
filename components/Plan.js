@@ -468,6 +468,7 @@
                     </div>
                     <p class="step__meta">Уровень {{ s.level }} → {{ s.target_level }} · {{ hoursText(s.labor_hours) }}<template v-if="s.optional"> · необязательный</template></p>
                     <p class="step__result" v-if="!s.done">{{ s.expected_result }}</p>
+                    <router-link :to="{ path: '/knowledge', query: { direction: plan.direction.code, skill: s.skill.code } }">Материалы в базе знаний</router-link>
                     <details v-if="s.materials && s.materials.length" :open="target === s.skill.code">
                       <summary>Материалы: {{ s.materials.length }}</summary>
                       <ul>

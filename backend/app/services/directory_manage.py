@@ -52,6 +52,10 @@ def catalogue(conn):
                 row["materials"] = links["materials"].get(entity_id, [])
             elif kind == "material":
                 row["skills"] = links["material_skills"].get(entity_id, [])
+                # Пустые новые поля не меняют отпечаток черновиков до миграции 012.
+                for field in ("language", "duration_minutes"):
+                    if row[field] is None:
+                        del row[field]
             elif kind == "direction":
                 row["skills"] = links["skills"].get(entity_id, [])
                 row["areas"] = links["areas"].get(entity_id, [])
