@@ -16,9 +16,10 @@ def directory(response: Response, pool: ConnectionPool = Depends(get_pool)) -> D
     # Доступен гостю (ГС3): каталог открыт без входа.
     try:
         with pool.connection(timeout=5) as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             data = load_directory(conn)
     except Exception:
         log.exception("Database error")
         raise db_error()
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, no-cache"
     return data

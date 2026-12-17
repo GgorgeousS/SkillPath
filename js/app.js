@@ -4,6 +4,7 @@
   const REQUIRED_SCREENS = [
     'Onboarding',
     'Admin',
+    'Manage',
     'Survey',
     'Result',
     'Compare',
@@ -54,6 +55,7 @@
     { path: '/plan', component: C.Plan, meta: { title: 'Карьерный план - SkillPath', requiresAuth: true } },
     { path: '/progress', redirect: '/plan' },
     { path: '/knowledge', component: C.Knowledge, meta: { title: 'База знаний - SkillPath' } },
+    { path: '/manage', component: C.Manage, meta: { title: 'Справочник - SkillPath', requiresAuth: true, role: 'content_manager' } },
     { path: '/admin', component: C.Admin, meta: { title: 'Панель администратора - SkillPath', requiresAuth: true, role: 'admin' } },
     { path: '/profile', component: C.Profile, meta: { title: 'Личный кабинет - SkillPath', requiresAuth: true } },
     { path: '/support', component: C.Support, meta: { title: 'Контакты и поддержка - SkillPath' } },
@@ -74,7 +76,7 @@
       return { path: '/auth', query: { mode: 'register', redirect: to.fullPath } };
     }
     if (to.meta.role && user.role !== to.meta.role) return { path: '/' };
-    if (to.meta.guestOnly && user) return { path: user.role === 'admin' ? '/admin' : '/profile' };
+    if (to.meta.guestOnly && user) return { path: user.role === 'admin' ? '/admin' : user.role === 'content_manager' ? '/manage' : '/profile' };
     return true;
   });
 
@@ -86,6 +88,7 @@
 
   // Меню по группам. roles - кому видна группа (guest, user; в 8.1/8.2 добавятся content_manager и admin).
   const NAV = [
+    { title: 'Контент', roles: ['content_manager'], items: [{ to: '/manage', label: 'Справочник', icon: 'book-open' }] },
     { title: 'Управление', roles: ['admin'], items: [{ to: '/admin', label: 'Панель администратора', icon: 'clipboard-check' }] },
     {
       title: 'Путь',

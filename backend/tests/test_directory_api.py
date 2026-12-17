@@ -8,7 +8,7 @@ pytestmark = requires_db
 def test_directory_public_and_complete(client):
     res = client.get("/api/directory")
     assert res.status_code == 200
-    assert "max-age" in res.headers["cache-control"]
+    assert "no-cache" in res.headers["cache-control"]
     data = res.json()
 
     assert len(data["directions"]) == 8
