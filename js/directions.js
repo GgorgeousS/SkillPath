@@ -102,13 +102,17 @@
     return res.data;
   }
 
-  // Есть копия - показываем её сразу и обновляем копию в фоне (новые данные - при следующем запуске).
+  // При открытии берём опубликованные данные; сохранённая копия помогает при недоступном API.
   async function load() {
     const cached = readCache();
     if (isValid(cached)) {
-      apply(cached);
-      fetchFresh().catch(() => {});
-      return { fromCache: true };
+      try {
+        apply(await fetchFresh());
+        return { fromCache: false };
+      } catch (_) {
+        apply(cached);
+        return { fromCache: true };
+      }
     }
     apply(await fetchFresh());
     return { fromCache: false };

@@ -33,6 +33,8 @@
 | Security | `app/security.py` | Хеш пароля (Argon2id, старые PBKDF2 проверяются), правило пароля, хеш токена, ограничитель частоты | оба |
 | Config | `app/config.py` | Настройки из переменных окружения; часовой пояс сервиса `TIME_ZONE` и «сегодня» по нему | независимый |
 | Migrator | `app/migrate.py` | SQL-миграции, таблица `schema_migrations` | независимый |
+| ManageRouter | app/routers/manage.py | Каталог КМ, черновики, публикация, история версий. Доступ только content_manager | оба |
+| DirectoryManage | app/services/directory_manage.py, directory_models.py | Проверка данных и циклов, конфликты правок, публикация, снимки и аудит | оба |
 | DirectoryService | `app/services/directory.py` | Чтение опубликованного справочника | независимый |
 | DirectionMatcher | `app/services/direction_matcher.py` | Подбор 2-3 направлений по числу совпадений (ПЛ1) | независимый |
 | AssessmentService | `app/services/assessments.py` | Создание оценки, ответы, проверка обязательных, завершение (ПЛ3) | оба |
@@ -72,6 +74,8 @@
 | ISettings | Config | App, Security, Migrator, роутеры | database_url, allowed_origins, today, TIME_ZONE, MIGRATIONS_DIR, ARGON2_MEMORY_KIB, HASH_CONCURRENCY, SESSION_TTL_SECONDS, MAX_FAILED_ATTEMPTS, LOCK_MINUTES |
 | IMigrations | Migrator | App | apply_migrations(conn) |
 | IDirectoryService | DirectoryService | DirectoryRouter | load_directory(conn) |
+| IManageApi | ManageRouter | ApiClient | GET /api/manage/catalogue, PUT /api/manage/drafts, POST /api/manage/drafts/{id}/publish, DELETE /api/manage/drafts/{id}, GET /api/manage/directions/{id}/versions |
+| IDirectoryManage | DirectoryManage | ManageRouter | catalogue, save_draft, publish, impacted, validate_references |
 | IDirectionMatcher | DirectionMatcher | DirectionsRouter | match(area_ids), count_matches(direction) |
 | IAssessmentService | AssessmentService | AssessmentsRouter | get_current, save_answer, complete, list_completed, get_assessment |
 | IReadiness | ReadinessCalculator | AssessmentService, SkillMapService | calculate(levels, requirements), round() |

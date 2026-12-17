@@ -116,6 +116,12 @@
     register: (payload) => request('POST', '/api/auth/register', payload),
     login: (payload) => request('POST', '/api/auth/login', payload),
     logout: () => request('POST', '/api/auth/logout'),
+    manageCatalogue: () => request('GET', '/api/manage/catalogue'),
+    saveContentDraft: (body) => request('PUT', '/api/manage/drafts', body),
+    publishContentDraft: (id, body) => request('POST', '/api/manage/drafts/' + id + '/publish', body),
+    discardContentDraft: (id, revision) => request('DELETE', '/api/manage/drafts/' + id + '?revision=' + revision),
+    contentVersions: (id, before) => request('GET', '/api/manage/directions/' + id + '/versions' + (before ? '?before=' + before : '')),
+    contentVersion: (id, version) => request('GET', '/api/manage/directions/' + id + '/versions/' + version),
     adminList: (section, params) => request('GET', '/api/admin/' + section + '?' + params),
     adminChange: (id, action, role) => request(
       action === 'role' ? 'PATCH' : 'POST',

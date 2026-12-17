@@ -20,5 +20,5 @@ def directory(response: Response, pool: ConnectionPool = Depends(get_pool)) -> D
     except Exception:
         log.exception("Database error")
         raise db_error()
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, no-cache"
     return data

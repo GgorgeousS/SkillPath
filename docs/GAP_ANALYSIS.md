@@ -36,8 +36,8 @@
 | ПЛ10 Выбор целевого направления | да | `PUT /api/me/direction` в [me.py](../backend/app/routers/me.py), `saveDirection` в [auth.js](../js/auth.js) | Задача 2.1: выбор из ПЛ1, сравнения и отложенный выбор гостя сохраняются в `accounts.target_direction_id`. Копия `selected_direction` в `user_state` - до 4.5. | 4.5 |
 | ПЛ11 Выбор из каталога | частично | [Compare.js](../components/Compare.js), [Auth.js](../components/Auth.js) | Через экран сравнения; гость после регистрации получает выбранное направление. Отдельного каталога нет. | 5.2 |
 | ПЛ12 Расчёт готовности | да | [readiness.py](../backend/app/services/readiness.py) | F3 на backend при завершении оценки (3.2), на карте (3.3) и после отметки шага (4.3), клиентских расчётов нет. | - |
-| КМ1 Справочник | частично | миграции [002](../backend/migrations/002_domain_model.sql), [003](../backend/migrations/003_seed_directory.sql), [DIRECTORY_DATA.md](DIRECTORY_DATA.md) | Справочник в БД со статусами и версией направления, данные - seed миграцией. Нет роли КМ на API, панели, черновика → публикации. | 6.4, 8.1 |
-| КМ2 База знаний (наполнение) | частично | таблицы `materials`, `skill_material` | Материалы с типом и сложностью в БД. Нет языка и длительности, панели, архивирования, проверки ссылок. | 7.1, 8.1 |
+| КМ1 Справочник | да | Панель КМ, API /api/manage, миграция 010 | Черновики, публикация, версии и проверка циклов. | - |
+| КМ2 База знаний (наполнение) | частично | Панель КМ, materials и skill_material | Создание, редактирование и архив через черновик, проверка URL по формату и ручное открытие ссылки. Язык и длительность - 7.1. | 7.1 |
 | АД1 Пользователи и роли | да | `accounts.role`, `accounts.status_id`, [services/accounts.py](../backend/app/services/accounts.py), `tools/set_role.py` | Панель с поиском, блокировкой, сменой роли и защитой последнего администратора. Сервер проверяет роль, блокировка завершает сеансы. | - |
 | АД2 Обращения | да | Панель администратора, таблица `feedback`, миграция 009 | Фильтр по статусу, переход в работу, ответ и закрытие. | - |
 
@@ -46,11 +46,11 @@
 | Код | Статус | Где в коде | Что не так | Задача |
 |---|---|---|---|---|
 | F1 Авторизация | да | [security.py](../backend/app/security.py), [deps.py](../backend/app/deps.py) | Argon2id (19 МиБ, 2 прохода, не больше 2 одновременных расчётов), старые PBKDF2-хеши проверяются и обновляются при входе. Сессия - токен с TTL 30 дней, в БД SHA-256 токена. `require_role` пускает только перечисленные роли: 401 гостю, 403 чужой роли; заблокированный - 403. | - |
-| F2 Справочники | частично | миграции 002-004, [directory.py](../backend/app/services/directory.py) | Направления, разделы, навыки, позиции, требования, области, материалы и статусы в БД; отдаётся только опубликованное. Нет процесса «Черновик → Опубликовано» и роста версии при публикации. | 8.1 |
+| F2 Справочники | да | directory_drafts, direction_versions, /api/manage | До публикации видны прежние данные, публикация повышает версии всех затронутых направлений и сохраняет снимки. | - |
 | F3 Процент готовности | да | [readiness.py](../backend/app/services/readiness.py) | Строго по формуле, только rᵢ > 0, `Fraction`, половина вверх, нет требований → отказ; покрытие 100 %. | - |
 | F4 Карьерный план | да | [plan_builder.py](../backend/app/services/plan_builder.py) | Порядок по зависимостям и приоритету вес × разрыв, срок из трудоёмкости / темп; автотесты PLB, PLN, покрытие 100 %. | - |
 | F5 Уведомления по email | частично | [notifier.py](../backend/app/services/notifier.py), [reminders.py](../backend/app/services/reminders.py) | Задача 4.4: Notifier, EmailNotifier-заглушка (`email_outbox` и лог), ReminderService. Нет вызова при активации плана (4.1-4.2), кнопки ручного запуска (8.2), писем подтверждения и восстановления (6.3), ответа на обращение (8.3), переключателя в профиле (7.2). Реальная отправка в будущем - через HTTP API почтового сервиса (`07-components.md`). | 4.1, 6.3, 7.2, 8.2, 8.3 |
-| F6 Журнал аудита | частично | `audit_log`, `GET /api/admin/audit` | Действия администратора, включая работу с обращениями. Действия КМ подключаются в 8.1. | 8.1 |
+| F6 Журнал аудита | да | audit_log, GET /api/admin/audit | Действия администратора и КМ, запись в транзакции изменения. | - |
 
 ## 4. Нефункциональные требования
 
@@ -64,7 +64,7 @@
 | R3 | да | 253 автотеста, покрытие `backend/app` 96 %, F3 и F4 - 100 %. | - |
 | P2 | риск | Первый запрос после простоя Render - десятки секунд; перед показом «разбудить» API. | 9.2, 9.3 |
 | S1, S2 | частично | CI на GitHub Actions, автодеплой из `main` на Vercel и Render, миграции при старте. Горизонтальное масштабирование, репликация БД и простой ≤ 5 минут не проверялись. | 9.6, 9.7 |
-| S3 | частично | Направления, навыки и области - в БД; новое направление добавляется миграцией без правки кода (обложка берётся по умолчанию). Панели КМ нет. | 8.1 |
+| S3 | да | Новые направления, навыки и области создаются и публикуются через панель КМ. | - |
 | X2 | нет | По ПР2: сервер под Linux в контейнерах Docker на серверах в РФ. Фактически Render (без Docker) и Neon - вне РФ. Docker - задача 9.6; переезд в РФ - варианты в 9.7, решение за Катей; до переезда указать размещение в политике ПДн (9.5). | 9.5, 9.6, 9.7 |
 | X3 | да | Клиент работает только через REST API, строка подключения только на сервере. | - |
 | X4 | частично | Согласие с датой и политика есть (1.4), удаление по запросу есть. Лишние поля: фамилия, телефон, «Кто вы». | 7.2, 9.5 |
@@ -75,13 +75,13 @@
 |---|---|---|---|---|
 | Account | частично | таблица `accounts` (role, status_id, pd_consent_at), [routers/auth.py](../backend/app/routers/auth.py) | Вход, выход, регистрация есть; нет changePassword, confirm (в модели с 11.12), смены статусов. | 6.2, 6.3, 7.2 |
 | User : Account | частично | `accounts` (study_pace, reminders_on, target_direction_id, target_position_id), `user_interest_area` | selectAreas и setTargetDirection - `PUT /api/me/direction` (2.1); deleteAccount - `DELETE /api/me`. setTarget, updateProfile нет; имя дублируется в `user_state`. | 4.1, 7.2 |
-| ContentManager, Administrator | нет | `accounts.role` | Роли есть в данных, проверок прав и операций нет. | 6.4, 8.1, 8.2 |
-| Direction | да | `directions` (code, entry_threshold, demand, version, status_id) | publish() как операции нет. | 8.1 |
+| ContentManager, Administrator | да | accounts.role, /api/admin, /api/manage | Серверные права и отдельные панели. | - |
+| Direction | да | directions, directory_drafts, direction_versions | Публикация, архивирование и история версий реализованы. | - |
 | InterestArea | да | `interest_areas`, `direction_interest_area` | - | - |
 | Skill | да | `skills` (section, weight, hours_per_level, description), `skill_prerequisite`, `skill_material` | - | - |
 | Position | да | `positions` (direction_id) | - | - |
 | SkillRequirement | да | `skill_requirements` (required_level, mandatory) | - | - |
-| Material | частично | `materials` (type, url, difficulty, status_id) | Нет языка и длительности (КМ2), archive() нет; 118 материалов добавлено в 9.20. | 7.1, 8.1 |
+| Material | частично | materials, skill_material, панель КМ | Черновик, публикация и архивирование готовы. Язык и длительность - 7.1. | 7.1 |
 | SkillAssessment | да | `skill_assessments`, [services/assessments.py](../backend/app/services/assessments.py) | saveAnswer, complete, история; getGaps - `SkillAssessment.get_gaps` в PlanBuilder (4.1). | - |
 | AssessmentAnswer | да | `assessment_answers` (level 0-3) | Старая шкала `no/mid/yes` удалена в 3.3. | - |
 | CareerPlan, PlanStep | да | таблицы `career_plans`, `plan_steps`, `plan_step_material`, [services/plans.py](../backend/app/services/plans.py) | Построение и сохранение (activate, archive), recalculate, getProgress, markDone - на backend (4.1-4.3); экран плана - [Plan.js](../components/Plan.js). | - |
