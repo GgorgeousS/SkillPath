@@ -227,3 +227,22 @@ def test_completed_assessment_keeps_answers_readiness_and_version(client, db_url
     with psycopg.connect(db_url) as conn:
         assert conn.execute("SELECT directory_version, readiness FROM skill_assessments WHERE id = %s", (assessment_id,)).fetchone() == before
         assert conn.execute("SELECT skill_id, level FROM assessment_answers WHERE assessment_id = %s ORDER BY skill_id", (assessment_id,)).fetchall() == answers
+
+
+def test_public_directory_reads_one_version_during_publication(client, db_url, monkeypatch):
+    from app.services import directory
+
+    before = client.get("/api/directory").json()
+
+    def publish_between_queries(conn):
+        rows = {"directions": conn.execute(directory.PUBLISHED_DIRECTIONS).fetchall()}
+        with psycopg.connect(db_url) as writer:
+            writer.execute("UPDATE skills SET title = 'Concurrent change' WHERE code = 'git'")
+            writer.execute("UPDATE directions SET version = version + 1")
+        for name, query in directory.QUERIES.items():
+            rows[name] = conn.execute(query).fetchall()
+        return rows
+
+    monkeypatch.setattr(directory, "fetch_rows", publish_between_queries)
+    response = client.get("/api/directory")
+    assert response.status_code == 200 and response.json() == before
