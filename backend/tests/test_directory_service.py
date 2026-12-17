@@ -18,7 +18,8 @@ def sample_rows():
         "prerequisites": [(11, 10), (11, 12)],
         "areas": [(5, "Веб", "Сайты"), (6, "Системы", "")],
         "direction_areas": [(1, 5), (2, 6)],
-        "materials": [(50, "MDN HTML", "documentation", "https://a", 1), (51, "CSS курс", "course", "https://b", 2)],
+        "materials": [(50, "MDN HTML", "documentation", "https://a", 1, None, None),
+                      (51, "CSS курс", "course", "https://b", 2, "Русский", 120)],
         "skill_materials": [(10, 50), (11, 51), (11, 52), (12, 51)],
     }
 

@@ -18,7 +18,7 @@ QUERIES = {
     "areas": "SELECT id, title, description FROM interest_areas ORDER BY id",
     "direction_areas": "SELECT direction_id, interest_area_id FROM direction_interest_area",
     "materials": """
-        SELECT m.id, m.title, m.type, m.url, m.difficulty
+        SELECT m.id, m.title, m.type, m.url, m.difficulty, m.language, m.duration_minutes
         FROM materials m JOIN statuses s ON s.id = m.status_id
         WHERE s.entity_type = 'material' AND s.code = 'published'
         ORDER BY m.id
@@ -87,7 +87,11 @@ def build_directory(rows: Dict[str, List[tuple]]) -> Dict[str, Any]:
             "interest_areas": sorted(areas_of.get(d_id, [])),
         })
 
-    materials = {r[0]: {"id": r[0], "title": r[1], "type": r[2], "url": r[3], "difficulty": r[4]} for r in rows["materials"]}
+    materials = {
+        mid: dict(id=mid, title=title, type=kind, url=url, difficulty=difficulty,
+                  language=language, duration_minutes=duration)
+        for mid, title, kind, url, difficulty, language, duration in rows["materials"]
+    }
     materials_of: Dict[int, List[int]] = {}
     for skill_id, material_id in rows["skill_materials"]:
         if skill_id in used_skills and material_id in materials:

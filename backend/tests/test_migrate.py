@@ -8,7 +8,7 @@ from .conftest import requires_db
 pytestmark = requires_db
 
 EXPECTED_TABLES = {"accounts", "sessions", "user_state", "feedback", "schema_migrations", "audit_log"}
-ALL_VERSIONS = ["001_initial", "002_domain_model", "003_seed_directory", "004_skill_description", "005_email_dedup", "006_expand_directory", "007_login_lock", "008_audit_log", "009_support_tickets", "010_directory_versions", "011_account_tokens"]
+ALL_VERSIONS = ["001_initial", "002_domain_model", "003_seed_directory", "004_skill_description", "005_email_dedup", "006_expand_directory", "007_login_lock", "008_audit_log", "009_support_tickets", "010_directory_versions", "011_account_tokens", "012_knowledge_materials"]
 
 
 def _tables(conn):

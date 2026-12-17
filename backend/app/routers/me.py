@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
@@ -107,6 +107,44 @@ def me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depe
         "email_verified": bool(direction and direction[4]),
         "interest_areas": [r[0] for r in areas],
     }
+
+
+@router.get("/favorites")
+def favorites(user=Depends(require_user), pool=Depends(get_pool)):
+    with pool.connection(timeout=5) as conn:
+        rows = conn.execute(
+            "SELECT material_id FROM favorite_materials WHERE account_id = %s ORDER BY material_id", (user["id"],)
+        ).fetchall()
+    return {"material_ids": [row[0] for row in rows]}
+
+
+@router.put("/favorites/{material_id}", status_code=204, response_class=Response)
+def add_favorite(material_id: int = Path(gt=0, le=9223372036854775807), user=Depends(require_user), pool=Depends(get_pool)):
+    with pool.connection(timeout=5) as conn:
+        lock_session_account(conn, user)
+        row = conn.execute(
+            """
+            INSERT INTO favorite_materials (account_id, material_id)
+            SELECT %s, m.id FROM materials m JOIN statuses ms ON ms.id = m.status_id
+            WHERE m.id = %s AND ms.entity_type = 'material' AND ms.code = 'published'
+              AND EXISTS (
+                  SELECT 1 FROM skill_material sm JOIN direction_skill ds ON ds.skill_id = sm.skill_id
+                  JOIN directions d ON d.id = ds.direction_id JOIN statuses ds_status ON ds_status.id = d.status_id
+                  WHERE sm.material_id = m.id AND ds_status.entity_type = 'direction' AND ds_status.code = 'published'
+              )
+            ON CONFLICT (account_id, material_id) DO UPDATE SET material_id = EXCLUDED.material_id
+            RETURNING material_id
+            """, (user["id"], material_id),
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, "Материал недоступен")
+
+
+@router.delete("/favorites/{material_id}", status_code=204, response_class=Response)
+def remove_favorite(material_id: int = Path(gt=0, le=9223372036854775807), user=Depends(require_user), pool=Depends(get_pool)):
+    with pool.connection(timeout=5) as conn:
+        conn.execute("DELETE FROM favorite_materials WHERE account_id = %s AND material_id = %s",
+                     (user["id"], material_id))
 
 
 @router.put("/direction")
