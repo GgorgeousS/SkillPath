@@ -78,7 +78,7 @@
             <p><strong>Подходящих направлений не нашлось.</strong> Измените выбор областей или посмотрите все направления.</p>
             <div class="view__actions">
               <button type="button" class="btn btn-quiet" @click="noMatches = false">Изменить выбор</button>
-              <router-link class="btn btn-quiet" to="/compare">Открыть каталог</router-link>
+              <router-link class="btn btn-quiet" to="/catalog">Открыть каталог</router-link>
             </div>
           </div>
 

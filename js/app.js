@@ -8,6 +8,7 @@
     'Survey',
     'Result',
     'Compare',
+    'Catalog',
     'Skills',
     'Roadmap',
     'Plan',
@@ -53,6 +54,7 @@
     { path: '/confirm-email', component: C.AccountLink, meta: { title: 'Подтверждение email - SkillPath' } },
     { path: '/survey', component: C.Survey, meta: { title: 'Выбор направления - SkillPath', requiresAuth: true } },
     { path: '/result', component: C.Result, meta: { title: 'Рекомендованные направления - SkillPath', requiresAuth: true } },
+    { path: '/catalog', component: C.Catalog, meta: { title: 'Каталог направлений - SkillPath' } },
     { path: '/compare', component: C.Compare, meta: { title: 'Сравнение направлений - SkillPath' } },
     { path: '/skills', component: C.Skills, meta: { title: 'Оценка навыков - SkillPath', requiresAuth: true } },
     { path: '/roadmap', component: C.Roadmap, meta: { title: 'Карта навыков - SkillPath', requiresAuth: true } },
@@ -70,7 +72,14 @@
   const router = VueRouter.createRouter({
     history: VueRouter.createWebHashHistory(),
     routes,
-    scrollBehavior: () => ({ top: 0 }),
+    scrollBehavior: (to, from, savedPosition) => {
+      if (savedPosition) return savedPosition;
+      if (to.path === '/catalog' && /^#direction-[a-z][a-z0-9-]*$/.test(to.hash)) {
+        return { el: to.hash, top: 76 };
+      }
+      if (to.path === '/compare' && from.path === to.path) return false;
+      return { top: 0 };
+    },
   });
 
   // Без входа личные экраны недоступны: ведём на регистрацию и после неё возвращаем обратно.
@@ -99,7 +108,7 @@
       roles: ['guest', 'user'],
       items: [
         { to: '/', label: 'Главная', icon: 'house' },
-        { to: '/compare', label: 'Направления', icon: 'compass' },
+        { to: '/catalog', label: 'Направления', icon: 'compass' },
         { to: '/skills', label: 'Оценка навыков', icon: 'clipboard-check', roles: ['user'], hideWhen: 'assessed' },
         { to: '/roadmap', label: 'Карта навыков', icon: 'map', roles: ['user'], badge: 'readiness' },
         { to: '/plan', label: 'Карьерный план', icon: 'calendar-check', roles: ['user'] },
@@ -227,7 +236,7 @@
             SkillPath
           </router-link>
           <nav class="gbar__nav" aria-label="Разделы для гостя" v-if="!isAuthPage">
-            <router-link to="/compare">Направления</router-link>
+            <router-link to="/catalog">Направления</router-link>
             <router-link to="/knowledge">База знаний</router-link>
             <router-link to="/support">Поддержка</router-link>
           </nav>
