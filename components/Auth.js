@@ -60,12 +60,12 @@
             return;
           }
 
-          // Направление, выбранное до входа (экран сравнения), применяем и ведём на оценку навыков.
+          // Направление, выбранное до входа, применяем и ведём на оценку навыков.
           const pending = SkillPathDirections.normalizeCode(Auth.consumePendingDirection());
           if (pending) {
             const saved = await Auth.saveDirection(pending);
             if (saved.error) {
-              error.value = 'Вход выполнен, но направление не сохранено: ' + saved.error.message + '. Выберите его ещё раз на экране сравнения.';
+              error.value = 'Вход выполнен, но направление не сохранено: ' + saved.error.message + '. Выберите его ещё раз в каталоге.';
               return;
             }
             router.replace('/skills');

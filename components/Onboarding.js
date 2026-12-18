@@ -26,7 +26,7 @@
     name: 'Onboarding',
     setup() {
       const router = VueRouter.useRouter();
-      const DIRECTIONS = SkillPathDirections.ALL.map(SkillPathDirections.title);
+      const DIRECTIONS = SkillPathDirections.ALL.map(SkillPathDirections.info);
 
       const auth = SkillPathAuth.auth;
       const loggedIn = Vue.computed(() => !!auth.user);
@@ -100,7 +100,7 @@
         <section class="land-dirs" aria-labelledby="dirs-title">
           <h2 class="land-h2" id="dirs-title">Направления</h2>
           <ul>
-            <li v-for="d in DIRECTIONS" :key="d"><router-link to="/compare">{{ d }}</router-link></li>
+            <li v-for="d in DIRECTIONS" :key="d"><router-link :to="{ path: '/catalog', hash: '#direction-' + d.code }">{{ d.title }}</router-link></li>
           </ul>
         </section>
 
@@ -108,7 +108,7 @@
           <span>SkillPath - ваш путь в IT</span>
           <nav aria-label="Дополнительные ссылки">
             <router-link to="/knowledge">База знаний</router-link>
-            <router-link to="/compare">Направления</router-link>
+            <router-link to="/catalog">Направления</router-link>
             <router-link to="/support">Поддержка</router-link>
             <router-link to="/privacy">Политика обработки персональных данных</router-link>
           </nav>

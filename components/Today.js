@@ -97,6 +97,7 @@
           <state-block v-else-if="!ready" icon="calendar-check" title="Загружаем ваш план" text="Это займёт несколько секунд." />
           <state-block v-else-if="!hasDirection" icon="compass" title="Начните с направления" text="Ответьте на несколько вопросов, и мы подберём 2-3 направления.">
             <router-link class="btn btn-primary" to="/survey">Выбрать направление</router-link>
+            <router-link class="btn btn-quiet" to="/catalog">Открыть каталог</router-link>
           </state-block>
           <state-block v-else-if="!hasMap" icon="clipboard-check" title="Оцените свои навыки" text="По оценке мы найдём пробелы и построим план.">
             <router-link class="btn btn-primary" to="/skills">Оценить навыки</router-link>

@@ -149,6 +149,7 @@
 
           <state-block v-else-if="noDirection" icon="compass" title="Сначала выберите направление">
             <router-link class="btn btn-primary" to="/survey">Выбрать направление</router-link>
+            <router-link class="btn btn-quiet" to="/catalog">Открыть каталог</router-link>
           </state-block>
 
           <state-block v-else-if="loadError" tone="error" icon="circle-alert" title="Не удалось загрузить чек-лист" :text="loadError">

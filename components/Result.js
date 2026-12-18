@@ -12,7 +12,7 @@
       const D = window.SkillPathDirections;
 
       // Результат подбора (ПЛ1): 2-3 направления; целевое пользователь выбирает сам.
-      const directions = Vue.computed(() => (state.recommended_directions || []).slice(0, 3));
+      const directions = Vue.computed(() => (state.recommended_directions || []).filter((code) => D.ALL.includes(code)).slice(0, 3));
       const initial = state.selected_direction;
       const selected = Vue.ref(directions.value.includes(initial) ? initial : '');
       const saving = Vue.ref(false);
@@ -32,7 +32,7 @@
       }
 
       function goCompare() {
-        router.push('/compare');
+        router.push({ path: '/compare', query: { direction: directions.value, from: 'result' } });
       }
 
       function changeChoice() {
@@ -90,7 +90,8 @@
             </div>
 
             <div class="view__actions">
-              <button type="button" class="text-link" @click="goCompare">Сравнить все направления</button>
+              <button type="button" class="text-link" @click="goCompare">Сравнить направления</button>
+              <router-link class="text-link" to="/catalog">Открыть каталог</router-link>
               <button type="button" class="text-link" @click="changeChoice">Изменить выбор</button>
             </div>
 
