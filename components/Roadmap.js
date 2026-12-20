@@ -41,7 +41,7 @@
         return [d.direction.title, d.position.title, d.readiness === null ? '' : 'готовность ' + d.readiness + '\u00a0%'].filter(Boolean).join(' · ');
       });
 
-      return { map, data, noDirection, hasMap, nodes, gaps, summary, reload: SkillPathStore.loadSkillMap };
+      return { map, active, data, noDirection, hasMap, nodes, gaps, summary, reload: SkillPathStore.loadSkillMap };
     },
     template: `
       <main class="page" id="main">
@@ -61,6 +61,7 @@
           </template>
 
           <template v-else>
+            <flow-steps :current="2" />
             <header class="view__head">
               <div>
                 <h1 class="view__title">Карта навыков</h1>
@@ -82,8 +83,8 @@
             </p>
             <p class="view__sub" v-else>Пробелов нет: все нужные навыки освоены.</p>
 
-            <div class="view__actions" v-if="data.readiness === 100">
-              <router-link class="btn btn-primary" to="/plan">Открыть план</router-link>
+            <div class="view__actions">
+              <router-link class="btn btn-primary" to="/plan">{{ active.data || data.readiness === 100 ? 'Открыть план' : 'Выбрать темп' }}</router-link>
             </div>
           </template>
         </div>

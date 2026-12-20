@@ -33,7 +33,6 @@
       const completing = Vue.ref(false);
       const completeError = Vue.ref('');
       const calcError = Vue.ref(false);
-      const result = Vue.ref(null);
 
       const info = Vue.computed(() => D.info(direction.value) || { title: '', cover: '' });
       const skills = Vue.computed(() =>
@@ -119,25 +118,19 @@
           completeError.value = res.error.message;
           return;
         }
-        result.value = res.data;
         SkillPathStore.loadSkillMap();
         SkillPathStore.logEvent(
           'skills',
           'Оценка навыков завершена (' + info.value.title + '): готовность ' + res.data.readiness + ' %'
         );
-      }
-
-      const active = window.SkillPathStore.activePlan;
-      function next() {
-        router.push('/plan');
+        router.push('/roadmap');
       }
 
       Vue.onMounted(load);
-      Vue.onMounted(() => { if (!active.loaded) window.SkillPathStore.loadActivePlan(); });
 
       return {
         LEVELS, loading, loadError, noDirection, info, sections, skills, answers, status, errors, answered,
-        position, missing, completing, completeError, calcError, result, active, load, save, next, complete,
+        position, missing, completing, completeError, calcError, load, save, complete,
       };
     },
     template: `
@@ -154,11 +147,6 @@
 
           <state-block v-else-if="loadError" tone="error" icon="circle-alert" title="Не удалось загрузить чек-лист" :text="loadError">
             <button type="button" class="btn btn-primary" @click="load">Повторить</button>
-          </state-block>
-
-          <state-block v-else-if="result" icon="circle-check" title="Оценка завершена"
-            :text="'Готовность к позиции «' + result.position.title + '» по направлению ' + result.direction.title + ': ' + result.readiness + '\u00a0%'">
-            <button type="button" class="btn btn-primary" @click="next">{{ active.data ? 'К плану' : 'Выбрать темп' }}</button>
           </state-block>
 
           <template v-else>

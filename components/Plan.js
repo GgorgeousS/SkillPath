@@ -172,7 +172,7 @@
     },
     template: `
       <div class="shell view view--narrow">
-        <flow-steps :current="2" />
+        <flow-steps :current="3" />
 
         <state-block v-if="!view.done" icon="calendar-check" title="Загружаем план…" />
         <state-block v-else-if="view.blocked === 'assessment'" icon="clipboard-check" title="Сначала оцените навыки">
@@ -226,6 +226,7 @@
   const PlanSteps = {
     name: 'PlanSteps',
     components: {
+      FlowSteps: window.SkillPathComponents.FlowSteps,
       PacePicker,
       Icon: window.SkillPathIcons.Icon,
       StateBlock: window.SkillPathComponents.StateBlock,
@@ -379,6 +380,7 @@
     },
     template: `
       <div class="shell view view--narrow">
+        <flow-steps :current="4" />
         <template v-if="!isActive">
           <state-block icon="circle-check"
             :title="progress.readiness === 100 ? 'Вы готовы к позиции «' + plan.position.title + '»' : 'План выполнен'"
@@ -490,15 +492,12 @@
     name: 'Plan',
     components: { PaceForm, PlanSteps, StateBlock: window.SkillPathComponents.StateBlock },
     setup() {
-      const router = VueRouter.useRouter();
       const active = SkillPathStore.activePlan;
       const creating = Vue.ref(false);
       Vue.onMounted(SkillPathStore.loadActivePlan);
 
       function saved() {
-        const first = !creating.value;
         creating.value = false;
-        if (first) router.push('/profile');
       }
       return { active, creating, saved, reload: SkillPathStore.loadActivePlan };
     },

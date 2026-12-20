@@ -3,18 +3,22 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
-  const STEPS = ['Направление', 'Оценка', 'Темп', 'План'];
+  const STEPS = ['Направление', 'Оценка', 'Карта', 'Темп', 'План'];
 
-  // Шаги первого прохода; когда план уже есть, не показываются.
+  // Первое прохождение завершается отметкой первого шага плана.
   const FlowSteps = {
     name: 'FlowSteps',
     props: { current: { type: Number, required: true } },
-    setup() {
+    setup(props) {
       const active = window.SkillPathStore.activePlan;
       Vue.onMounted(() => {
         if (!active.loaded) window.SkillPathStore.loadActivePlan();
       });
-      return { STEPS, visible: Vue.computed(() => active.loaded && !active.data) };
+      return {
+        STEPS,
+        visible: Vue.computed(() => active.loaded && (!active.data ||
+          (props.current === 4 && active.data.progress.steps_done === 0))),
+      };
     },
     template: `
       <ol class="flow" v-if="visible" aria-label="Шаги первого прохода">
