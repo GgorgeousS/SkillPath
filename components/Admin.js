@@ -151,7 +151,11 @@
               <li v-for="row in rows" :key="row.id">
                 <template v-if="section === 'users'">
                   <strong>{{ row.name }}</strong>
-                  <p>{{ row.email }} · {{ statuses[row.status] || row.status }}</p>
+                  <p>{{ row.email }}</p>
+                  <div class="admin-user__meta">
+                    <span :class="row.role === 'admin' ? 'admin-user__admin' : row.role === 'content_manager' ? 'admin-user__manager' : ''">{{ roles[row.role] || row.role }}</span>
+                    <span :class="{ 'admin-user__blocked': row.status === 'blocked' }">{{ statuses[row.status] || row.status }}</span>
+                  </div>
                   <p v-if="row.locked_until && Date.parse(row.locked_until) > Date.now()">Вход временно закрыт до {{ stamp(row.locked_until) }}</p>
                   <div v-if="row.status !== 'deleted'" class="view__actions">
                     <select class="select" v-model="row.newRole" :aria-label="'Роль ' + row.email" :disabled="busy">

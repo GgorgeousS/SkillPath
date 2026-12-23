@@ -153,6 +153,7 @@
     savePlan: (payload) => request('POST', '/api/plans', payload),
     getActivePlan: () => request('GET', '/api/plans/active'),
     markStep: (skill, done) => request('PUT', '/api/plans/active/steps/' + encodeURIComponent(skill), { done }),
+    markTask: (id, done) => request('PUT', '/api/plans/active/tasks/' + id, { done }),
     recalculatePlan: (payload) => request('PATCH', '/api/plans/active', payload),
     saveAnswer: (skill, level) =>
       request('PUT', '/api/assessments/current/answers/' + encodeURIComponent(skill), { level }),

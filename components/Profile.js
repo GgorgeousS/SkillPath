@@ -49,11 +49,13 @@
       }
 
       Vue.onMounted(() => {
+        if (!learner.value) return;
         loadTickets();
         if (route.query.section === 'tickets') ticketsSection.value?.focus();
       });
       const state = SkillPathStore.state;
       const auth = SkillPathAuth.auth;
+      const learner = Vue.computed(() => auth.user?.role === 'user');
       const D = window.SkillPathDirections;
       const map = SkillPathStore.skillMap;
       const activePlan = SkillPathStore.activePlan;
@@ -73,6 +75,7 @@
         assessments.value = res.data.assessments;
       }
       Vue.onMounted(() => {
+        if (!learner.value) return;
         loadAssessments();
         SkillPathStore.loadSkillMap();
         SkillPathStore.loadActivePlan();
@@ -91,7 +94,7 @@
         if (!p) return [];
         return [
           { label: 'шагов выполнено', value: p.progress.steps_done + ' из ' + p.progress.steps_total },
-          { label: 'цель по плану', value: time.formatDate(p.target_date, { day: 'numeric', month: 'long' }) },
+          { label: 'цель по плану', value: time.formatDate(p.daily_target_date || p.target_date, { day: 'numeric', month: 'long', year: 'numeric' }) },
           { label: 'часов в неделю', value: p.pace },
         ];
       });
@@ -190,7 +193,7 @@
       }
 
       return {
-        state, auth, displayName, directionKey, role, readiness, figures, nextAction,
+        state, auth, learner, displayName, directionKey, role, readiness, figures, nextAction,
         chart, history, assessmentsError, syncText, busy, error, logout, deleteAccount,
         profile, profileReady, emailVerified, message, password, saveProfile, resendConfirmation, changePassword,
         ticketStatuses, tickets, ticketError, ticketsLoading, moreTickets, ticketsSection, loadTickets,
@@ -200,30 +203,30 @@
       <main class="page" id="main">
         <div class="shell view view--narrow">
           <header class="who">
-            <gauge v-if="readiness !== null" :value="readiness" label="Готовность к позиции" />
+            <gauge v-if="learner && readiness !== null" :value="readiness" label="Готовность к позиции" />
             <div class="who__text">
               <h1 class="view__title">{{ displayName || 'Личный кабинет' }}</h1>
-              <p class="view__sub" v-if="role">{{ role }}</p>
+              <p class="view__sub" v-if="learner && role">{{ role }}</p>
               <p class="view__sub">{{ auth.user && auth.user.email }}</p>
             </div>
-            <router-link v-if="directionKey" class="btn btn-quiet" to="/survey">Изменить направление</router-link>
-            <dl class="figures" v-if="figures.length">
+            <router-link v-if="learner && directionKey" class="btn btn-quiet" to="/survey">Изменить направление</router-link>
+            <dl class="figures" v-if="learner && figures.length">
               <div v-for="f in figures" :key="f.label"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
             </dl>
           </header>
 
-          <state-block v-if="nextAction" :icon="nextAction.icon" :title="nextAction.title">
+          <state-block v-if="learner && nextAction" :icon="nextAction.icon" :title="nextAction.title">
             <router-link class="btn btn-primary" :to="nextAction.to">{{ nextAction.label }}</router-link>
           </state-block>
 
-          <section class="sheet" v-if="chart.length > 1" aria-labelledby="cab-chart">
+          <section class="sheet" v-if="learner && chart.length > 1" aria-labelledby="cab-chart">
             <h2 class="sheet__title" id="cab-chart">Динамика готовности</h2>
             <ol class="spark">
               <li v-for="c in chart" :key="c.id"><span>{{ c.value }}%</span><i :style="{ height: c.value * 0.6 + '%' }" aria-hidden="true"></i><span>{{ c.when }}</span></li>
             </ol>
           </section>
 
-          <section class="sheet" v-if="history.length || assessmentsError" aria-labelledby="cab-log">
+          <section class="sheet" v-if="learner && (history.length || assessmentsError)" aria-labelledby="cab-log">
             <h2 class="sheet__title" id="cab-log">История</h2>
             <p class="form-error" role="alert" v-if="assessmentsError">Не удалось загрузить историю оценок: {{ assessmentsError }}</p>
             <ol class="log" tabindex="0">
@@ -231,7 +234,7 @@
             </ol>
           </section>
 
-          <section class="sheet tickets-sheet" aria-labelledby="cab-tickets" tabindex="-1" ref="ticketsSection">
+          <section v-if="learner" class="sheet tickets-sheet" aria-labelledby="cab-tickets" tabindex="-1" ref="ticketsSection">
             <h2 class="sheet__title" id="cab-tickets">Мои обращения</h2>
             <router-link class="btn btn-quiet" to="/support">Написать в поддержку</router-link>
             <p v-if="ticketsLoading" role="status">Загружаем обращения…</p>
@@ -264,7 +267,7 @@
                 <input id="p-name" class="input" type="text" autocomplete="given-name" v-model="profile.name" maxlength="100" required />
               </div>
             </div>
-            <p><label><input type="checkbox" v-model="profile.reminders_on" /> Еженедельные напоминания о плане</label></p>
+            <p v-if="learner"><label><input type="checkbox" v-model="profile.reminders_on" /> Еженедельные напоминания о плане</label></p>
             <button class="btn btn-primary" type="submit" :disabled="busy || !profileReady">Сохранить данные</button>
             </form>
           </section>

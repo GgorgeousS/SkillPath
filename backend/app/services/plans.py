@@ -1,10 +1,13 @@
 """Карьерный план (ПЛ5, ПЛ6): данные для PlanBuilder из БД, показ, сохранение (А5), отметка шагов и пересчёт."""
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Sequence
 
 from .. import config
+from . import daily_tasks
+from .curriculum import material as topic_material
+from .curriculum import section as topic_section
 from . import assessments as asm
 from .notifier import Account
 from .plan_builder import (
@@ -205,6 +208,7 @@ def plan_json(plan: CareerPlan, direction: Dict[str, Any]) -> Dict[str, Any]:
         "total_hours": plan.total_hours,
         "weeks": plan.weeks,
         "target_date": plan.target_date.isoformat() if plan.target_date else None,
+        "daily_target_date": (plan.target_date - timedelta(days=1)).isoformat() if plan.target_date else None,
         "steps_done": 0,
         "custom_order": plan.custom_order,
         "steps": [
@@ -333,7 +337,11 @@ def _load_plan(conn, account_id: int, statuses: Sequence[str], today: Optional[d
     (plan_id, created_at, assessment_id, pace, target_date, pcode, ptitle, dcode, dtitle,
      status, completed_at, position_id, direction_id) = row
     today = today or config.today()
+    conn.execute("SELECT id FROM career_plans WHERE id=%s FOR UPDATE", (plan_id,))
     steps = conn.execute(PLAN_STEPS, (assessment_id, plan_id)).fetchall()
+    daily_tasks.ensure(conn, plan_id, pace, steps, today)
+    tasks = daily_tasks.rows(conn, plan_id)
+    tasks_left = sum(t[3] for t in tasks if not t[5])
     mats: Dict[int, List[Dict[str, Any]]] = {s[0]: [] for s in steps}
     for step_id, title, mtype, url, difficulty in conn.execute(STEP_MATERIALS, ([s[0] for s in steps],)).fetchall():
         mats[step_id].append({"title": title, "type": mtype, "url": url, "difficulty": difficulty})
@@ -344,13 +352,28 @@ def _load_plan(conn, account_id: int, statuses: Sequence[str], today: Optional[d
             pre[skill_id].append(code_of[pre_id])
     total = sum(s[7] for s in steps)
     pending = [s for s in steps if not s[11]]
-    left = sum(s[7] for s in pending)
+    left = tasks_left / 60
     done = len(steps) - len(pending)
     active = status == "active"
     pending_due = [s[10] for s in pending]
     forecast = forecast_date(left, pace, today) if active else None
+    step_codes = {s[0]: s[2] for s in steps}
     return {
         "id": plan_id,
+        "daily_target_date": max(t[4] for t in tasks).isoformat() if tasks else None,
+        "daily_progress": {
+            "done": sum(t[5] for t in tasks), "total": len(tasks),
+            "minutes_left": tasks_left,
+            "percent": round(sum(t[3] for t in tasks if t[5]) * 100 / sum(t[3] for t in tasks)) if tasks else 0,
+        },
+        "daily_tasks": [
+            dict(id=t[0], skill_code=step_codes[t[1]],
+                 title=t[2], topic_url=topic_material(t[2]) if step_codes[t[1]] == 'javascript' else None,
+                 topic_section=topic_section(t[2]) if step_codes[t[1]] == 'javascript' else None,
+                 minutes=t[3], date=t[4].isoformat(), done=t[5],
+                 done_at=t[6].isoformat() if t[6] else None)
+            for t in tasks
+        ],
         "status": status,
         "created_at": created_at.isoformat(),
         "completed_at": completed_at.isoformat() if completed_at else None,
@@ -366,7 +389,7 @@ def _load_plan(conn, account_id: int, statuses: Sequence[str], today: Optional[d
             "steps_done": done,
             "steps_total": len(steps),
             "percent": round(done * 100 / len(steps)) if steps else 0,
-            "hours_left": left,
+            "hours_left": round(left, 2),
             "forecast_date": forecast.isoformat() if forecast else None,
             "lag_days": lag_days(pending_due, today) if active else 0,
             "lagging": active and is_lagging(pending_due, today),
@@ -421,12 +444,35 @@ def mark_step(conn, account_id: int, skill_code: str, done: bool, today: Optiona
         "UPDATE plan_steps SET done = %s, done_at = CASE WHEN %s THEN COALESCE(done_at, now()) END WHERE id = %s",
         (done, done, row[0]),
     )
+    conn.execute(
+        "UPDATE daily_tasks SET done=%s, done_at=CASE WHEN %s THEN COALESCE(done_at,now()) END WHERE step_id=%s",
+        (done, done, row[0]),
+    )
     left = conn.execute("SELECT count(*) FROM plan_steps WHERE plan_id = %s AND NOT done", (plan_id,)).fetchone()[0]
     if left == 0:
         conn.execute(
             "UPDATE career_plans SET status_id = %s, completed_at = now() WHERE id = %s",
             (_status_id(conn, "completed"), plan_id),
         )
+    return get_current(conn, account_id, today)
+
+
+def mark_task(conn, account_id, task_id, done, today):
+    plan_id, pace = _lock_active(conn, account_id)
+    task = conn.execute(
+        """SELECT t.step_id FROM daily_tasks t JOIN plan_steps s ON s.id=t.step_id
+           WHERE t.id=%s AND s.plan_id=%s""", (task_id, plan_id)
+    ).fetchone()
+    if not task:
+        raise UnknownStep()
+    conn.execute("UPDATE daily_tasks SET done=%s, done_at=CASE WHEN %s THEN COALESCE(done_at,now()) END WHERE id=%s",
+                 (done, done, task_id))
+    complete = conn.execute("SELECT bool_and(done) FROM daily_tasks WHERE step_id=%s", (task[0],)).fetchone()[0]
+    conn.execute("UPDATE plan_steps SET done=%s, done_at=CASE WHEN %s THEN COALESCE(done_at,now()) END WHERE id=%s",
+                 (complete, complete, task[0]))
+    if not conn.execute("SELECT 1 FROM plan_steps WHERE plan_id=%s AND NOT done LIMIT 1", (plan_id,)).fetchone():
+        conn.execute("UPDATE career_plans SET status_id=%s, completed_at=now() WHERE id=%s",
+                     (_status_id(conn, "completed"), plan_id))
     return get_current(conn, account_id, today)
 
 
@@ -462,6 +508,7 @@ def recalculate(conn, account_id: int, pace: Optional[int], order: Optional[Sequ
             target = max(st.due_date for st in new if not st.done)
             conn.execute("UPDATE career_plans SET pace = %s, target_date = %s WHERE id = %s", (pace, target, plan_id))
             conn.execute("UPDATE accounts SET study_pace = %s WHERE id = %s", (pace, account_id))
+            daily_tasks.reschedule(conn, plan_id, pace, today)
             result = get_active(conn, account_id, today)
             if dry_run:
                 raise _DryRun(result)

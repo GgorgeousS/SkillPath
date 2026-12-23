@@ -1,7 +1,7 @@
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
 
@@ -117,5 +117,14 @@ def recalculate(body: RecalculateIn, user: Dict[str, Any] = Depends(require_user
     try:
         with pool.connection(timeout=5) as conn:
             return svc.recalculate(conn, user["id"], body.pace, body.order, today(), body.dry_run)
+    except Exception as e:
+        raise _known_errors(e)
+
+
+@router.put("/active/tasks/{task_id}")
+def mark_task(body: StepIn, task_id: int = Path(gt=0, le=9223372036854775807), user=Depends(require_user), pool=Depends(get_pool)):
+    try:
+        with pool.connection(timeout=5) as conn:
+            return svc.mark_task(conn, user["id"], task_id, body.done, today())
     except Exception as e:
         raise _known_errors(e)

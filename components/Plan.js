@@ -22,7 +22,7 @@
     if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
     return many;
   }
-  const fmtDay = (iso) => (iso ? window.SkillPathTime.formatDate(iso, { day: 'numeric', month: 'long' }) : '-');
+  const fmtDay = (iso) => (iso ? window.SkillPathTime.formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' }) : '-');
   const hoursText = (n) => n + ' ' + plural(n, 'час', 'часа', 'часов');
   const PACE_ERROR = 'Темп - от ' + MIN_PACE + ' до ' + MAX_PACE + ' часов в неделю';
 
@@ -55,24 +55,38 @@
     emits: ['update:modelValue'],
     setup(props, { emit }) {
       const value = Vue.computed(() => parsePace(props.modelValue));
+      const own = Vue.ref(!PACES.some(p => p.hours === value.value));
+      const ownInput = Vue.ref(null);
+      const name = 'pace-' + Vue.getCurrentInstance().uid;
+      function setPreset(hours) {
+        own.value = false;
+        emit('update:modelValue', String(hours));
+      }
+      function selectOwn() {
+        own.value = true;
+        Vue.nextTick(() => { ownInput.value?.focus(); ownInput.value?.select(); });
+      }
       return {
-        PACES, MIN_PACE, MAX_PACE, PACE_ERROR, value,
+        PACES, MIN_PACE, MAX_PACE, PACE_ERROR, value, own, ownInput, name, setPreset, selectOwn,
         set: (v) => emit('update:modelValue', String(v)),
       };
     },
     template: `
       <div>
         <div class="paces" role="radiogroup" aria-label="Часов в неделю">
-          <label v-for="p in PACES" :key="p.hours" class="pace" :class="{ 'is-on': value === p.hours }">
-            <input type="radio" name="pace" :checked="value === p.hours" @change="set(p.hours)" />
+          <label v-for="p in PACES" :key="p.hours" class="pace" :class="{ 'is-on': !own && value === p.hours }">
+            <input type="radio" :name="name" :checked="!own && value === p.hours" @change="setPreset(p.hours)" />
             <b>{{ p.hours }} ч</b><span>{{ p.label }}</span>
           </label>
-          <label class="pace pace-own">
-            <input class="input" type="number" inputmode="numeric" :min="MIN_PACE" :max="MAX_PACE" :value="modelValue"
-              :aria-invalid="value === null" aria-label="Своё число часов в неделю" @input="set($event.target.value)" />
-            <span>своё</span>
+          <label class="pace pace-own" :class="{ 'is-on': own }">
+            <input type="radio" :name="name" :checked="own" @change="selectOwn" />
+            <b>Своё</b><span>от 2 до 40 ч</span>
           </label>
         </div>
+        <label v-if="own" class="pace-custom">Часов в неделю
+          <input ref="ownInput" class="input" type="number" inputmode="numeric" :min="MIN_PACE" :max="MAX_PACE" step="1" :value="modelValue"
+            :aria-invalid="value === null" aria-label="Своё число часов в неделю" @input="set($event.target.value)" />
+        </label>
         <p class="form-error" role="alert" v-if="value === null">{{ PACE_ERROR }}</p>
       </div>
     `,
@@ -202,7 +216,7 @@
             <p class="state__text" v-if="legacy">Прежний план был по дням с готовыми заданиями. Теперь он строится по вашей оценке навыков; отметки старого не переносятся.</p>
             <pace-picker v-model="paceInput" />
             <p class="state__text" aria-live="polite">
-              <template v-if="view.plan && !view.loading">Цель - к <strong>{{ fmtDay(view.plan.target_date) }}</strong> · {{ stepsText }}</template>
+              <template v-if="view.plan && !view.loading">Цель - к <strong>{{ fmtDay(view.plan.daily_target_date || view.plan.target_date) }}</strong> · {{ stepsText }}</template>
               <template v-else-if="pace !== null">Считаем срок…</template>
             </p>
             <div class="alert" role="alertdialog" v-if="confirmReplace">
@@ -226,6 +240,7 @@
   const PlanSteps = {
     name: 'PlanSteps',
     components: {
+      DailyPlan: window.SkillPathComponents.DailyPlan,
       FlowSteps: window.SkillPathComponents.FlowSteps,
       PacePicker,
       Icon: window.SkillPathIcons.Icon,
@@ -392,13 +407,14 @@
               <p>Следующая ступень - самостоятельные задачи и проектирование решений. Сейчас SkillPath ведёт до позиции «Джун».</p>
             </div>
           </state-block>
+          <daily-plan v-if="plan.daily_tasks" :plan="plan" />
         </template>
 
         <template v-else>
           <header class="view__head">
             <div>
               <h1 class="view__title">{{ edit.open ? 'Изменить план' : 'План' }}</h1>
-              <p class="view__sub">{{ plan.direction.title }} · {{ plan.pace }} ч/нед · цель {{ fmtDay(plan.target_date) }}<template v-if="!edit.open"> · выполнено {{ progress.steps_done }} из {{ progress.steps_total }}</template></p>
+              <p class="view__sub">{{ plan.direction.title }} · {{ plan.pace }} ч/нед · цель {{ fmtDay(plan.daily_target_date || plan.target_date) }}<template v-if="!edit.open"> · освоено {{ progress.steps_done }} из {{ progress.steps_total }} навыков</template></p>
             </div>
             <div class="view__actions" v-if="!edit.open">
               <button type="button" class="btn btn-quiet" @click="openEdit">Изменить план</button>
@@ -414,7 +430,7 @@
             <div class="sheet">
               <h2 class="sheet__title">Часов в неделю</h2>
               <pace-picker v-model="edit.pace" />
-              <p class="view__sub" v-if="edit.draft" aria-live="polite">Новая дата цели - <strong>{{ fmtDay(edit.draft.target_date) }}</strong>. Выполненные шаги не меняются.</p>
+              <p class="view__sub" v-if="edit.draft" aria-live="polite">Новая дата цели - <strong>{{ fmtDay(edit.draft.daily_target_date || edit.draft.target_date) }}</strong>. Выполненные задания сохранятся.</p>
             </div>
             <div class="sheet" v-if="edit.draft">
               <h2 class="sheet__title">Порядок шагов</h2>
@@ -455,12 +471,15 @@
             </div>
             <p class="form-error" role="alert" v-if="markError">{{ markError }}</p>
 
-            <div class="sheet">
+            <daily-plan v-if="plan.daily_tasks" :plan="plan" />
+            <details class="sheet" :open="!!target">
+              <summary>Навыки плана</summary>
               <h2 class="sr-only">Шаги плана</h2>
               <ol class="steps">
                 <li v-for="s in steps" :key="s.skill.code" :id="'step-' + s.skill.code" class="step" :class="{ 'is-done': s.done, 'is-target': target === s.skill.code }">
                   <span class="step__mark">
-                    <input type="checkbox" class="step__check" :checked="s.done" :disabled="busy === s.skill.code" :aria-label="'Выполнен: ' + s.skill.title" @change="toggle(s, $event)" />
+                    <span v-if="plan.daily_tasks">{{ s.done ? '✓' : s.order }}</span>
+                    <input v-else type="checkbox" class="step__check" :checked="s.done" :disabled="busy === s.skill.code" :aria-label="'Выполнен: ' + s.skill.title" @change="toggle(s, $event)" />
                   </span>
                   <div>
                     <div class="step__head">
@@ -481,7 +500,7 @@
                   </div>
                 </li>
               </ol>
-            </div>
+            </details>
           </template>
         </template>
       </div>

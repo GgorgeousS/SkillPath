@@ -295,12 +295,14 @@
                     <div class="field"><label class="label" for="manage-language">Язык материала</label><input id="manage-language" class="input" v-model="form.language" maxlength="40" /></div>
                     <div class="field"><label class="label" for="manage-duration">Длительность, мин</label><input id="manage-duration" class="input" type="number" v-model.number="form.duration_minutes" min="1" max="2147483647" step="1" /></div>
                   </template>
-                  <div v-if="'status' in form" class="field"><label class="label" for="manage-status">Публикация</label><select id="manage-status" class="select" v-model="form.status"><option value="published">Опубликовано</option><option value="archived">В архиве</option></select></div>
-                  <p v-if="affected.length">Обновятся версии направлений: {{ affected.map(r => r.data.title).join(', ') }}.</p>
-                  <div class="view__actions">
-                    <button class="btn btn-primary" type="submit">Сохранить черновик</button>
-                    <button v-if="draftId" class="btn btn-quiet" type="button" :disabled="dirty" @click="publish">Опубликовать</button>
-                    <button v-if="draftId" class="text-link" type="button" @click="discard">Удалить черновик</button>
+                  <div class="manage-publish">
+                    <div v-if="'status' in form" class="field"><label class="label" for="manage-status">Публикация</label><select id="manage-status" class="select" v-model="form.status"><option value="published">Опубликовано</option><option value="archived">В архиве</option></select></div>
+                    <p v-if="affected.length">Обновятся версии направлений: {{ affected.map(r => r.data.title).join(', ') }}.</p>
+                    <div class="view__actions">
+                      <button class="btn btn-primary" type="submit">Сохранить черновик</button>
+                      <button v-if="draftId" class="btn btn-quiet" type="button" :disabled="dirty" @click="publish">Опубликовать</button>
+                      <button v-if="draftId" class="text-link" type="button" @click="discard">Удалить черновик</button>
+                    </div>
                   </div>
                 </fieldset>
               </form>

@@ -60,6 +60,12 @@
             return;
           }
 
+          if (res.user.role === 'content_manager' || res.user.role === 'admin') {
+            Auth.consumePendingDirection();
+            router.replace(res.user.role === 'admin' ? '/admin' : '/manage');
+            return;
+          }
+
           // Направление, выбранное до входа, применяем и ведём на оценку навыков.
           const pending = SkillPathDirections.normalizeCode(Auth.consumePendingDirection());
           if (pending) {

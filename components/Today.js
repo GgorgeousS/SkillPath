@@ -19,6 +19,7 @@
   const Today = {
     name: 'Today',
     components: {
+      DailyPlan: window.SkillPathComponents.DailyPlan,
       Gauge: window.SkillPathComponents.Gauge,
       StateBlock: window.SkillPathComponents.StateBlock,
     },
@@ -29,18 +30,23 @@
       const active = SkillPathStore.activePlan;
       const state = SkillPathStore.state;
 
-      Vue.onMounted(() => {
+      function retry() {
         SkillPathStore.loadSkillMap();
         SkillPathStore.loadActivePlan();
-      });
+      }
+      Vue.onMounted(retry);
 
       const name = Vue.computed(() => ((auth.user && auth.user.name) || '').trim());
       const plan = Vue.computed(() => active.data);
       const progress = Vue.computed(() => (plan.value ? plan.value.progress : null));
       const hasDirection = Vue.computed(() => !!state.selected_direction);
       const hasMap = Vue.computed(() => !!(map.data && map.data.assessment));
-      const ready = Vue.computed(() => active.loaded && map.data !== null);
-      const failed = Vue.computed(() => !plan.value && active.error);
+      const ready = Vue.computed(() => active.loaded && (
+        !!plan.value || !hasDirection.value || map.data !== null || (!!map.error && !map.loading)
+      ));
+      const failed = Vue.computed(() => !plan.value && (
+        active.error || (hasDirection.value && map.error?.status !== 409 ? map.error : null)
+      ));
 
       const overdue = (s) => !s.done && s.due_date && s.due_date < time.today();
       const pending = Vue.computed(() => (plan.value ? plan.value.steps.filter((s) => !s.done) : []));
@@ -51,7 +57,7 @@
       });
       const nextSteps = Vue.computed(() => pending.value.filter((s) => !todaySteps.value.includes(s)).slice(0, NEXT_LIMIT));
 
-      const fmtDay = (iso) => (iso ? time.formatDate(iso, { day: 'numeric', month: 'long' }) : '-');
+      const fmtDay = (iso) => (iso ? time.formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' }) : '-');
       const hoursText = (n) => n + ' ' + plural(n, 'час', 'часа', 'часов');
       const stepsLeft = Vue.computed(() => {
         const n = progress.value ? progress.value.steps_total - progress.value.steps_done : 0;
@@ -84,25 +90,25 @@
 
       return {
         TYPE_TEXT, plan, progress, hasDirection, hasMap, ready, failed, active, todaySteps, nextSteps, greeting, direction,
-        stepsLeft, busy, markError, overdue, fmtDay, hoursText, toggle, retry: SkillPathStore.loadActivePlan,
+        stepsLeft, busy, markError, overdue, fmtDay, hoursText, toggle, retry,
         mapReadiness: Vue.computed(() => (hasMap.value ? map.data.readiness : null)),
       };
     },
     template: `
       <main class="page" id="main">
         <div class="shell view view--narrow">
-          <state-block v-if="failed" icon="circle-alert" tone="error" title="Не удалось загрузить план" :text="active.error.message">
+          <state-block v-if="failed" icon="circle-alert" tone="error" title="Не удалось загрузить данные" :text="failed.message">
             <button class="btn btn-primary" type="button" @click="retry">Повторить</button>
           </state-block>
           <state-block v-else-if="!ready" icon="calendar-check" title="Загружаем ваш план" text="Это займёт несколько секунд." />
-          <state-block v-else-if="!hasDirection" icon="compass" title="Начните с направления" text="Ответьте на несколько вопросов, и мы подберём 2-3 направления.">
-            <router-link class="btn btn-primary" to="/survey">Выбрать направление</router-link>
+          <state-block v-else-if="!hasDirection" icon="compass" title="Плана пока нет" text="Выберите направление и оцените навыки, чтобы составить план обучения.">
+            <router-link class="btn btn-primary" to="/survey">Создать план</router-link>
             <router-link class="btn btn-quiet" to="/catalog">Открыть каталог</router-link>
           </state-block>
-          <state-block v-else-if="!hasMap" icon="clipboard-check" title="Оцените свои навыки" text="По оценке мы найдём пробелы и построим план.">
+          <state-block v-else-if="!hasMap" icon="clipboard-check" title="Плана пока нет" text="Направление уже выбрано. Оцените навыки, чтобы построить план по вашим пробелам.">
             <router-link class="btn btn-primary" to="/skills">Оценить навыки</router-link>
           </state-block>
-          <state-block v-else-if="!plan" icon="calendar-check" title="Осталось построить план" text="Выберите темп, и шаги по вашим пробелам встанут по срокам.">
+          <state-block v-else-if="!plan" icon="calendar-check" title="Плана пока нет" text="Выберите темп, и шаги по вашим пробелам встанут по срокам.">
             <router-link class="btn btn-primary" to="/plan">Построить план</router-link>
           </state-block>
 
@@ -116,13 +122,14 @@
               <dl class="figures">
                 <div><dt>шагов выполнено</dt><dd>{{ progress.steps_done }} из {{ progress.steps_total }}</dd></div>
                 <div><dt>часов осталось</dt><dd>{{ progress.hours_left }}</dd></div>
-                <div><dt>цель по плану</dt><dd>{{ fmtDay(plan.target_date) }}</dd></div>
+                <div><dt>цель по плану</dt><dd>{{ fmtDay(plan.daily_target_date || plan.target_date) }}</dd></div>
               </dl>
             </header>
 
             <p class="alert" role="status" v-if="progress.lagging">Вы отстаёте от плана на {{ progress.lag_days }} {{ progress.lag_days === 1 ? 'день' : 'дней' }}. Можно изменить темп на странице плана.</p>
 
-            <state-block v-if="plan.status === 'completed' || !todaySteps.length" icon="circle-check" title="Все шаги выполнены" text="Оцените навыки заново, чтобы увидеть, что осталось до цели.">
+            <daily-plan v-if="plan.daily_tasks && plan.status === 'active'" :plan="plan" compact />
+            <state-block v-else-if="plan.status === 'completed' || !todaySteps.length" icon="circle-check" title="Все шаги выполнены" text="Оцените навыки заново, чтобы увидеть, что осталось до цели.">
               <router-link class="btn btn-primary" to="/skills">Оценить заново</router-link>
             </state-block>
 
@@ -149,7 +156,7 @@
               </ol>
             </section>
 
-            <section class="sheet" v-if="nextSteps.length" aria-labelledby="next-title">
+            <section class="sheet" v-if="!plan.daily_tasks && nextSteps.length" aria-labelledby="next-title">
               <h2 class="sheet__title" id="next-title">Дальше по плану</h2>
               <ol class="today-next">
                 <li v-for="s in nextSteps" :key="s.skill.code"><span>{{ s.skill.title }}</span><time>до {{ fmtDay(s.due_date) }}</time></li>

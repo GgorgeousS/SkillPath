@@ -17,7 +17,7 @@
       return {
         STEPS,
         visible: Vue.computed(() => active.loaded && (!active.data ||
-          (props.current === 4 && active.data.progress.steps_done === 0))),
+          (props.current === 4 && (active.data.daily_progress?.done ?? active.data.progress.steps_done) === 0))),
       };
     },
     template: `

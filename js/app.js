@@ -85,6 +85,8 @@
   // Без входа личные экраны недоступны: ведём на регистрацию и после неё возвращаем обратно.
   router.beforeEach((to) => {
     const user = window.SkillPathAuth.auth.user;
+    if (to.path === '/' && user?.role === 'content_manager') return { path: '/manage' };
+    if (to.path === '/' && user?.role === 'admin') return { path: '/admin' };
     if (to.meta.requiresAuth && !user) {
       return { path: '/auth', query: { mode: 'register', redirect: to.fullPath } };
     }
@@ -148,7 +150,7 @@
       const hidden = (item) => item.hideWhen === 'assessed' && !!(window.SkillPathStore.skillMap.data && window.SkillPathStore.skillMap.data.assessment);
       Vue.watch(() => auth.user, (u) => {
         const map = window.SkillPathStore.skillMap;
-        if (u && !map.data && !map.loading) window.SkillPathStore.loadSkillMap();
+        if (u?.role === 'user' && !map.data && !map.loading) window.SkillPathStore.loadSkillMap();
       }, { immediate: true });
       const groups = Vue.computed(() =>
         NAV.filter((g) => g.roles.includes(role.value))
