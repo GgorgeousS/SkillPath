@@ -1,4 +1,6 @@
-"""Последовательные занятия JavaScript для уровней справочника."""
+"""Последовательные занятия для уровней справочника."""
+
+from .skill_modules import MODULES
 
 # Уровень, конкретное занятие, раздел учебника. Практика идёт после своей темы.
 JAVASCRIPT = (
@@ -171,9 +173,63 @@ ACTIVITIES = {title: (section, "https://learn.javascript.ru/" + path)
               for _, section, path, lessons in LESSONS for lesson in lessons for title in lesson}
 
 
+# Вводные занятия планера идут от первого запуска до работающего меню.
+KOTLIN_START = {
+    "val и var": (
+        "Запустить fun main() в Kotlin Playground и вывести «Мой план» через println",
+        "Задать название урока через val, а остаток минут через var",
+        "Практика: вывести название урока и исходные 25 минут",
+        "Вычесть 5 минут из остатка и убедиться, что выводится 20",
+        "Сравнить переназначение val и var, объяснить сообщение компилятора",
+        "Собрать вывод таймера до и после двух занятий по 5 минут",
+    ),
+    "Типы и строки": (
+        "Выбрать типы для номера урока, его названия и признака завершения",
+        "Собрать строку «Урок 1 — 25 мин» с помощью строкового шаблона",
+        "Практика: показать оставшееся время выражением внутри строки",
+        "Сравнить 25 / 60 и 25 / 60.0, объяснить разницу",
+        "Перевести часы в минуты и вывести длительность двух уроков",
+        "Сформировать карточку занятия из названия, времени и статуса",
+    ),
+    "readLine и toIntOrNull": (
+        "Прочитать строку с клавиатуры или передать её в функцию как аргумент",
+        "Убрать пробелы по краям через trim и преобразовать строку в число",
+        "Практика: сравнить результат toIntOrNull для «25», «abc» и пустой строки",
+        "Подставить значение по умолчанию через оператор ?:",
+        "Проверить ввод с пробелами и числом, выходящим за границы Int",
+        "Вынести чтение длительности в функцию и вызвать её для трёх уроков",
+    ),
+}
+
+
+def module_tasks(code, subject, goal):
+    if code == "kotlin" and subject in KOTLIN_START:
+        return KOTLIN_START[subject]
+    return (
+        f"{subject} — разобрать пример и записать, как он работает",
+        f"Наметить шаги и ожидаемый результат: {goal}",
+        f"Практика: {goal}",
+        f"{subject} — сверить результат с планом и исправить расхождения",
+        f"Повторить на другом примере без подсказок: {goal}",
+        f"{subject} — показать готовую работу и объяснить одно принятое решение",
+    )
+
+
+PROGRAMS = {}
+for code, levels in MODULES.items():
+    PROGRAMS[code] = []
+    for modules in levels:
+        tasks = []
+        for subject, goal in modules:
+            for title in module_tasks(code, subject, goal):
+                tasks.append(title)
+                ACTIVITIES[title] = (subject, None)
+        PROGRAMS[code].append(tasks)
+
+
 def topics(code, level, target):
     if code != "javascript":
-        return []
+        return [task for tasks in PROGRAMS.get(code, [])[level:target] for task in tasks]
     return [title for required, _, _, lessons in LESSONS if level < required <= target
             for lesson in lessons for title in lesson]
 

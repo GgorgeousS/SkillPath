@@ -12,7 +12,7 @@ from .plan_builder import is_lagging
 log = logging.getLogger("skillpath.notifier")
 
 WEEKLY_KIND = "weekly_reminder"
-REPEAT_DAYS = 6
+REPEAT_DAYS = 7
 SUBJECT = "SkillPath: еженедельное напоминание о плане"
 
 # Последний активный план аккаунта; recent - напоминание уже было за REPEAT_DAYS дней.
@@ -21,13 +21,15 @@ CANDIDATES = """
         EXISTS (
             SELECT 1 FROM email_outbox o
             WHERE o.account_id = a.id AND o.kind = %(kind)s
-              AND o.created_at > now() - make_interval(days => %(days)s)
+              AND (NOT %(live)s OR o.delivery_status IN ('accepted', 'sending'))
+              AND (o.created_at AT TIME ZONE 'Asia/Krasnoyarsk')::date
+                  > (now() AT TIME ZONE 'Asia/Krasnoyarsk')::date - %(days)s
         ) AS recent
     FROM accounts a
     JOIN statuses sa ON sa.id = a.status_id
     JOIN career_plans p ON p.account_id = a.id
     JOIN statuses sp ON sp.id = p.status_id
-    WHERE a.reminders_on
+    WHERE a.reminders_on AND (NOT %(live)s OR a.email_verified_at IS NOT NULL)
       AND sa.entity_type = 'account' AND sa.code = 'active'
       AND sp.entity_type = 'plan' AND sp.code = 'active'
     ORDER BY a.id, p.created_at DESC, p.id DESC
@@ -75,11 +77,11 @@ class ReminderService:
     def __init__(self, pool):
         self._pool = pool
 
-    def send_weekly_reminders(self, notifier: Notifier, today: Optional[date] = None) -> ReminderResult:
+    def send_weekly_reminders(self, notifier: Notifier, today: Optional[date] = None, *, live: bool = False) -> ReminderResult:
         today = today or service_today()
         result = ReminderResult()
         with self._pool.connection(timeout=5) as conn:
-            rows = conn.execute(CANDIDATES, {"kind": WEEKLY_KIND, "days": REPEAT_DAYS}).fetchall()
+            rows = conn.execute(CANDIDATES, {"kind": WEEKLY_KIND, "days": REPEAT_DAYS, "live": live}).fetchall()
             steps: Dict[int, List[Step]] = {}
             for plan_id, title, due, done in conn.execute(STEPS, ([r[3] for r in rows],)):
                 steps.setdefault(plan_id, []).append((title, due, done))

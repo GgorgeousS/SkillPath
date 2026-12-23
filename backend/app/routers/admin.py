@@ -1,4 +1,4 @@
-from contextlib import contextmanager
+import secrets
 import os
 from typing import Literal, Optional
 
@@ -120,24 +120,35 @@ def emails(
     ]}
 
 
-class ReminderTransaction:
-    def __init__(self, conn):
-        self.conn = conn
+jobs = APIRouter()
 
-    @contextmanager
-    def connection(self, timeout=None):
-        with self.conn.transaction():
-            yield self.conn
+
+@jobs.post("/api/jobs/weekly-reminders", include_in_schema=False)
+def weekly_job(request: Request, pool=Depends(get_pool)):
+    secret = os.getenv("REMINDER_JOB_SECRET", "").strip()
+    if len(secret) < 32 or not secrets.compare_digest(
+        request.headers.get("authorization", "").encode(), ("Bearer " + secret).encode()
+    ):
+        raise HTTPException(403)
+    if request.app.state.auth_mailer is None:
+        raise HTTPException(503, "Resend не настроен")
+    return run_reminders(pool, request.app.state.auth_mailer)
 
 
 @router.post("/reminders/send")
-def send_reminders(user=Depends(admin_only), pool=Depends(get_pool)):
+def send_reminders(request: Request, user=Depends(admin_only), pool=Depends(get_pool)):
+    return run_reminders(pool, request.app.state.auth_mailer, user["id"])
+
+
+def run_reminders(pool, sender, admin_id=None):
     with pool.connection() as conn:
-        conn.execute("SELECT pg_advisory_xact_lock(73524, 2)")
-        transaction = ReminderTransaction(conn)
-        result = ReminderService(transaction).send_weekly_reminders(EmailNotifier(transaction))
+        if not conn.execute("SELECT pg_try_advisory_xact_lock(73524, 2)").fetchone()[0]:
+            raise HTTPException(409, "Рассылка уже выполняется")
+        # Журнал фиксируем отдельно для каждого адресата.
+        result = ReminderService(pool).send_weekly_reminders(EmailNotifier(pool, sender), live=sender is not None)
         counts = dict(sent=result.sent, skipped=result.skipped, failed=result.failed)
-        audit.record(conn, user["id"], "reminders.send", "email_outbox", details=counts)
+        if admin_id is not None:
+            audit.record(conn, admin_id, "reminders.send", "email_outbox", details=counts)
         return counts
 
 

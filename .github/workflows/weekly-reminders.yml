@@ -1,0 +1,24 @@
+name: SkillPath weekly reminders
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+concurrency: skillpath-weekly-reminders
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wake Render and send due reminders
+        env:
+          JOB_SECRET: ${{ secrets.REMINDER_JOB_SECRET }}
+          API: https://skillpath-api-71t6.onrender.com
+        run: |
+          set -euo pipefail
+          test -n "$JOB_SECRET"
+          curl -fsS --max-time 100 --retry 2 "$API/health" | jq -e '.status == "ok"'
+          curl -fsS --max-time 240 -X POST -H "Authorization: Bearer $JOB_SECRET" \
+            "$API/api/jobs/weekly-reminders" | jq -e 'select(.failed == 0)'

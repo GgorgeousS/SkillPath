@@ -26,7 +26,8 @@ def upgrade_topics(conn, plan_id, pace, steps, start):
         if step[11] or not topics(step[2], step[5], step[6]):
             continue
         generic = [label + ": " + step[3] for label in ("Изучить материалы", "Практика", "Проверить результат")]
-        generic += [title for _, title, _ in JAVASCRIPT]
+        if step[2] == "javascript":
+            generic += [title for _, title, _ in JAVASCRIPT]
         pending = conn.execute(
             "SELECT COALESCE(sum(minutes),0)::int FROM daily_tasks WHERE step_id=%s AND NOT done AND title=ANY(%s)",
             (step[0], generic),
@@ -71,9 +72,9 @@ def ensure(conn, plan_id, pace, steps, start):
     if conn.execute(
         "SELECT 1 FROM daily_tasks t JOIN plan_steps s ON s.id=t.step_id WHERE s.plan_id=%s LIMIT 1", (plan_id,)
     ).fetchone():
-        if version < 1:
+        if version < 2:
             upgrade_topics(conn, plan_id, pace, steps, start)
-            conn.execute("UPDATE career_plans SET daily_curriculum_version=1 WHERE id=%s", (plan_id,))
+            conn.execute("UPDATE career_plans SET daily_curriculum_version=2 WHERE id=%s", (plan_id,))
         return
     work = []
     for step in steps:
@@ -96,7 +97,7 @@ def ensure(conn, plan_id, pace, steps, start):
             else:
                 work.append((step[0], title, duration, False, None))
     distribute(conn, work, pace, start)
-    conn.execute("UPDATE career_plans SET daily_curriculum_version=1 WHERE id=%s", (plan_id,))
+    conn.execute("UPDATE career_plans SET daily_curriculum_version=2 WHERE id=%s", (plan_id,))
 
 
 def rows(conn, plan_id):

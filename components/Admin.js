@@ -114,9 +114,9 @@
       }
 
       function reminders() {
-        if (!window.confirm('Запустить подготовку еженедельных напоминаний?')) return;
+        if (!window.confirm('Отправить еженедельные напоминания пользователям?')) return;
         perform(api.adminReminders, (result) =>
-          'Добавлено в журнал: ' + result.sent + '. Пропущено: ' + result.skipped + '. Ошибок: ' + result.failed + '.');
+          'Обработано успешно: ' + result.sent + '. Пропущено: ' + result.skipped + '. Ошибок: ' + result.failed + '.');
       }
 
       const stamp = (value) => new Date(value).toLocaleString('ru-RU', {

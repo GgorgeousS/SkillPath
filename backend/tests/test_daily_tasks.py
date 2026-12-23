@@ -201,3 +201,45 @@ def test_previous_topic_plan_upgraded_once_without_losing_done(client, h, db_url
     assert sum(t["minutes"] for t in result["daily_tasks"]) == plan["total_hours"] * 60
     assert current(client, h)["daily_tasks"] == result["daily_tasks"]
     assert current(client, h)["daily_tasks"] == result["daily_tasks"]
+
+
+def test_every_catalog_path_has_level_specific_topics(client, db_url):
+    from app.services.curriculum import topics, section
+
+    with psycopg.connect(db_url) as conn:
+        skills = conn.execute("SELECT code FROM skills").fetchall()
+        paths = conn.execute("""
+            SELECT DISTINCT d.code, p.code FROM directions d JOIN positions p ON p.direction_id=d.id
+            JOIN skill_requirements r ON r.position_id=p.id WHERE r.required_level>0
+        """).fetchall()
+    assert len(paths) == 16
+    assert len(skills) >= 138
+    for (code,) in skills:
+        for level in range(3):
+            lessons = topics(code, level, level + 1)
+            assert lessons and all(section(title) for title in lessons), (code, level)
+            assert any("практика" in title.lower() for title in lessons), code
+            assert not set(lessons).intersection(topics(code, 0, level)), code
+
+
+def test_mobile_v1_preserves_done_and_replaces_generic_tasks(client, h, db_url):
+    client.put("/api/me/direction", headers=h, json={"direction": "mobile"})
+    levels = {code: required for code, _, required, _ in requirements(db_url, "junior", "mobile")}
+    levels["kotlin"] = 0
+    answer_all(client, h, levels)
+    assert complete(client, h).status_code == 200
+    plan = save(client, h, position="junior").json()
+    tasks = plan["daily_tasks"]
+    assert "main" in tasks[0]["title"]
+    assert all(t["topic_section"] for t in tasks)
+    with psycopg.connect(db_url) as conn:
+        conn.execute("UPDATE career_plans SET daily_curriculum_version=1 WHERE id=%s", (plan["id"],))
+        conn.execute("""UPDATE daily_tasks SET title='Изучить материалы: Kotlin'
+                        WHERE step_id IN (SELECT id FROM plan_steps WHERE plan_id=%s)""", (plan["id"],))
+        conn.execute("UPDATE daily_tasks SET done=true, done_at=now() WHERE id=%s", (tasks[0]["id"],))
+    updated = current(client, h)
+    done = [t for t in updated["daily_tasks"] if t["done"]]
+    assert [t["id"] for t in done] == [tasks[0]["id"]]
+    assert updated["daily_progress"]["minutes_left"] == plan["total_hours"] * 60 - tasks[0]["minutes"]
+    assert all(t["topic_section"] for t in updated["daily_tasks"] if not t["done"])
+    assert updated["daily_tasks"] == current(client, h)["daily_tasks"]

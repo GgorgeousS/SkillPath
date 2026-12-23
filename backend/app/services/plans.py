@@ -369,7 +369,7 @@ def _load_plan(conn, account_id: int, statuses: Sequence[str], today: Optional[d
         "daily_tasks": [
             dict(id=t[0], skill_code=step_codes[t[1]],
                  title=t[2], topic_url=topic_material(t[2]) if step_codes[t[1]] == 'javascript' else None,
-                 topic_section=topic_section(t[2]) if step_codes[t[1]] == 'javascript' else None,
+                 topic_section=topic_section(t[2]),
                  minutes=t[3], date=t[4].isoformat(), done=t[5],
                  done_at=t[6].isoformat() if t[6] else None)
             for t in tasks

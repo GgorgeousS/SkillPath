@@ -49,4 +49,5 @@ def create_app(database_url: Optional[str] = None) -> FastAPI:
 
     for module in (health, auth, admin, manage, me, feedback, directory, directions, assessments, skill_map, plans):
         app.include_router(module.router)
+    app.include_router(admin.jobs)
     return app

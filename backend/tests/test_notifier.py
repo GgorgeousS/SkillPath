@@ -153,7 +153,7 @@ def test_weekly_reminders_only_to_eligible_accounts(pool, make_user):
 
 
 @requires_db
-def test_weekly_reminders_not_repeated_within_six_days(pool, conn, make_user):
+def test_weekly_reminders_not_repeated_within_seven_days(pool, conn, make_user):
     make_user("a@x.ru")
     late = make_user("b@x.ru", due_days=(-30, -20))
     service = ReminderService(pool)
@@ -178,3 +178,32 @@ def test_weekly_reminders_continue_after_failure(pool, make_user):
     result = ReminderService(pool).send_weekly_reminders(notifier, TODAY)
     assert [s[0].email for s in notifier.sent] == ["a@x.ru", "c@x.ru"]
     assert (result.sent, result.skipped, result.failed) == (2, 0, 1)
+
+
+@requires_db
+def test_weekly_job(client, conn, make_user, monkeypatch):
+    from unittest.mock import Mock
+
+    path = "/api/jobs/weekly-reminders"
+    secret = "x" * 40
+    headers = {"Authorization": "Bearer " + secret}
+    monkeypatch.setenv("REMINDER_JOB_SECRET", secret)
+    assert client.post(path).status_code == 403
+    assert client.post(path, headers=headers).status_code == 503
+    sender = Mock()
+    sender.send.side_effect = [None, "accepted-id", "next-week"]
+    monkeypatch.setattr(client.app.state, "auth_mailer", sender)
+    uid = make_user("demo@example.com")
+    make_user("unverified@example.com")
+    conn.execute("UPDATE accounts SET email_verified_at = now() WHERE id = %s", (uid,))
+    def run():
+        return client.post(path, headers=headers).json()
+
+    assert run()["failed"] == 1
+    assert run()["sent"] == 1
+    assert run()["skipped"] == 1
+    conn.execute("UPDATE email_outbox SET created_at = now() - interval '6 days'")
+    assert run()["sent"] == 0
+    conn.execute("UPDATE email_outbox SET created_at = now() - interval '7 days'")
+    assert run()["sent"] == 1
+    assert [call.args[0] for call in sender.send.call_args_list] == ["demo@example.com"] * 3
