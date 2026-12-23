@@ -4,6 +4,12 @@
   const roles = { user: 'Пользователь', content_manager: 'Контент-менеджер', admin: 'Администратор' };
   const statuses = { active: 'Активна', unconfirmed: 'Не подтверждена', blocked: 'Заблокирована', deleted: 'Удалена' };
   const ticketStatuses = { new: 'Новое', in_progress: 'В работе', closed: 'Закрыто' };
+  const deliveryStatuses = {
+    logged: 'В журнале',
+    sending: 'Ожидает результата',
+    accepted: 'Принято почтовым сервисом',
+    failed: 'Отправка не подтверждена',
+  };
   const sections = { users: 'Пользователи', tickets: 'Обращения', emails: 'Письма', audit: 'Аудит' };
   const actions = {
     'account.role': 'Смена роли',
@@ -12,6 +18,7 @@
     'reminders.send': 'Запуск напоминаний',
     'ticket.status': 'Статус обращения',
     'ticket.reply': 'Ответ на обращение',
+    'faq.publish': 'Публикация в FAQ',
   };
 
   window.SkillPathComponents.Admin = {
@@ -99,6 +106,13 @@
           status === 'closed' ? 'Ответ сохранён. Обращение закрыто.' : 'Обращение взято в работу.');
       }
 
+      function publishFaq(row) {
+        const question = row.faq_question?.trim() || '';
+        const answer = row.faq_answer?.trim() || '';
+        if (question.length < 3 || !answer) return;
+        return perform(() => api.publishFaq(row.id, { question, answer }), () => 'Вопрос опубликован в FAQ.');
+      }
+
       function reminders() {
         if (!window.confirm('Запустить подготовку еженедельных напоминаний?')) return;
         perform(api.adminReminders, (result) =>
@@ -114,9 +128,9 @@
         return '';
       }
       Vue.onMounted(load.bind(null, false));
-      return { roles, statuses, sections, actions, section, query, rows, loading, busy,
+      return { roles, statuses, sections, actions, deliveryStatuses, section, query, rows, loading, busy,
         error, notice, hasMore, open, search, load, change, reminders, stamp, detail, accountLink,
-        ticketStatuses, ticketStatus, updateTicket };
+        ticketStatuses, ticketStatus, updateTicket, publishFaq };
     },
     template: `
       <main class="page" id="main">
@@ -183,11 +197,28 @@
                   <template v-else-if="row.answer">
                     <strong>Ответ</strong>
                     <p class="admin-email">{{ row.answer }}</p>
+                    <details>
+                      <summary>{{ row.faq_id ? 'Изменить вопрос в FAQ' : 'Добавить вопрос в FAQ' }}</summary>
+                      <form @submit.prevent="publishFaq(row)">
+                        <p>Сформулируйте общий вопрос и ответ. Они появятся на публичной странице поддержки.</p>
+                        <div class="field">
+                          <label class="label" :for="'faq-question-' + row.id">Вопрос для FAQ</label>
+                          <input :id="'faq-question-' + row.id" class="input" v-model="row.faq_question"
+                            minlength="3" maxlength="160" required />
+                        </div>
+                        <div class="field">
+                          <label class="label" :for="'faq-answer-' + row.id">Ответ для FAQ</label>
+                          <textarea :id="'faq-answer-' + row.id" class="input textarea" v-model="row.faq_answer"
+                            rows="4" maxlength="4000" required></textarea>
+                        </div>
+                        <button class="btn btn-primary" type="submit" :disabled="busy">Опубликовать в FAQ</button>
+                      </form>
+                    </details>
                   </template>
                 </template>
                 <template v-else-if="section === 'emails'">
                   <strong>{{ row.to_email }}</strong>
-                  <p>{{ row.kind }} · {{ stamp(row.created_at) }}</p>
+                  <p>{{ row.kind }} · {{ stamp(row.created_at) }}<template v-if="row.delivery_status"> · {{ deliveryStatuses[row.delivery_status] }}</template></p>
                   <details v-if="row.body !== null"><summary>{{ row.subject }}</summary><p class="admin-email">{{ row.body }}</p><a v-if="accountLink(row)" :href="accountLink(row)" target="_blank" rel="noopener noreferrer">Открыть ссылку из письма</a></details>
                 </template>
                 <template v-else>

@@ -1,9 +1,11 @@
 """Настройки API из переменных окружения."""
 
 import os
+from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import List, Optional
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
@@ -48,3 +50,31 @@ def today(now: Optional[datetime] = None) -> date:
 
 def allowed_origins() -> List[str]:
     return [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+
+
+@dataclass(frozen=True)
+class ResendSettings:
+    api_key: str = field(repr=False)
+    sender: str
+    site_url: str
+
+
+def resend_settings() -> Optional[ResendSettings]:
+    transport = os.getenv("EMAIL_TRANSPORT", "outbox").strip().lower()
+    if transport == "outbox":
+        return None
+    if transport != "resend":
+        raise RuntimeError("EMAIL_TRANSPORT должен быть outbox или resend")
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    sender = os.getenv("EMAIL_FROM", "").strip()
+    site_url = os.getenv("PUBLIC_SITE_URL", "").strip().rstrip("/")
+    if not (api_key and sender and site_url):
+        raise RuntimeError("Для EMAIL_TRANSPORT=resend задайте RESEND_API_KEY, EMAIL_FROM и PUBLIC_SITE_URL")
+    try:
+        parsed = urlsplit(site_url)
+    except ValueError:
+        raise RuntimeError("PUBLIC_SITE_URL должен быть HTTPS-адресом фронтенда") from None
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+            or any(ch.isspace() or ch in "?#\\" for ch in site_url)):
+        raise RuntimeError("PUBLIC_SITE_URL должен быть HTTPS-адресом фронтенда без логина, параметров и фрагмента")
+    return ResendSettings(api_key, sender, site_url)

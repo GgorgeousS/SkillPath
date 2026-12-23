@@ -28,12 +28,16 @@
       const ticketsLoading = Vue.ref(false);
       const moreTickets = Vue.ref(false);
       const ticketsSection = Vue.ref(null);
+      const unreadReplies = Vue.ref(0);
+      const unreadOnly = Vue.ref(false);
+      const readingReply = Vue.ref(false);
 
       async function loadTickets(append = false) {
-        if (ticketsLoading.value) return;
+        if (ticketsLoading.value || readingReply.value) return;
         ticketsLoading.value = true;
         ticketError.value = '';
         const params = new URLSearchParams({ limit: 20 });
+        if (unreadOnly.value) params.set('unread_only', 'true');
         if (append) params.set('before', tickets.value[tickets.value.length - 1].id);
         try {
           const result = await SkillPathAPI.myTickets(params);
@@ -42,9 +46,36 @@
             return;
           }
           tickets.value = append ? tickets.value.concat(result.data.items) : result.data.items;
+          unreadReplies.value = result.data.unread_replies ?? 0;
           moreTickets.value = result.data.items.length === 20;
         } finally {
           ticketsLoading.value = false;
+        }
+      }
+
+      function showTickets(onlyUnread) {
+        ticketsSection.value?.focus();
+        if (onlyUnread === unreadOnly.value) return;
+        unreadOnly.value = onlyUnread;
+        tickets.value = [];
+        moreTickets.value = false;
+        return loadTickets();
+      }
+
+      async function markReplyRead(ticket) {
+        if (readingReply.value || ticketsLoading.value || !ticket.unread_reply) return;
+        readingReply.value = true;
+        ticketError.value = '';
+        try {
+          const result = await SkillPathAPI.markTicketReplyRead(ticket.id);
+          if (result.error) {
+            ticketError.value = result.error.message;
+            return;
+          }
+          ticket.unread_reply = false;
+          unreadReplies.value = Math.max(0, unreadReplies.value - 1);
+        } finally {
+          readingReply.value = false;
         }
       }
 
@@ -181,7 +212,7 @@
 
       async function deleteAccount() {
         error.value = '';
-        if (!window.confirm('Удалить аккаунт и все ваши данные (ответы, план, историю)? Это действие необратимо.')) return;
+        if (!window.confirm('Удалить аккаунт, оценки, план, историю, связанные обращения и письма? Это действие необратимо.')) return;
         busy.value = true;
         const res = await SkillPathAuth.deleteAccount();
         busy.value = false;
@@ -197,6 +228,7 @@
         chart, history, assessmentsError, syncText, busy, error, logout, deleteAccount,
         profile, profileReady, emailVerified, message, password, saveProfile, resendConfirmation, changePassword,
         ticketStatuses, tickets, ticketError, ticketsLoading, moreTickets, ticketsSection, loadTickets,
+        unreadReplies, unreadOnly, readingReply, showTickets, markReplyRead,
       };
     },
     template: `
@@ -214,6 +246,11 @@
               <div v-for="f in figures" :key="f.label"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
             </dl>
           </header>
+
+          <div class="alert" v-if="learner && unreadReplies" role="status">
+            <p><strong>Новых ответов поддержки: {{ unreadReplies }}</strong></p>
+            <button type="button" class="btn btn-quiet" :disabled="ticketsLoading || readingReply" @click="showTickets(true)">Показать новые ответы</button>
+          </div>
 
           <state-block v-if="learner && nextAction" :icon="nextAction.icon" :title="nextAction.title">
             <router-link class="btn btn-primary" :to="nextAction.to">{{ nextAction.label }}</router-link>
@@ -237,22 +274,24 @@
           <section v-if="learner" class="sheet tickets-sheet" aria-labelledby="cab-tickets" tabindex="-1" ref="ticketsSection">
             <h2 class="sheet__title" id="cab-tickets">Мои обращения</h2>
             <router-link class="btn btn-quiet" to="/support">Написать в поддержку</router-link>
+            <button v-if="unreadOnly" type="button" class="btn btn-quiet" :disabled="ticketsLoading || readingReply" @click="showTickets(false)">Все обращения</button>
             <p v-if="ticketsLoading" role="status">Загружаем обращения…</p>
             <p v-if="ticketError" class="form-error" role="alert">{{ ticketError }}</p>
             <button v-if="ticketError" class="btn btn-quiet" type="button" @click="loadTickets()">Повторить</button>
-            <p v-if="!tickets.length && !ticketsLoading && !ticketError">У вас пока нет обращений.</p>
+            <p v-if="!tickets.length && !ticketsLoading && !ticketError">{{ unreadOnly ? 'Новых ответов нет.' : 'У вас пока нет обращений.' }}</p>
             <ul v-if="tickets.length" class="rows admin-rows">
               <li v-for="ticket in tickets" :key="ticket.id">
                 <details>
-                  <summary>№ {{ ticket.id }} · {{ ticket.subject }} · {{ ticketStatuses[ticket.status] }}</summary>
+                  <summary>№ {{ ticket.id }} · {{ ticket.subject }} · {{ ticketStatuses[ticket.status] }}<template v-if="ticket.unread_reply"> · Новый ответ</template></summary>
                   <p class="admin-email">{{ ticket.message }}</p>
                   <h3 v-if="ticket.answer">Ответ поддержки</h3>
                   <p v-if="ticket.answer" class="admin-email">{{ ticket.answer }}</p>
                   <p v-else>Ответа пока нет.</p>
+                  <button v-if="ticket.unread_reply" class="btn btn-quiet" type="button" :disabled="readingReply || ticketsLoading" @click="markReplyRead(ticket)">Отметить прочитанным</button>
                 </details>
               </li>
             </ul>
-            <button v-if="moreTickets" class="btn btn-quiet" type="button" :disabled="ticketsLoading" @click="loadTickets(true)">Показать ещё</button>
+            <button v-if="moreTickets" class="btn btn-quiet" type="button" :disabled="ticketsLoading || readingReply" @click="loadTickets(true)">Показать ещё</button>
           </section>
 
           <section aria-labelledby="cab-data">

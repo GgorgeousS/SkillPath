@@ -23,11 +23,16 @@
       const noDirection = Vue.computed(() => !!(map.error && map.error.status === 409));
       const hasMap = Vue.computed(() => !!(data.value && data.value.assessment));
 
-      const planSteps = Vue.computed(() => new Set(active.data ? active.data.steps.map((s) => s.skill.code) : []));
+      const planSteps = Vue.computed(() => {
+        const plan = active.data;
+        return new Set(plan && plan.direction.code === data.value?.direction?.code
+          ? plan.steps.map((step) => step.skill.code)
+          : []);
+      });
       // Узел ведёт к шагу плана, а если шага нет - к материалам в базе знаний.
       const linkTo = (s) => (planSteps.value.has(s.code)
         ? { path: '/plan', query: { step: s.code } }
-        : { path: '/knowledge', query: { q: s.title } });
+        : { path: '/knowledge', query: { skill: s.code } });
 
       const nodes = Vue.computed(() => (hasMap.value
         ? data.value.sections.flatMap((s) => s.skills)

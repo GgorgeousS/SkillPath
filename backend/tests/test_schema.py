@@ -193,9 +193,18 @@ def test_account_deletion_removes_user_data(conn, data):
     area = _insert(conn, "INSERT INTO interest_areas (title) VALUES ('Тестовая область') RETURNING id")
     conn.execute("INSERT INTO user_interest_area (account_id, interest_area_id) VALUES (%s, %s)", (data["account"], area))
     conn.execute("INSERT INTO email_outbox (account_id, to_email, subject, body, kind) VALUES (%s, 'u@x.ru', 's', 'b', 'reminder')", (data["account"],))
+    conn.execute("INSERT INTO email_outbox (to_email, subject, body, kind) VALUES ('g@x.ru', 's', 'b', 'ticket_reply')")
+    ticket = _insert(
+        conn,
+        "INSERT INTO feedback (account_id, name, email, message) VALUES (%s, 'User', 'u@x.ru', 'Private') RETURNING id",
+        (data["account"],),
+    )
+    conn.execute("INSERT INTO faq_entries (ticket_id, question, answer) VALUES (%s, 'Public question', 'Public answer')", (ticket,))
     conn.execute("DELETE FROM accounts WHERE id = %s", (data["account"],))
     for table in ("skill_assessments", "assessment_answers", "career_plans", "plan_steps", "user_interest_area"):
         assert _count(conn, table) == 0, table
-    assert _count(conn, "email_outbox", "account_id IS NULL") == 1
+    assert _count(conn, "feedback", "id = %s", (ticket,)) == 0
+    assert conn.execute("SELECT ticket_id, question, answer FROM faq_entries").fetchone() == (None, "Public question", "Public answer")
+    assert conn.execute("SELECT to_email FROM email_outbox").fetchall() == [("g@x.ru",)]
     assert _count(conn, "directions", "id = %s", (data["direction"],)) == 1
     assert _count(conn, "interest_areas", "id = %s", (area,)) == 1

@@ -4,6 +4,7 @@ import psycopg
 import pytest
 
 from .conftest import auth_header, register, requires_db
+from .test_admin import setup_admin
 
 pytestmark = requires_db
 
@@ -106,13 +107,36 @@ def test_state_too_large(client):
     assert res.status_code == 413
 
 
-def test_delete_account(client):
-    token = register(client).json()["token"]
-    client.post("/api/feedback", json={"name": "К", "email": "user@example.com", "message": "Привет!"}, headers=auth_header(token))
-    assert client.delete("/api/me", headers=auth_header(token)).status_code == 204
-    assert client.get("/api/me", headers=auth_header(token)).status_code == 401
+def test_delete_account(client, db_url):
+    owner = register(client).json()
+    other = register(client, email="other@example.com").json()
+    headers = auth_header(owner["token"])
+    owner_id = owner["user"]["id"]
+    other_id = other["user"]["id"]
+    payload = {"name": "К", "email": "alternate@example.com", "message": "Привет!"}
+    owned_ticket = client.post("/api/feedback", json=payload, headers=headers).json()["id"]
+    guest_ticket = client.post("/api/feedback", json={**payload, "email": "user@example.com"}).json()["id"]
+    other_ticket = client.post("/api/feedback", json=payload, headers=auth_header(other["token"])).json()["id"]
+    admin = setup_admin(client, db_url)
+    ticket_path = f"/api/admin/tickets/{owned_ticket}"
+    assert client.patch(ticket_path, headers=admin, json={"status": "in_progress"}).status_code == 204
+    assert client.patch(ticket_path, headers=admin, json={"status": "closed", "answer": "Частный ответ"}).status_code == 204
+    assert client.post("/api/auth/forgot-password", json={"email": "user@example.com"}).status_code == 200
+    with psycopg.connect(db_url) as conn:
+        mails = conn.execute("SELECT id, kind FROM email_outbox WHERE account_id = %s", (owner_id,)).fetchall()
+        assert {kind for _, kind in mails} == {"confirm_email", "reset_password", "ticket_reply"}
+        mail_ids = [mail_id for mail_id, _ in mails]
+
+    assert client.delete("/api/me", headers=headers).status_code == 204
+    assert client.get("/api/me", headers=headers).status_code == 401
     res = client.post("/api/auth/login", json={"email": "user@example.com", "password": "secret123"})
     assert res.status_code == 401
+    with psycopg.connect(db_url) as conn:
+        assert conn.execute("SELECT id FROM feedback WHERE id = %s", (owned_ticket,)).fetchone() is None
+        assert conn.execute("SELECT id FROM email_outbox WHERE id = ANY(%s)", (mail_ids,)).fetchall() == []
+        assert conn.execute("SELECT account_id FROM feedback WHERE id = %s", (guest_ticket,)).fetchone() == (None,)
+        assert conn.execute("SELECT account_id FROM feedback WHERE id = %s", (other_ticket,)).fetchone() == (other_id,)
+        assert conn.execute("SELECT kind FROM email_outbox WHERE account_id = %s", (other_id,)).fetchone() == ("confirm_email",)
 
 
 def test_feedback_anonymous_and_validation(client):

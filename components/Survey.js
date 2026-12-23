@@ -24,7 +24,7 @@
         const set = new Set(state.survey.interests);
         if (set.has(id)) set.delete(id);
         else set.add(id);
-        state.survey.interests = Array.from(set);
+        window.SkillPathAuth.saveInterestDraft(Array.from(set));
         error.value = '';
         noMatches.value = false;
       }

@@ -105,7 +105,7 @@
             <router-link class="btn btn-primary" to="/survey">Создать план</router-link>
             <router-link class="btn btn-quiet" to="/catalog">Открыть каталог</router-link>
           </state-block>
-          <state-block v-else-if="!hasMap" icon="clipboard-check" title="Плана пока нет" text="Направление уже выбрано. Оцените навыки, чтобы построить план по вашим пробелам.">
+          <state-block v-else-if="!hasMap && !plan" icon="clipboard-check" title="Плана пока нет" text="Направление уже выбрано. Оцените навыки, чтобы построить план по вашим пробелам.">
             <router-link class="btn btn-primary" to="/skills">Оценить навыки</router-link>
           </state-block>
           <state-block v-else-if="!plan" icon="calendar-check" title="Плана пока нет" text="Выберите темп, и шаги по вашим пробелам встанут по срокам.">
@@ -113,6 +113,10 @@
           </state-block>
 
           <template v-else>
+            <div class="alert" role="status" v-if="active.error">
+              <p><strong>Не удалось обновить план.</strong> Показана последняя загруженная версия.</p>
+              <button class="btn btn-quiet" type="button" @click="retry">Повторить</button>
+            </div>
             <header class="who">
               <gauge :value="mapReadiness" label="Готовность к позиции" />
               <div class="who__text">

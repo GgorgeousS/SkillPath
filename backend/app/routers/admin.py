@@ -2,7 +2,7 @@ from contextlib import contextmanager
 import os
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field, field_validator
 
@@ -94,24 +94,29 @@ def unblock(account_id: int, user=Depends(admin_only), pool=Depends(get_pool)):
 
 @router.get("/emails")
 def emails(
+    request: Request,
     before: Optional[int] = Query(default=None, gt=0),
     limit: int = Query(default=30, ge=1, le=100),
     pool=Depends(get_pool),
 ):
     demo = [address.strip().lower() for address in os.getenv("DEMO_EMAILS", "").split(",") if address.strip()]
+    show_demo_links = request.app.state.auth_mailer is None
     with pool.connection() as conn:
         rows = conn.execute(
             """
             SELECT id, to_email, kind, created_at,
                    CASE WHEN lower(to_email) = ANY(%s) THEN subject END,
-                   CASE WHEN lower(to_email) = ANY(%s) THEN body END
+                   CASE WHEN lower(to_email) = ANY(%s)
+                             AND (%s OR kind NOT IN ('confirm_email', 'reset_password')) THEN body END,
+                   delivery_status
             FROM email_outbox WHERE id < COALESCE(%s, 9223372036854775807)
             ORDER BY id DESC LIMIT %s
             """,
-            (demo, demo, before, limit),
+            (demo, demo, show_demo_links, before, limit),
         ).fetchall()
     return {"items": [
-        dict(id=r[0], to_email=r[1], kind=r[2], created_at=r[3], subject=r[4], body=r[5]) for r in rows
+        dict(id=r[0], to_email=r[1], kind=r[2], created_at=r[3], subject=r[4], body=r[5], delivery_status=r[6])
+        for r in rows
     ]}
 
 
@@ -149,6 +154,16 @@ class TicketChange(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
+class FaqEntryIn(BaseModel):
+    question: str = Field(min_length=3, max_length=160)
+    answer: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("question", "answer", mode="before")
+    @classmethod
+    def trim(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
 @router.get("/tickets")
 def list_tickets(
     status: Optional[TicketStatus] = None,
@@ -172,3 +187,22 @@ def update_ticket(ticket_id: int, body: TicketChange, user=Depends(admin_only), 
         raise HTTPException(404, "Обращение не найдено") from exc
     except tickets.InvalidTicketTransition as exc:
         raise HTTPException(409, "Сначала возьмите обращение в работу, затем отправьте ответ для закрытия.") from exc
+
+
+@router.put("/tickets/{ticket_id}/faq", status_code=204, response_class=Response)
+def publish_faq(
+    body: FaqEntryIn,
+    ticket_id: int = Path(gt=0, le=9223372036854775807),
+    user=Depends(admin_only),
+    pool=Depends(get_pool),
+):
+    try:
+        with pool.connection() as conn:
+            actor = accounts.locked_status(conn, user["id"])
+            if not actor or actor[0] != "admin" or actor[1] not in ("active", "unconfirmed"):
+                raise HTTPException(403, "Недостаточно прав")
+            tickets.publish_faq(conn, ticket_id, user["id"], body.question, body.answer)
+    except tickets.TicketNotFound as exc:
+        raise HTTPException(404, "Обращение не найдено") from exc
+    except tickets.InvalidTicketTransition as exc:
+        raise HTTPException(409, "Добавить вопрос в FAQ можно после ответа на обращение.") from exc

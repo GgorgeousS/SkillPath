@@ -1,11 +1,13 @@
 """Одноразовые ссылки: операции сериализуются блокировкой строки аккаунта."""
 
 import secrets
+from typing import Optional
 
 from fastapi import HTTPException
 
 from ..security import token_hash
 from .notifier import Account, EmailNotifier
+from .resend import ResendSender
 
 TTL = {"confirm_email": 86400, "reset_password": 3600}
 
@@ -22,13 +24,13 @@ def issue(conn, account_id, purpose):
     return token
 
 
-def send(pool, account, purpose, token):
+def send(pool, account, purpose, token, sender: Optional[ResendSender] = None):
     # Только после commit и возврата соединения в пул: send использует свою транзакцию.
     path = "confirm-email" if purpose == "confirm_email" else "reset-password"
     subject = "Подтверждение email" if purpose == "confirm_email" else "Восстановление пароля"
-    # Относительная ссылка открывается на том же сайте, где показан журнал писем.
-    link = "/#/" + path + "?token=" + token
-    return EmailNotifier(pool).send(
+    # В журнале демо-ссылка открывается на текущем сайте. В письме нужен полный адрес.
+    link = (sender.site_url if sender else "") + "/#/" + path + "?token=" + token
+    return EmailNotifier(pool, sender).send(
         Account(*account), "SkillPath: " + subject,
         subject + ": " + link + "\nСсылка одноразовая, срок действия: "
         + ("24 часа." if purpose == "confirm_email" else "1 час."), purpose,

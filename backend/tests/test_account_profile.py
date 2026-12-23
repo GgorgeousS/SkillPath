@@ -1,16 +1,20 @@
+import json
 import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 
+import httpx
 import psycopg
 import pytest
 
 from app.security import token_hash
-from app.config import MIGRATIONS_DIR
+from app.config import MIGRATIONS_DIR, ResendSettings
 from app.migrate import apply_migrations
 from app.deps import require_user
 from app.services import accounts
+from app.services.resend import ResendSender
 from .conftest import auth_header, register, requires_db
+from .test_admin import setup_admin
 
 pytestmark = requires_db
 
@@ -29,7 +33,7 @@ def test_migration_confirms_existing_accounts_and_preserves_profile(db_url, tmp_
             )
         conn.execute("INSERT INTO user_state (account_id, state) SELECT id, "
                      "'{\"profile\": {\"name\": \"Updated\", \"phone\": \"123\"}, \"history\": [1], \"plan\": {\"pace\": \"light\"}}'::jsonb FROM accounts")
-        assert apply_migrations(conn) == ["011_account_tokens", "012_knowledge_materials", "013_daily_tasks", "014_daily_curriculum"]
+        assert apply_migrations(conn) == ["011_account_tokens", "012_knowledge_materials", "013_daily_tasks", "014_daily_curriculum", "015_ticket_reply_read", "016_faq_entries", "017_account_contact_cascade", "018_email_delivery_status"]
         assert conn.execute("SELECT count(*) FROM accounts WHERE email_verified_at IS NOT NULL AND name = 'Updated'").fetchone()[0] == 3
         assert conn.execute("SELECT count(*) FROM accounts a JOIN statuses s ON s.id = a.status_id WHERE s.code = 'blocked'").fetchone()[0] == 1
         states = conn.execute("SELECT state FROM user_state").fetchall()
@@ -49,6 +53,76 @@ def forgot(client, email="user@example.com"):
 
 def reset(client, token, password="newsecret456"):
     return client.post("/api/auth/reset-password", json={"token": token, "password": password})
+
+
+def test_resend_delivers_usable_links_without_storing_their_bodies(client, db_url, monkeypatch):
+    admin = setup_admin(client, db_url)
+    monkeypatch.setenv("DEMO_EMAILS", "admin@example.com,user@example.com")
+    requests = []
+    settings = ResendSettings("fake-api-key", "SkillPath <no-reply@mail.example.com>", "https://learn.example.com")
+
+    def provider(request):
+        requests.append(request)
+        if len(requests) == 1:
+            raise httpx.ReadTimeout("Temporary failure", request=request)
+        return httpx.Response(200, json={"id": f"provider-{len(requests)}"})
+
+    with httpx.Client(transport=httpx.MockTransport(provider)) as transport:
+        client.app.state.auth_mailer = ResendSender(transport, settings)
+        data = register(client).json()
+        assert len(requests) == 2
+        assert requests[0].headers["Idempotency-Key"] == requests[1].headers["Idempotency-Key"]
+        assert requests[0].content == requests[1].content
+        mail = json.loads(requests[1].content)
+        assert mail["from"] == settings.sender and mail["to"] == ["user@example.com"]
+        assert str(requests[1].url) == "https://api.resend.com/emails"
+        assert requests[1].headers["Authorization"] == "Bearer fake-api-key"
+        confirm_token = re.search(r"https://learn\.example\.com/#/confirm-email\?token=([\w-]+)", mail["text"])[1]
+        assert client.post("/api/auth/confirm-email", json={"token": confirm_token}).status_code == 200
+        assert client.post("/api/auth/confirm-email", json={"token": confirm_token}).status_code == 400
+        recovery = forgot(client)
+        assert recovery.status_code == 200
+        assert forgot(client, "unknown@example.com").json() == recovery.json()
+        assert len(requests) == 3 and requests[2].headers["Idempotency-Key"] != requests[1].headers["Idempotency-Key"]
+        mail = json.loads(requests[2].content)
+        recovery_token = re.search(r"https://learn\.example\.com/#/reset-password\?token=([\w-]+)", mail["text"])[1]
+        assert reset(client, recovery_token).status_code == 200
+        assert client.get("/api/me", headers=auth_header(data["token"])).status_code == 401
+        assert client.post("/api/auth/login", json={"email": "user@example.com", "password": "newsecret456"}).status_code == 200
+        rows = client.get("/api/admin/emails", headers=admin).json()["items"]
+        assert all(row["body"] is None for row in rows)
+    with psycopg.connect(db_url) as conn:
+        rows = conn.execute(
+            "SELECT kind, body, delivery_status, provider_message_id FROM email_outbox"
+            " WHERE to_email = 'user@example.com' ORDER BY id"
+        ).fetchall()
+    assert rows == [
+        ("confirm_email", None, "accepted", "provider-2"),
+        ("reset_password", None, "accepted", "provider-3"),
+    ]
+
+
+def test_resend_rejection_is_recorded_without_exposing_provider_details(client, db_url, caplog):
+    requests = []
+
+    def provider(request):
+        requests.append(request)
+        return httpx.Response(403, json={"message": "provider-internal-details"})
+
+    settings = ResendSettings("fake-api-key", "no-reply@mail.example.com", "https://learn.example.com")
+    with httpx.Client(transport=httpx.MockTransport(provider)) as transport:
+        client.app.state.auth_mailer = ResendSender(transport, settings)
+        registration = register(client)
+        assert registration.status_code == 201
+        headers = auth_header(registration.json()["token"])
+        resend = client.post("/api/auth/resend-confirmation", headers=headers)
+        assert resend.status_code == 503
+        assert forgot(client).status_code == 200
+        assert client.get("/api/me", headers=headers).status_code == 200
+        assert len(requests) == 3
+    with psycopg.connect(db_url) as conn:
+        assert conn.execute("SELECT delivery_status, body FROM email_outbox").fetchall() == [("failed", None)] * 3
+    assert "provider-internal-details" not in caplog.text and "fake-api-key" not in caplog.text
 
 
 def test_confirmation_once_preserves_sessions_and_lock(client, db_url):

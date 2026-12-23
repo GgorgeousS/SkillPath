@@ -1,7 +1,7 @@
 import logging
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field, field_validator
 
@@ -12,6 +12,12 @@ from ..services import tickets
 
 log = logging.getLogger("skillpath.api")
 router = APIRouter()
+
+
+@router.get("/api/faq")
+def public_faq(pool=Depends(get_pool)):
+    with pool.connection() as conn:
+        return {"items": tickets.list_faq(conn)}
 
 
 class FeedbackIn(BaseModel):
@@ -57,8 +63,27 @@ def create_feedback(
 def my_tickets(
     before: Optional[int] = Query(default=None, gt=0),
     limit: int = Query(default=30, ge=1, le=100),
+    unread_only: bool = False,
     user=Depends(require_user),
     pool=Depends(get_pool),
 ):
     with pool.connection() as conn:
-        return {"items": tickets.list_tickets(conn, account_id=user["id"], before=before, limit=limit)}
+        return {
+            "items": tickets.list_tickets(
+                conn, account_id=user["id"], before=before, limit=limit, unread_only=unread_only,
+            ),
+            "unread_replies": tickets.unread_reply_count(conn, user["id"]),
+        }
+
+
+@router.put("/api/me/tickets/{ticket_id}/read", status_code=204, response_class=Response)
+def mark_reply_read(
+    ticket_id: int = Path(gt=0, le=9223372036854775807),
+    user=Depends(require_user),
+    pool=Depends(get_pool),
+):
+    try:
+        with pool.connection() as conn:
+            tickets.mark_reply_read(conn, user["id"], ticket_id)
+    except tickets.TicketNotFound:
+        raise HTTPException(404, "Ответ на обращение не найден")

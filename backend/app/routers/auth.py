@@ -2,7 +2,7 @@ import logging
 import secrets
 from typing import Any, Dict
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from psycopg import errors as pg_errors
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
@@ -51,7 +51,8 @@ def create_session(conn, account_id: int) -> str:
 
 
 @router.post("/register", status_code=201)
-def register(body: RegisterIn, request: Request, pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
+def register(body: RegisterIn, request: Request, background: BackgroundTasks,
+             pool: ConnectionPool = Depends(get_pool)) -> Dict[str, Any]:
     request.app.state.limiter.hit(
         "register:" + client_ip(request), limit=REGISTER_LIMIT_PER_HOUR, window_seconds=3600
     )
@@ -80,7 +81,7 @@ def register(body: RegisterIn, request: Request, pool: ConnectionPool = Depends(
     except Exception:
         log.exception("Database error")
         raise db_error()
-    account_tokens.send(pool, row[:3], "confirm_email", confirmation)
+    background.add_task(account_tokens.send, pool, row[:3], "confirm_email", confirmation, request.app.state.auth_mailer)
     return {"token": token, "user": user_json(row)}
 
 
@@ -144,7 +145,8 @@ def logout(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = 
 
 
 @router.post("/forgot-password")
-def forgot_password(body: EmailIn, request: Request, pool: ConnectionPool = Depends(get_pool)):
+def forgot_password(body: EmailIn, request: Request, background: BackgroundTasks,
+                    pool: ConnectionPool = Depends(get_pool)):
     email = body.email.strip().lower()
     limiter = request.app.state.limiter
     limiter.hit("recovery-ip:" + client_ip(request), 20, 3600)
@@ -157,8 +159,8 @@ def forgot_password(body: EmailIn, request: Request, pool: ConnectionPool = Depe
         if row:
             token = account_tokens.issue(conn, row[0], "reset_password")
     if row:
-        account_tokens.send(pool, row, "reset_password", token)
-    return {"message": "Если адрес зарегистрирован и аккаунт доступен, письмо с инструкцией отправлено."}
+        background.add_task(account_tokens.send, pool, row, "reset_password", token, request.app.state.auth_mailer)
+    return {"message": "Если адрес зарегистрирован и аккаунт доступен, мы отправим письмо с инструкцией."}
 
 
 @router.post("/resend-confirmation")
@@ -171,10 +173,10 @@ def resend_confirmation(request: Request, user=Depends(require_user), pool=Depen
         ).fetchone()
         token = account_tokens.issue(conn, row[0], "confirm_email") if row and row[3] is None else None
     if token:
-        sent = account_tokens.send(pool, row[:3], "confirm_email", token)
+        sent = account_tokens.send(pool, row[:3], "confirm_email", token, request.app.state.auth_mailer)
         if not sent:
             raise HTTPException(503, "Письмо не отправлено. Попробуйте позже.")
-    return {"message": "Email уже подтверждён." if not token else "Письмо подтверждения отправлено."}
+    return {"message": "Email уже подтверждён." if not token else "Запрос на отправку письма подтверждения принят."}
 
 
 @router.post("/confirm-email")

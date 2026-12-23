@@ -224,7 +224,7 @@ def put_state(
 
 @router.delete("", status_code=204, response_class=Response, response_model=None)
 def delete_me(user: Dict[str, Any] = Depends(require_user), pool: ConnectionPool = Depends(get_pool)) -> None:
-    # Сессии и состояние удаляются каскадом; в обратной связи account_id обнуляется.
+    # Сессии, состояние, обращения и письма аккаунта удаляются каскадом.
     with pool.connection(timeout=5) as conn:
         accounts.lock_admin_changes(conn)
         row = accounts.locked_status(conn, user["id"])

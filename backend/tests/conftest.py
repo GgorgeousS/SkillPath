@@ -11,6 +11,12 @@ TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "").strip()
 requires_db = pytest.mark.skipif(not TEST_DATABASE_URL, reason="TEST_DATABASE_URL не задан")
 
 
+@pytest.fixture(autouse=True)
+def demo_email_transport(monkeypatch):
+    # Тесты не должны использовать почтовый ключ из локального окружения.
+    monkeypatch.setenv("EMAIL_TRANSPORT", "outbox")
+
+
 def _reset_schema(url: str) -> None:
     # Защита от запуска на рабочей базе: схема полностью пересоздаётся.
     with psycopg.connect(url, autocommit=True) as conn:

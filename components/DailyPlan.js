@@ -35,6 +35,8 @@
       const time = window.SkillPathTime;
       const busy = Vue.ref(null);
       const error = Vue.ref('');
+      const confirmation = Vue.ref(null);
+      const pendingTask = Vue.ref(null);
       const today = Vue.ref(time.today());
       const timer = setInterval(() => { today.value = time.today(); }, 60000);
       Vue.onBeforeUnmount(() => clearInterval(timer));
@@ -58,6 +60,10 @@
       });
       const todayDay = Vue.computed(() => days.value.find(d => d.date === today.value));
       const tomorrowDay = Vue.computed(() => days.value.find(d => d.date === tomorrow.value));
+      const overdueDays = Vue.computed(() => days.value
+        .filter(day => day.date < today.value)
+        .map(day => ({ ...day, tasks: day.tasks.filter(task => !task.done) }))
+        .filter(day => day.tasks.length));
       const weeks = Vue.computed(() => {
         const grouped = new Map();
         for (const day of days.value) {
@@ -77,10 +83,27 @@
       });
       const currentWeek = Vue.computed(() => weeks.value.find(w => !w.done) || weeks.value[weeks.value.length - 1]);
       const openWeek = week => week.number === currentWeek.value?.number || week.days.some(d => d.date === today.value || d.date === tomorrow.value);
-      async function mark(task, event) {
+      function mark(task, event) {
         const done = event.target.checked;
         event.target.checked = task.done;
-        if (busy.value !== null) return;
+        if (busy.value !== null || props.plan.status !== 'active') return;
+        if (done && !task.done && !tasks.value.some(other => other.id !== task.id && !other.done)) {
+          pendingTask.value = task;
+          confirmation.value.showModal();
+          return;
+        }
+        return saveMark(task, done);
+      }
+      function closeConfirmation() {
+        confirmation.value.close();
+        pendingTask.value = null;
+      }
+      function finishPlan() {
+        const task = tasks.value.find(task => task.id === pendingTask.value?.id);
+        closeConfirmation();
+        if (task && !task.done && props.plan.status === 'active') return saveMark(task, true);
+      }
+      async function saveMark(task, done) {
         busy.value = task.id;
         error.value = '';
         const res = await SkillPathAPI.markTask(task.id, done);
@@ -94,16 +117,31 @@
         day: 'numeric', month: 'long',
         ...(date.slice(0, 4) !== today.value.slice(0, 4) ? { year: 'numeric' } : {}),
       });
-      return { busy, error, todayDay, tomorrowDay, weeks, currentWeek, openWeek, mark, fmt, today, tomorrow };
+      return {
+        busy, error, confirmation, pendingTask, todayDay, tomorrowDay, overdueDays,
+        weeks, currentWeek, openWeek, mark, closeConfirmation, finishPlan, fmt, today, tomorrow,
+      };
     },
     template: `
       <section class="daily-plan" aria-label="Ежедневные задания">
         <p v-if="plan.daily_progress" class="daily-plan__progress">Выполнено {{ plan.daily_progress.done }} из {{ plan.daily_progress.total }} заданий · {{ plan.daily_progress.percent }}%</p>
         <p class="form-error" role="alert" v-if="error">{{ error }}</p>
+        <dialog ref="confirmation" class="alert daily-plan__dialog" aria-label="Завершить план?" @cancel.prevent="closeConfirmation">
+          <p><strong>Завершить план?</strong></p>
+          <p>«{{ pendingTask?.title }}» — последнее задание. После завершения плана отметки нельзя будет изменить.</p>
+          <div class="view__actions">
+            <button type="button" class="btn btn-primary" @click="finishPlan">Завершить план</button>
+            <button type="button" class="btn btn-quiet" autofocus @click="closeConfirmation">Отмена</button>
+          </div>
+        </dialog>
         <template v-if="compact">
           <h2 v-if="currentWeek" class="daily-plan__heading">Неделя {{ currentWeek.number }} — {{ currentWeek.title }}</h2>
           <daily-day v-if="todayDay" :plan="plan" :day="todayDay" :busy="busy" :today="today" :tomorrow="tomorrow" :fmt="fmt" @mark="mark" />
-          <p v-else>На сегодня заданий нет. Откройте план, чтобы продолжить ближайшее занятие.</p>
+          <p v-else>На сегодня заданий нет.</p>
+          <details v-if="overdueDays.length" class="daily-week" :open="overdueDays.length <= 3">
+            <summary>Просроченные задания</summary>
+            <daily-day v-for="day in overdueDays" :key="day.date" :plan="plan" :day="day" :busy="busy" :today="today" :tomorrow="tomorrow" :fmt="fmt" @mark="mark" />
+          </details>
           <daily-day v-if="tomorrowDay" :plan="plan" :day="tomorrowDay" :busy="busy" :today="today" :tomorrow="tomorrow" :fmt="fmt" @mark="mark" />
           <router-link class="btn btn-quiet" to="/plan">Открыть весь план</router-link>
         </template>

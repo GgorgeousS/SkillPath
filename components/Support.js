@@ -26,7 +26,7 @@
     },
     {
       q: 'Как удалить свои данные?',
-      a: 'В личном кабинете нажмите «Удалить аккаунт» - аккаунт, ответы, план и история будут удалены без возможности восстановления.',
+      a: 'В личном кабинете нажмите «Удалить аккаунт». Вместе с аккаунтом удаляются оценки, план, история, связанные обращения и записи в журнале писем.',
     },
   ];
 
@@ -35,6 +35,16 @@
     setup() {
 
       const auth = SkillPathAuth.auth;
+      const publishedFaq = Vue.ref([]);
+      const faqError = Vue.ref('');
+      const faq = Vue.computed(() => FAQ.concat(publishedFaq.value));
+      async function loadFaq() {
+        faqError.value = '';
+        const res = await SkillPathAPI.getFaq();
+        if (res.error) faqError.value = res.error.message;
+        else publishedFaq.value = res.data.items;
+      }
+      Vue.onMounted(loadFaq);
       const form = Vue.reactive({
         name: (auth.user ? auth.user.name : ''),
         email: (auth.user && auth.user.email) || '',
@@ -82,7 +92,7 @@
         }
       }
 
-      return { FAQ, form, status, isSending, send, auth };
+      return { faq, faqError, loadFaq, form, status, isSending, send, auth };
     },
     template: `
       <main class="page" id="main">
@@ -94,10 +104,13 @@
             <section aria-labelledby="faq-title">
               <h2 class="sheet__title" id="faq-title">Частые вопросы</h2>
               <ul class="rows">
-                <li v-for="item in FAQ" :key="item.q">
+                <li v-for="item in faq" :key="item.id ?? item.q">
                   <details class="kb"><summary><b>{{ item.q }}</b></summary><p>{{ item.a }}</p></details>
                 </li>
               </ul>
+              <p v-if="faqError" role="status">Не удалось загрузить новые вопросы.
+                <button class="link-btn" type="button" @click="loadFaq">Повторить</button>
+              </p>
             </section>
 
             <section class="sheet" aria-labelledby="fb-title">
