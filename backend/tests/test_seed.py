@@ -29,7 +29,7 @@ def test_directions_published_with_attributes(conn):
     """)
     assert len(dirs) >= 5
     for code, entry, demand, version, status, desc, tasks in dirs:
-        assert status == "published" and version == 1, code
+        assert status == "published" and version == 2, code
         assert 1 <= entry <= 3 and 1 <= demand <= 3, code
         assert desc and tasks, code
 
@@ -66,13 +66,13 @@ def test_skills_have_sections_and_directions(conn):
     assert len(sizes) == 8 and all(10 <= n <= 16 for _, n in sizes), sizes
 
 
-def test_every_direction_has_junior_and_middle(conn):
+def test_every_direction_has_all_three_positions(conn):
     codes = rows(conn, """
         SELECT d.code, array_agg(p.code ORDER BY p.code) FROM directions d
         JOIN positions p ON p.direction_id = d.id GROUP BY d.code
     """)
     assert len(codes) == rows(conn, "SELECT count(*) FROM directions")[0][0]
-    assert all(c[1] == ["junior", "middle"] for c in codes)
+    assert all(c[1] == ["junior", "middle", "senior"] for c in codes)
 
 
 def test_requirements_cover_direction_skills_exactly(conn):

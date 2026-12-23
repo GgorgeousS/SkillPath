@@ -38,6 +38,7 @@ class RequirementContent(BaseModel):
         return self
 
 
+# Название можно менять для отображения. Код связывает позицию с требованиями внутри направления.
 class PositionContent(Content):
     code: str = Field(pattern=r"^[a-z][a-z0-9-]{0,49}$")
     requirements: List[RequirementContent] = Field(min_length=1, max_length=500)
@@ -52,15 +53,15 @@ class DirectionContent(Content):
     status: Literal["published", "archived"] = "published"
     skills: List[int] = Field(min_length=1, max_length=500)
     areas: List[int] = Field(min_length=1, max_length=100)
-    positions: List[PositionContent] = Field(min_length=2, max_length=20)
+    positions: List[PositionContent] = Field(min_length=3, max_length=20)
 
     @model_validator(mode="after")
     def complete_requirements(self):
         if len(set(self.skills)) != len(self.skills) or len(set(self.areas)) != len(self.areas):
             raise ValueError("Повторяющиеся навыки или области")
         codes = [position.code for position in self.positions]
-        if len(set(codes)) != len(codes) or not {"junior", "middle"} <= set(codes):
-            raise ValueError("У направления должны быть разные позиции, включая Джун и Мидл")
+        if len(set(codes)) != len(codes) or not {"junior", "middle", "senior"} <= set(codes):
+            raise ValueError("У направления должны быть разные позиции, включая Джун, Мидл и Сеньор")
         for position in self.positions:
             ids = [r.skill_id for r in position.requirements]
             if len(set(ids)) != len(ids) or set(ids) != set(self.skills):
@@ -72,6 +73,10 @@ class DirectionContent(Content):
         levels = {r.skill_id: r.required_level for r in junior.requirements}
         if any(r.required_level < levels[r.skill_id] for r in middle.requirements):
             raise ValueError("Уровень Мидл должен быть не ниже уровня Джун")
+        senior = next(p for p in self.positions if p.code == "senior")
+        levels = {r.skill_id: r.required_level for r in middle.requirements}
+        if any(r.required_level < levels[r.skill_id] for r in senior.requirements):
+            raise ValueError("Уровень Сеньор должен быть не ниже уровня Мидл")
         return self
 
 

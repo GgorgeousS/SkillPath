@@ -210,11 +210,22 @@ def test_no_gaps_a2_next_position_changes_profile_only_on_save(client, h, db_url
     assert client.get("/api/me", headers=h).json()["target_position"] == "middle"
 
 
-def test_no_next_position(client, h, db_url):
+def test_middle_to_senior(client, h, db_url):
     middle = {code: r for code, _, r, _ in requirements(db_url, "middle")}
     answer_all(client, h, {code: max(middle.get(code, 0), 1) for code in LEVELS})
     assert complete(client, h).status_code == 200
     res = preview(client, h, position="middle")
+    assert res.json()["next_position"]["code"] == "senior"
+    plan = save(client, h, position="senior", pace=10)
+    assert plan.status_code == 201
+    assert plan.json()["daily_tasks"] and profile(db_url) == (10, "senior")
+    assert client.get("/api/skill-map", headers=h).json()["position"]["code"] == "senior"
+
+
+def test_no_next_position(client, h):
+    answer_all(client, h, {code: 3 for code in LEVELS})
+    assert complete(client, h).status_code == 200
+    res = preview(client, h, position="senior")
     assert res.json()["status"] == "ready" and res.json()["next_position"] is None
 
 

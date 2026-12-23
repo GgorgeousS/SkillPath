@@ -71,7 +71,7 @@
       });
       const prerequisites = Vue.computed(() => content.value.skill.filter((r) => String(r.id) !== selected.value));
       const originalPositionCount = Vue.computed(() =>
-        content.value.direction.find((r) => String(r.id) === selected.value)?.data.positions.length || 2);
+        content.value.direction.find((r) => String(r.id) === selected.value)?.data.positions.length || 3);
 
       function leave() {
         return !dirty.value || window.confirm('Оставить несохранённые изменения и открыть другую запись?');
@@ -115,7 +115,7 @@
         const base = { title: '' };
         if (kind.value === 'direction') Object.assign(base, {
           code: '', description: '', typical_tasks: '', entry_threshold: 1, demand: 1, status: 'published', skills: [], areas: [],
-          positions: [{ code: 'junior', title: 'Джун', requirements: [] }, { code: 'middle', title: 'Мидл', requirements: [] }],
+          positions: [{ code: 'junior', title: 'Джун', requirements: [] }, { code: 'middle', title: 'Мидл', requirements: [] }, { code: 'senior', title: 'Сеньор', requirements: [] }],
         });
         if (kind.value === 'skill') Object.assign(base, {
           code: '', description: '', section: sections[0], weight: 1, hours_per_level: 10, prerequisites: [], materials: [],
@@ -184,6 +184,7 @@
           notice.value = 'Черновик удалён.';
         });
       }
+      // При изменении набора навыков обновляем требования сразу для всех позиций.
       function syncSkills(ids) {
         form.value.skills = ids;
         for (const position of form.value.positions) {

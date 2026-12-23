@@ -99,7 +99,7 @@ def test_missing_mandatory(client, h, db_url):
 def test_complete_by_f3(client, h, db_url):
     answer_all(client, h)
     with psycopg.connect(db_url, autocommit=True) as c:
-        c.execute("UPDATE directions SET version = 2 WHERE code = 'qa'")
+        c.execute("UPDATE directions SET version = 3 WHERE code = 'qa'")
     res = complete(client, h)
     assert res.status_code == 200
     data = res.json()
@@ -108,7 +108,7 @@ def test_complete_by_f3(client, h, db_url):
     assert data["readiness"] == want
     assert data["position"] == {"code": "junior", "title": "Джун"}
     assert data["direction"]["code"] == "qa"
-    assert data["directory_version"] == 2  # версия на момент завершения
+    assert data["directory_version"] == 3  # версия на момент завершения
     assert data["completed_at"] and data["answers"] == LEVELS
     assert status_of(db_url, data["id"]) == "completed"
 

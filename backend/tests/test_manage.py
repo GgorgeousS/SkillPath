@@ -139,7 +139,7 @@ def test_new_skill_material_area_and_direction_publish(client, manager):
                      typical_tasks="First task", entry_threshold=1, demand=2, status="published", skills=[skill_id],
                      areas=[area_id], positions=[dict(code=code, title=code, requirements=[
                          dict(skill_id=skill_id, required_level=level, mandatory=True)])
-                         for code, level in (("junior", 1), ("middle", 2))])
+                         for code, level in (("junior", 1), ("middle", 2), ("senior", 3))])
     draft = save(client, manager, "direction", {"id": "new:direction", "data": direction}).json()
     direction_id = publish(client, manager, draft).json()["id"]
     public = client.get("/api/directory").json()
@@ -167,7 +167,7 @@ def test_archives_and_removal_preserve_history(client, db_url, manager):
     assert publish(client, manager, draft).status_code == 200
     assert direction["data"]["code"] not in {d["code"] for d in client.get("/api/directory").json()["directions"]}
     history = client.get(f"/api/manage/directions/{direction['id']}/versions", headers=manager).json()["items"]
-    assert len(history) == 3
+    assert len(history) == direction["version"] + 2
 
 
 def test_material_archive_changes_visibility_after_publish(client, manager):

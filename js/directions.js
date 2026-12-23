@@ -3,7 +3,7 @@
 
   // Справочник направлений и навыков из GET /api/directory. Копия хранится в localStorage:
   // при запуске сразу берётся она, а свежие данные загружаются в фоне (API на Render может «просыпаться»).
-  const LS_KEY = 'skillpath_directory_v2';
+  const LS_KEY = 'skillpath_directory_v3';
   const LEVEL_TEXT = { 1: 'Низкий', 2: 'Средний', 3: 'Высокий' };
 
   // Названия направлений, которые хранились в данных пользователя до перехода на коды (задача 1.3).
@@ -89,6 +89,7 @@
     }
   }
 
+  // Перед показом сохранённой копии проверяем, что в ней есть нужные поля справочника.
   function isValid(data) {
     return !!(data && Array.isArray(data.directions) && data.directions.length && data.skills);
   }

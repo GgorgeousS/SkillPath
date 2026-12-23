@@ -33,7 +33,7 @@ def test_migration_confirms_existing_accounts_and_preserves_profile(db_url, tmp_
             )
         conn.execute("INSERT INTO user_state (account_id, state) SELECT id, "
                      "'{\"profile\": {\"name\": \"Updated\", \"phone\": \"123\"}, \"history\": [1], \"plan\": {\"pace\": \"light\"}}'::jsonb FROM accounts")
-        assert apply_migrations(conn) == ["011_account_tokens", "012_knowledge_materials", "013_daily_tasks", "014_daily_curriculum", "015_ticket_reply_read", "016_faq_entries", "017_account_contact_cascade", "018_email_delivery_status"]
+        assert apply_migrations(conn) == ["011_account_tokens", "012_knowledge_materials", "013_daily_tasks", "014_daily_curriculum", "015_ticket_reply_read", "016_faq_entries", "017_account_contact_cascade", "018_email_delivery_status", "019_senior_positions"]
         assert conn.execute("SELECT count(*) FROM accounts WHERE email_verified_at IS NOT NULL AND name = 'Updated'").fetchone()[0] == 3
         assert conn.execute("SELECT count(*) FROM accounts a JOIN statuses s ON s.id = a.status_id WHERE s.code = 'blocked'").fetchone()[0] == 1
         states = conn.execute("SELECT state FROM user_state").fetchall()

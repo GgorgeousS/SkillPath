@@ -14,10 +14,14 @@ def test_directory_public_and_complete(client):
     assert len(data["directions"]) == 8
     material_ids = {m["id"] for m in data["materials"]}
     for d in data["directions"]:
-        assert [p["code"] for p in d["positions"]] == ["junior", "middle"], d["code"]
+        assert [p["code"] for p in d["positions"]] == ["junior", "middle", "senior"], d["code"]
         assert d["typical_tasks"] and d["interest_areas"], d["code"]
         for p in d["positions"]:
             assert set(p["requirements"]) == set(d["skills"]), d["code"]
+        middle, senior = [p["requirements"] for p in d["positions"][1:]]
+        assert all(senior[k]["required_level"] >= r["required_level"] for k, r in middle.items())
+        assert any(senior[k]["required_level"] > r["required_level"] and senior[k]["mandatory"]
+                   for k, r in middle.items())
         for skill, pre in d["prerequisites"]:
             assert skill in d["skills"] and pre in d["skills"], d["code"]
         for code in d["skills"]:

@@ -212,7 +212,7 @@ def test_every_catalog_path_has_level_specific_topics(client, db_url):
             SELECT DISTINCT d.code, p.code FROM directions d JOIN positions p ON p.direction_id=d.id
             JOIN skill_requirements r ON r.position_id=p.id WHERE r.required_level>0
         """).fetchall()
-    assert len(paths) == 16
+    assert len(paths) == 24
     assert len(skills) >= 138
     for (code,) in skills:
         for level in range(3):

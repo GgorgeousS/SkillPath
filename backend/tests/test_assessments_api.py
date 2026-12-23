@@ -59,7 +59,7 @@ def test_first_answer_creates_assessment_and_resume(client, h, db_url):
     data = current(client, h).json()["assessment"]
     assert data["id"] == body["assessment_id"]
     assert data["answers"] == {"sql": 0, "testing": 3}
-    assert data["directory_version"] == 1
+    assert data["directory_version"] == 2
     with psycopg.connect(db_url) as c:
         row = c.execute(
             """

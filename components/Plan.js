@@ -106,7 +106,13 @@
       const state = SkillPathStore.state;
       const auth = SkillPathAuth.auth;
       const map = SkillPathStore.skillMap;
-      const position = 'junior';
+      // При повторном построении берём сохранённую цель. Для первого плана предлагаем Джуна.
+      const position = Vue.ref(auth.user?.target_position || 'junior');
+      const positions = Vue.computed(() => {
+        const code = map.data?.direction?.code || state.selected_direction;
+        const items = window.SkillPathDirections.info(code)?.positions || [];
+        return items.length ? items : [{ code: 'junior', title: 'Джун' }];
+      });
 
       function initialPace() {
         if (auth.user && auth.user.study_pace) return auth.user.study_pace;
@@ -127,9 +133,10 @@
         confirmReplace.value = null;
         saveError.value = '';
         if (pace.value === null) return; // А1: поле подсвечено, запрос не отправляем
+        // Если темп или позиция изменились, ответ на предыдущий запрос уже не подходит.
         const my = ++request;
         view.loading = true;
-        const res = await window.SkillPathAPI.previewPlan({ pace: pace.value, position, order: null });
+        const res = await window.SkillPathAPI.previewPlan({ pace: pace.value, position: position.value, order: null });
         if (my !== request) return;
         Object.assign(view, { loading: false, done: true, plan: null, ready: null, error: '', blocked: '' });
         if (res.error) {
@@ -142,6 +149,12 @@
         if (res.data.status === 'ready') view.ready = res.data;
         else view.plan = res.data.plan;
       }
+      Vue.watch(position, () => {
+        clearTimeout(timer);
+        view.ready = null;
+        view.plan = null;
+        build();
+      }, { flush: 'sync' });
       Vue.watch(paceInput, () => {
         clearTimeout(timer);
         timer = setTimeout(build, 300);
@@ -155,6 +168,7 @@
       const summary = Vue.computed(() => {
         const d = map.data;
         if (!d || !d.assessment) return '';
+        if (d.position?.code !== position.value) return d.direction.title;
         const gaps = d.sections.flatMap((s) => s.skills).filter((s) => s.required_level > s.level).length;
         const ready = d.readiness === null ? '' : ' · готовность ' + d.readiness + '\u00a0%';
         return d.direction.title + ready + ' · ' + gaps + ' ' + plural(gaps, 'пробел', 'пробела', 'пробелов');
@@ -164,11 +178,12 @@
         return p ? p.steps.length + ' ' + plural(p.steps.length, 'шаг', 'шага', 'шагов') + ', ' + hoursText(p.total_hours) : '';
       });
 
+      // Замену подтверждаем отдельно, потому что действующий план уйдёт в архив.
       async function save(replace) {
-        if (!view.plan || pace.value === null || saving.value) return;
+        if (!view.plan || view.loading || pace.value === null || saving.value) return;
         saving.value = true;
         saveError.value = '';
-        const res = await window.SkillPathAPI.savePlan({ pace: pace.value, position, replace: !!replace, order: null });
+        const res = await window.SkillPathAPI.savePlan({ pace: pace.value, position: position.value, replace: !!replace, order: null });
         saving.value = false;
         if (res.error) {
           const d = res.error.detail;
@@ -182,11 +197,17 @@
         emit('saved', res.data);
       }
 
-      return { paceInput, pace, view, summary, stepsText, confirmReplace, saving, saveError, build, save, fmtDay };
+      return { position, positions, paceInput, pace, view, summary, stepsText, confirmReplace, saving, saveError, build, save, fmtDay };
     },
     template: `
       <div class="shell view view--narrow">
         <flow-steps :current="3" />
+        <div class="state__actions" v-if="view.done && !view.blocked">
+          <label for="plan-position">Целевая позиция</label>
+          <select class="select" id="plan-position" v-model="position" :disabled="saving">
+            <option v-for="item in positions" :key="item.code" :value="item.code">{{ item.title }}</option>
+          </select>
+        </div>
 
         <state-block v-if="!view.done" icon="calendar-check" title="Загружаем план…" />
         <state-block v-else-if="view.blocked === 'assessment'" icon="clipboard-check" title="Сначала оцените навыки">
@@ -204,7 +225,7 @@
             <router-link class="btn btn-primary" to="/roadmap">Открыть карту навыков</router-link>
             <div class="next-level" v-if="view.ready.next_position">
               <h3>Что дальше: {{ view.ready.next_position.title }}</h3>
-              <p>Следующая ступень - самостоятельные задачи и проектирование решений. Сейчас SkillPath ведёт до позиции «{{ view.ready.position.title }}».</p>
+              <p>Выберите следующую позицию выше, чтобы увидеть оставшиеся навыки и срок обучения.</p>
             </div>
           </state-block>
         </template>
@@ -402,9 +423,9 @@
             :text="'Все шаги отмечены. ' + (progress.readiness === 100 ? 'Закрепляйте навыки на проектах.' : 'Оцените навыки заново, чтобы увидеть, что осталось.')">
             <router-link class="btn btn-primary" to="/skills">Оценить заново</router-link>
             <button type="button" class="btn btn-quiet" @click="rebuild">Построить новый план</button>
-            <div class="next-level" v-if="plan.position.code === 'junior'">
-              <h3>Что дальше: Мидл</h3>
-              <p>Следующая ступень - самостоятельные задачи и проектирование решений. Сейчас SkillPath ведёт до позиции «Джун».</p>
+            <div class="next-level" v-if="['junior', 'middle'].includes(plan.position.code)">
+              <h3>Что дальше: {{ plan.position.code === 'junior' ? 'Мидл' : 'Сеньор' }}</h3>
+              <p>Оцените навыки заново и выберите следующую позицию при построении плана.</p>
             </div>
           </state-block>
           <daily-plan v-if="plan.daily_tasks" :plan="plan" />
@@ -414,7 +435,7 @@
           <header class="view__head">
             <div>
               <h1 class="view__title">{{ edit.open ? 'Изменить план' : 'План' }}</h1>
-              <p class="view__sub">{{ plan.direction.title }} · {{ plan.pace }} ч/нед · цель {{ fmtDay(plan.daily_target_date || plan.target_date) }}<template v-if="!edit.open"> · освоено {{ progress.steps_done }} из {{ progress.steps_total }} навыков</template></p>
+              <p class="view__sub">{{ plan.direction.title }} · {{ plan.position.title }} · {{ plan.pace }} ч/нед · цель {{ fmtDay(plan.daily_target_date || plan.target_date) }}<template v-if="!edit.open"> · освоено {{ progress.steps_done }} из {{ progress.steps_total }} навыков</template></p>
             </div>
             <div class="view__actions" v-if="!edit.open">
               <button type="button" class="btn btn-quiet" @click="openEdit">Изменить план</button>
