@@ -174,7 +174,8 @@ html[data-theme="dark"] .text-link--danger{color:#FFB4B4}
 
 /* направления, база знаний, поддержка, политика */
 .dir{display:flex;gap:var(--s5);align-items:flex-start;justify-content:space-between}
-.dir__text{min-width:0}
+.dir__cover{display:block;width:clamp(128px,16vw,196px);height:auto;aspect-ratio:2/1;object-fit:cover;flex:none;border-radius:12px;background:#151e31}
+.dir__text{min-width:0;flex:1}
 .dir__title{margin:0 0 var(--s1);font-size:18px}
 .dir__title small{margin-left:var(--s2);font-size:12.5px;font-weight:600;color:var(--accent)}
 .dir p{margin:0 0 var(--s1);max-width:72ch;line-height:1.5}
@@ -187,6 +188,7 @@ html[data-theme="dark"] .text-link--danger{color:#FFB4B4}
 .compare-options input{accent-color:var(--accent);flex:none}
 .compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:var(--s4)}
 .compare-card{min-width:0;overflow-wrap:anywhere}
+.compare-card .dir__cover{width:100%;margin-bottom:var(--s3)}
 .compare-card dt{font-weight:600}
 .compare-card dd{margin:0 0 var(--s3)}
 .compare-card ul{margin:0;padding-inline-start:var(--s5)}
@@ -220,6 +222,7 @@ html[data-theme="dark"] .text-link--danger{color:#FFB4B4}
   .pace{flex:1 1 40%}
   .rows details{margin-left:0}
   .dir{flex-direction:column;gap:var(--s3)}
+  .dir .dir__cover{width:100%;max-width:360px}
 }
 
 /* движение: смена экрана, нажатия, отметка шага */

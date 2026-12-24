@@ -61,6 +61,7 @@
           <div class="sheet">
             <ul class="rows">
               <li v-for="direction in catalog" :key="direction.code" :id="'direction-' + direction.code" class="dir">
+                <img class="dir__cover" :src="direction.cover" alt="" width="360" height="180" loading="lazy" decoding="async" />
                 <div class="dir__text">
                   <h2 class="dir__title">{{ direction.title }}<small v-if="target === direction.code">Целевое</small></h2>
                   <p>{{ direction.summary }}</p>
@@ -132,6 +133,7 @@
           <p v-if="saveError" class="form-error" role="alert">{{ saveError }}</p>
           <div v-if="compared.length >= 2" class="compare-grid">
             <article v-for="direction in compared" :key="direction.code" class="sheet compare-card">
+              <img class="dir__cover" :src="direction.cover" alt="" width="360" height="180" loading="lazy" decoding="async" />
               <h2 class="dir__title">{{ direction.title }}<small v-if="target === direction.code">Целевое</small></h2>
               <p v-if="direction.summary">{{ direction.summary }}</p>
               <dl>
