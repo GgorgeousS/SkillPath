@@ -14,6 +14,7 @@ from app import config  # noqa: E402
 from app.services import accounts  # noqa: E402
 
 
+# Скрипт меняет роль существующего аккаунта в выбранной базе. Регистрацию он не выполняет.
 def main(argv) -> int:
     if len(argv) != 3 or argv[2] not in accounts.ROLES:
         print("Использование: python tools/set_role.py <email> <%s>" % "|".join(accounts.ROLES))

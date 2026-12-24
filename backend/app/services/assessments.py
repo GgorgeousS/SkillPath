@@ -108,6 +108,7 @@ def get_current(conn, account_id: int) -> Dict[str, Any]:
     }
 
 
+# Ответы одного прохождения связываем с общей незавершённой оценкой.
 def save_answer(conn, account_id: int, skill_code: str, level: int) -> Dict[str, Any]:
     """SkillAssessment.saveAnswer: при первом ответе создаёт оценку «Заполняется». Вызывать в одной транзакции."""
     direction_id, code, version = _target(conn, account_id, lock=True)

@@ -140,6 +140,7 @@ def send_reminders(request: Request, user=Depends(admin_only), pool=Depends(get_
     return run_reminders(pool, request.app.state.auth_mailer, user["id"])
 
 
+# У расписания и ручного запуска общая блокировка, чтобы они не разослали одно письмо дважды.
 def run_reminders(pool, sender, admin_id=None):
     with pool.connection() as conn:
         if not conn.execute("SELECT pg_try_advisory_xact_lock(73524, 2)").fetchone()[0]:

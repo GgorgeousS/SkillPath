@@ -28,6 +28,7 @@ class ReadinessCalculator:
 
     def calculate(self, levels: Mapping[int, int], requirements: Iterable[Requirement]) -> int:
         """Г = Σ(wᵢ · min(lᵢ, rᵢ) / rᵢ) / Σwᵢ · 100; только rᵢ > 0; нет ответа - lᵢ = 0."""
+        # Нулевой уровень требования исключаем из обеих сумм. Он не должен снижать готовность.
         used = [r for r in requirements if r.required_level > 0]
         if not used:
             raise NoRequirements()

@@ -9,6 +9,7 @@ from ..services import assessments as asm
 from ..services import skill_map as svc
 
 log = logging.getLogger("skillpath.api")
+# Карта строится по данным текущего пользователя и его целевой позиции.
 router = APIRouter()
 
 

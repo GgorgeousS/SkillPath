@@ -1,4 +1,5 @@
 /* Mobile-first, "phone UI" like the provided wireframes */
+/* Учитываем рамки и внутренние отступы в заданной ширине блока. */
 *{box-sizing:border-box}
 html,body{min-height:100%}
 body{

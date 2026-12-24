@@ -63,6 +63,7 @@
         loadFavorites();
       }, { immediate: true });
 
+      // Избранное привязано к аккаунту по ID материала. Название и ссылка могут измениться.
       async function toggleFavorite(id) {
         if (!favoritesReady.value || saving.has(id)) return;
         const request = favoritesRequest;

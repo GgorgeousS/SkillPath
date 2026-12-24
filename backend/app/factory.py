@@ -18,6 +18,7 @@ from .services.resend import ResendSender
 def create_app(database_url: Optional[str] = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        # Проверяем почтовые настройки один раз при старте, до обработки запросов.
         resend = config.resend_settings()
         # check: Neon закрывает соединения во время простоя
         pool = ConnectionPool(

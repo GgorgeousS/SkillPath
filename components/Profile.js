@@ -171,6 +171,7 @@
         profileReady.value = true;
       });
 
+      // Имя и напоминания сохраняются вместе. У смены пароля своя форма.
       async function saveProfile() {
         busy.value = true; error.value = ''; message.value = '';
         try {

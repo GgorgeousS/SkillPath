@@ -19,6 +19,7 @@ class LastAdmin(Exception):
     """Нельзя снять роль или заблокировать последнего администратора."""
 
 
+# Две одновременные смены ролей не должны оставить систему без администратора.
 def lock_admin_changes(conn):
     conn.execute("SELECT pg_advisory_xact_lock(73524, 1)")
 

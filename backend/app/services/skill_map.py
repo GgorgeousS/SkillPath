@@ -86,6 +86,7 @@ def skill_status(level: int, required: int) -> str:
     return IN_PROGRESS
 
 
+# Для подсказок на карте учитываем и вес навыка, и число недостающих уровней.
 def priority_gaps(skills: List[Dict[str, Any]], limit: int = MAX_GAPS) -> List[Dict[str, Any]]:
     """Пробелы l < r по убыванию вес × (r - l); при равенстве - обязательные, затем порядок справочника."""
     gaps = [s for s in skills if s["level"] < s["required_level"]]

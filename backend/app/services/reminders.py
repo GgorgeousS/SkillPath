@@ -88,6 +88,7 @@ class ReminderService:
 
         for account_id, email, name, plan_id, target_date, recent in rows:
             plan_steps = steps.get(plan_id, [])
+            # Не напоминаем о закрытом плане и пропускаем тех, для кого уже отмечена недавняя отправка.
             if recent or all(s[2] for s in plan_steps):
                 result.skipped += 1
                 continue

@@ -35,6 +35,7 @@
     applying = false;
   }
 
+  // Разделяем черновики по пользователям, если за одним компьютером входят разные люди.
   function interestDraftKey(user) {
     return 'skillpath_interest_draft_' + user.id;
   }

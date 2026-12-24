@@ -106,6 +106,7 @@
           status === 'closed' ? 'Ответ сохранён. Обращение закрыто.' : 'Обращение взято в работу.');
       }
 
+      // Публикация в FAQ делает ответ доступным гостям. Это отдельное действие после ответа пользователю.
       function publishFaq(row) {
         const question = row.faq_question?.trim() || '';
         const answer = row.faq_answer?.trim() || '';

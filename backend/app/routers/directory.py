@@ -8,6 +8,7 @@ from ..deps import db_error, get_pool
 from ..services.directory import load_directory
 
 log = logging.getLogger("skillpath.api")
+# Каталог общий для гостей и пользователей. Ответы ученика загружаются отдельно.
 router = APIRouter()
 
 

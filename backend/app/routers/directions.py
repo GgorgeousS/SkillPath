@@ -12,6 +12,7 @@ log = logging.getLogger("skillpath.api")
 router = APIRouter()
 
 
+# Несколько одинаковых ID считаются одним интересом при подборе.
 class MatchIn(BaseModel):
     area_ids: List[int] = Field(max_length=50)
 

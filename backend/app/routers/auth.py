@@ -40,6 +40,7 @@ class ResetIn(TokenIn):
     password: str = Field(min_length=8, max_length=128)
 
 
+# Сам токен отдаём клиенту, а при поиске сессии сравниваем его хеш.
 def create_session(conn, account_id: int) -> str:
     token = secrets.token_urlsafe(32)
     conn.execute("DELETE FROM sessions WHERE expires_at < now()")

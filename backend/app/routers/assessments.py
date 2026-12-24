@@ -10,6 +10,7 @@ from ..services import assessments as svc
 from ..services.readiness import NoRequirements
 
 log = logging.getLogger("skillpath.api")
+# Текущая оценка хранит черновик ответов. Завершённые оценки доступны в истории.
 router = APIRouter(prefix="/api/assessments")
 
 NO_DIRECTION = "Сначала выберите направление"

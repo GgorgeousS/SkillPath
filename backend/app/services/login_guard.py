@@ -38,6 +38,7 @@ def fail_account(conn, account_id: int) -> int:
     return row[0] if row else 0
 
 
+# Неудачные попытки с неизвестной почтой тоже учитываем, не создавая аккаунт.
 def fail_unknown(conn, key: str) -> int:
     conn.execute("DELETE FROM login_failures WHERE updated_at < now() - interval '1 day'")
     row = conn.execute(

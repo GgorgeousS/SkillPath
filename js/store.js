@@ -119,6 +119,7 @@
   let planRequest = 0;
 
   async function loadActivePlan() {
+    // После смены аккаунта или нового запроса старый ответ не должен перезаписать план.
     const my = ++planRequest;
     activePlan.loading = true;
     activePlan.error = null;

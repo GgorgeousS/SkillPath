@@ -29,6 +29,7 @@
         noMatches.value = false;
       }
 
+      // Серверу нужны ID интересов. Названия пользователь видит только в форме.
       async function match() {
         error.value = '';
         noMatches.value = false;

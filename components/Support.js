@@ -59,6 +59,7 @@
         return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && form.subject.trim().length >= 3 && form.message.trim().length >= 5;
       });
 
+      // Новое сообщение создаёт обращение. В список частых вопросов оно автоматически не попадает.
       async function send() {
         status.value = { type: 'idle', message: '' };
         if (!canSend.value) {

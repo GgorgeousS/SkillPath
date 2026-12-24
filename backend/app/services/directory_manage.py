@@ -64,6 +64,7 @@ def catalogue(conn):
     return result
 
 
+# Сравниваем снимок исходных данных с текущим, чтобы не затереть чужую публикацию.
 def fingerprint(content):
     return hashlib.sha256(json.dumps(content, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 

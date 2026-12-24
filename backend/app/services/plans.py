@@ -457,6 +457,7 @@ def mark_step(conn, account_id: int, skill_code: str, done: bool, today: Optiona
     return get_current(conn, account_id, today)
 
 
+# Отметка меняет прогресс задания, связанного с ним навыка и всего плана.
 def mark_task(conn, account_id, task_id, done, today):
     plan_id, pace = _lock_active(conn, account_id)
     task = conn.execute(

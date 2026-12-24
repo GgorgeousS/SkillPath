@@ -30,6 +30,7 @@
       const active = SkillPathStore.activePlan;
       const state = SkillPathStore.state;
 
+      // Обновляем и карту навыков, и план. На главной показаны данные из обоих запросов.
       function retry() {
         SkillPathStore.loadSkillMap();
         SkillPathStore.loadActivePlan();

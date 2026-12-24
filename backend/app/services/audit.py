@@ -1,6 +1,7 @@
 from psycopg.types.json import Jsonb
 
 
+# Отделяем автора действия от записи, которую он изменил.
 def record(conn, actor_id, action, entity_type, entity_id=None, *, details=None):
     conn.execute(
         """

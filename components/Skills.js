@@ -80,6 +80,7 @@
         });
       }
 
+      // Сохраняем один ответ сразу, чтобы после перерыва можно было продолжить оценку.
       async function save(code, level) {
         answers[code] = level;
         status[code] = 'saving';

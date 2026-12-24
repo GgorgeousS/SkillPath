@@ -27,6 +27,7 @@ class ResendSender:
             "Idempotency-Key": "skillpath/" + uuid4().hex,
         }
         payload = {"from": self._settings.sender, "to": [to], "subject": subject, "text": text}
+        # При повторе используем тот же ключ, чтобы провайдер не создал дубликат письма.
         for attempt in range(2):
             try:
                 response = self._client.post(SEND_URL, headers=headers, json=payload)

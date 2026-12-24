@@ -47,6 +47,7 @@
       function cabinet() {
         router.push('/profile');
       }
+      // Кнопка продолжения открывает план, где уже загружается прогресс.
       function resume() {
         router.push('/plan');
       }

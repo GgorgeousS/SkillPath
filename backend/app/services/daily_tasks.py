@@ -9,6 +9,7 @@ def topic_work(step, minutes, credited=0):
     titles = topics(step[2], step[5], step[6])
     if not titles:
         return []
+    # Считаем длительность по исходному объёму, затем пропускаем уже выполненные минуты.
     total = minutes + credited
     work = []
     for index, title in enumerate(titles):
@@ -51,6 +52,7 @@ def distribute(conn, work, pace, start, reserved=None):
     used = 0
     for step_id, title, minutes, done, done_at in work:
         while minutes:
+            # Берём разницу накопленных минут. Так при делении 600 минут на 7 дней не теряется остаток.
             budget = (day + 1) * pace * 60 // 7 - day * pace * 60 // 7
             available = max(0, budget - reserved.get(start + timedelta(days=day), 0) - used)
             if not available:

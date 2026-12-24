@@ -54,6 +54,7 @@
     name: 'Gauge',
     props: { value: { type: Number, default: null }, label: { type: String, required: true } },
     setup(props) {
+      // Для кругового индикатора округляем значение и ограничиваем его диапазоном от 0 до 100.
       const pct = Vue.computed(() => (props.value === null ? 0 : Math.max(0, Math.min(100, Math.round(props.value)))));
       return { pct, R, dash: Vue.computed(() => (C * pct.value) / 100 + ' ' + C) };
     },

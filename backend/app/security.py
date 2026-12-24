@@ -60,6 +60,7 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
+# После успешного входа можно обновить старый хеш, не запрашивая новый пароль.
 def needs_rehash(stored: str) -> bool:
     """Старый PBKDF2 или Argon2 с другими параметрами: хеш обновляется при успешном входе."""
     if not stored.startswith("$argon2"):

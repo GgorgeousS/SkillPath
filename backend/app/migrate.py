@@ -9,6 +9,7 @@ from .config import MIGRATIONS_DIR
 _LOCK_KEY = 7316001
 
 
+# Порядок файлов важен. Следующая миграция может обращаться к таблицам из предыдущей.
 def apply_migrations(conn, directory: Path = MIGRATIONS_DIR) -> List[str]:
     """Применяет ещё не применённые файлы NNN_*.sql по порядку; возвращает их версии."""
     conn.execute("SELECT pg_advisory_lock(%s)", (_LOCK_KEY,))

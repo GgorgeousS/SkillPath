@@ -60,6 +60,7 @@
       });
       const todayDay = Vue.computed(() => days.value.find(d => d.date === today.value));
       const tomorrowDay = Vue.computed(() => days.value.find(d => d.date === tomorrow.value));
+      // Если за вчера осталась одна задача, показываем только её, а не весь вчерашний список.
       const overdueDays = Vue.computed(() => days.value
         .filter(day => day.date < today.value)
         .map(day => ({ ...day, tasks: day.tasks.filter(task => !task.done) }))
@@ -83,6 +84,7 @@
       });
       const currentWeek = Vue.computed(() => weeks.value.find(w => !w.done) || weeks.value[weeks.value.length - 1]);
       const openWeek = week => week.number === currentWeek.value?.number || week.days.some(d => d.date === today.value || d.date === tomorrow.value);
+      // Последняя галочка завершает план, поэтому запрашиваем подтверждение до отправки.
       function mark(task, event) {
         const done = event.target.checked;
         event.target.checked = task.done;

@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from directory_extra import EXTRA_MATERIALS, EXTRA_PREREQUISITES, EXTRA_REQUIREMENTS, EXTRA_SKILLS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
+# Здесь исходные данные первых миграций. Требования Сеньора добавлены отдельно в 019.
 SQL_PATH = ROOT / "backend" / "migrations" / "003_seed_directory.sql"
 SQL_004_PATH = ROOT / "backend" / "migrations" / "004_skill_description.sql"
 SQL_006_PATH = ROOT / "backend" / "migrations" / "006_expand_directory.sql"

@@ -70,6 +70,7 @@
   }
 
   // opts.keepalive - для отправки данных при закрытии вкладки.
+  // Здесь для всех экранов собираем запрос и приводим ошибки API к общему формату.
   async function request(method, path, body, opts) {
     const options = opts || {};
     const base = baseUrl();

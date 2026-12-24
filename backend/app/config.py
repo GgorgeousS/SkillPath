@@ -59,6 +59,7 @@ class ResendSettings:
     site_url: str
 
 
+# Без настройки реальной отправки письма остаются в журнале приложения.
 def resend_settings() -> Optional[ResendSettings]:
     transport = os.getenv("EMAIL_TRANSPORT", "outbox").strip().lower()
     if transport == "outbox":

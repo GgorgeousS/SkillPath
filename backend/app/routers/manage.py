@@ -6,6 +6,7 @@ from ..deps import get_pool, require_role
 from ..services import audit, directory_manage as service
 from ..services.directory_models import DraftIn, PublishIn
 
+# Редактировать каталог может только контент-менеджер, даже если у пользователя есть права администратора.
 manager_only = require_role("content_manager")
 router = APIRouter(prefix="/api/manage", dependencies=[Depends(manager_only)])
 

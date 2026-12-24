@@ -28,6 +28,7 @@ class Notifier(ABC):
         """
 
 
+# Запись в журнале и подтверждение от почтового сервиса отражают разные этапы отправки.
 class EmailNotifier(Notifier):
     def __init__(self, pool, sender: Optional[ResendSender] = None):
         self._pool = pool

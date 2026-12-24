@@ -34,6 +34,7 @@
         ? { path: '/plan', query: { step: s.code } }
         : { path: '/knowledge', query: { skill: s.code } });
 
+      // Собираем узлы карты из разделов последней оценки, чтобы сохранить порядок навыков.
       const nodes = Vue.computed(() => (hasMap.value
         ? data.value.sections.flatMap((s) => s.skills)
           .filter((s) => s.required_level > 0)

@@ -94,6 +94,7 @@
         selection.value = [...new Set(codes)].filter((code) => directions.ALL.includes(code)).slice(0, maxSelection);
       }, { immediate: true });
 
+      // Храним коды выбранных направлений, чтобы карточки всегда брали данные из справочника.
       const compared = Vue.computed(() => selection.value.map(directions.info));
       const fromResult = Vue.computed(() => route.query.from === 'result');
 

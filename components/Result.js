@@ -11,13 +11,14 @@
       const state = SkillPathStore.state;
       const D = window.SkillPathDirections;
 
-      // Результат подбора (ПЛ1): 2-3 направления; целевое пользователь выбирает сам.
+      // Результат подбора (ПЛ1): до трёх направлений. Пользователь сам выбирает цель.
       const directions = Vue.computed(() => (state.recommended_directions || []).filter((code) => D.ALL.includes(code)).slice(0, 3));
       const initial = state.selected_direction;
       const selected = Vue.ref(directions.value.includes(initial) ? initial : '');
       const saving = Vue.ref(false);
       const saveError = Vue.ref('');
 
+      // Рекомендации помогают выбрать направление. Для плана ещё нужна оценка навыков.
       async function buildPlan() {
         if (!selected.value || saving.value) return;
         saving.value = true;

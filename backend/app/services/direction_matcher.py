@@ -46,6 +46,7 @@ class DirectionMatcher:
         self._selected: FrozenSet[int] = frozenset()
 
     def count_matches(self, direction: DirectionCandidate) -> int:
+        # Пересечение оставляет только интересы, которые выбрал пользователь и которые есть у направления.
         return len(direction.areas & self._selected)
 
     def match(self, area_ids: Iterable[int]) -> List[Dict]:

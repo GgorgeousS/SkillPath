@@ -17,6 +17,7 @@ def demo_email_transport(monkeypatch):
     monkeypatch.setenv("EMAIL_TRANSPORT", "outbox")
 
 
+# Схема пересоздаётся целиком. Для локальных проверок используем только skillpath_test в Docker на порту 5433.
 def _reset_schema(url: str) -> None:
     # Защита от запуска на рабочей базе: схема полностью пересоздаётся.
     with psycopg.connect(url, autocommit=True) as conn:

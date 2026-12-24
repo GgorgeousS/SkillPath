@@ -11,6 +11,7 @@ from ..security import bearer_token
 from ..services import tickets
 
 log = logging.getLogger("skillpath.api")
+# FAQ открыт всем, а ответы на личные обращения доступны владельцу аккаунта.
 router = APIRouter()
 
 

@@ -1,3 +1,4 @@
+/* Внутренние экраны используют общую разметку. Узкий вариант нужен для форм. */
 .view{display:flex;flex-direction:column;gap:var(--s5)}
 .view--narrow{max-width:760px}
 .view__head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--s3) var(--s5)}

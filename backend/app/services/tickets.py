@@ -63,6 +63,7 @@ def list_faq(conn):
     return [dict(id=entry_id, q=question, a=answer) for entry_id, question, answer in rows]
 
 
+# Вопрос и ответ для публичного раздела хранятся отдельно от личной переписки.
 def publish_faq(conn, ticket_id, actor_id, question, answer):
     ticket = conn.execute("SELECT answered_at FROM feedback WHERE id = %s FOR UPDATE", (ticket_id,)).fetchone()
     if not ticket:

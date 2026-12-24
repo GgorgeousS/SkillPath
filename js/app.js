@@ -83,6 +83,7 @@
   });
 
   // Без входа личные экраны недоступны: ведём на регистрацию и после неё возвращаем обратно.
+  // Проверка маршрута управляет переходами. Права на сами данные проверяет сервер.
   router.beforeEach((to) => {
     const user = window.SkillPathAuth.auth.user;
     if (to.path === '/' && user?.role === 'content_manager') return { path: '/manage' };

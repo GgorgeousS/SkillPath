@@ -44,6 +44,7 @@
         return '';
       }
 
+      // Сначала проверяем поля в браузере. Окончательное решение о входе принимает сервер.
       async function submit() {
         error.value = validate();
         if (error.value) return;

@@ -227,6 +227,7 @@ for code, levels in MODULES.items():
         PROGRAMS[code].append(tasks)
 
 
+# Например, при переходе с первого уровня на третий нужны темы второго и третьего уровней.
 def topics(code, level, target):
     if code != "javascript":
         return [task for tasks in PROGRAMS.get(code, [])[level:target] for task in tasks]

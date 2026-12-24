@@ -18,6 +18,7 @@
         token = value; done.value = false; error.value = ''; message.value = '';
         router.replace({ path: route.path, query: {} });
       });
+      // Подтверждение почты и сброс пароля приходят на одну форму. Действие зависит от маршрута.
       async function submit() {
         error.value = ''; message.value = '';
         if (mode.value === 'reset-password' && form.password !== form.repeat) {

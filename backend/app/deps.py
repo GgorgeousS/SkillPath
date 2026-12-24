@@ -35,6 +35,7 @@ def user_by_token(pool: ConnectionPool, token: str) -> Optional[Tuple[Any, ...]]
         ).fetchone()
 
 
+# Берём аккаунт из сессии, чтобы клиент не мог выбрать чужой профиль по ID.
 def require_user(
     authorization: Optional[str] = Header(default=None),
     pool: ConnectionPool = Depends(get_pool),

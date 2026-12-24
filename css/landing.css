@@ -72,6 +72,7 @@ html[data-theme] .land-actions .land-btn{min-height:48px;padding:0 28px;border-r
   .land-steps li::before{top:4px;left:-8px}
 }
 
+/* Анимацию на главной включаем только при отсутствии запроса на уменьшение движения. */
 @media (prefers-reduced-motion: no-preference){
   .trail__line{animation:trail-draw .9s cubic-bezier(0.23,1,0.32,1) .15s backwards}
   .trail__nodes li{animation:trail-node .4s cubic-bezier(0.23,1,0.32,1) backwards}

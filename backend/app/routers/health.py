@@ -7,6 +7,7 @@ from psycopg_pool import ConnectionPool
 from ..deps import db_error, get_pool
 
 log = logging.getLogger("skillpath.api")
+# Render проверяет и запуск API, и доступность базы простым запросом SELECT 1.
 router = APIRouter()
 
 

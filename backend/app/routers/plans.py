@@ -22,6 +22,7 @@ class PlanIn(BaseModel):
     order: Optional[List[str]] = Field(default=None, max_length=200)  # коды навыков всех шагов (А4)
 
 
+# Предпросмотр ничего не заменяет. При сохранении нужна явная команда на замену плана.
 class SaveIn(PlanIn):
     replace: bool = False
 

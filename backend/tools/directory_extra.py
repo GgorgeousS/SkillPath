@@ -114,6 +114,7 @@ T, F = True, False
 
 # direction: {skill: (junior_level, junior_mandatory, middle_level, middle_mandatory)}
 # Только новые связи (навык направления + требования); навыки из базового справочника тоже допустимы.
+# В расширении каталога сохраняем коды навыков, по которым на них ссылаются требования.
 EXTRA_REQUIREMENTS = {
     "frontend": {
         "responsive": (2, T, 3, T), "es6": (2, F, 3, T), "dom": (2, T, 3, T), "async": (1, T, 3, T),

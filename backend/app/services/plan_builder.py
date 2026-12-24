@@ -235,6 +235,7 @@ class PlanBuilder:
         def key(g: Gap):
             return (-g.priority, not g.requirement.mandatory, g.skill.order, g.skill.id)
 
+        # В очередь попадают только навыки, для которых уже разобраны все предварительные шаги.
         ready = [(key(by_id[sid]), sid) for sid, pre in waiting.items() if not pre]
         heapq.heapify(ready)
         out: List[Gap] = []

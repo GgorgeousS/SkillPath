@@ -36,6 +36,7 @@ class PasswordIn(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+# Изменения профиля относятся к аккаунту текущей сессии.
 def lock_session_account(conn, user):
     row = conn.execute("SELECT password_hash FROM accounts WHERE id = %s FOR UPDATE", (user["id"],)).fetchone()
     valid = conn.execute(

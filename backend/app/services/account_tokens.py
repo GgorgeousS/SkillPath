@@ -12,6 +12,7 @@ from .resend import ResendSender
 TTL = {"confirm_email": 86400, "reset_password": 3600}
 
 
+# Новая ссылка отменяет предыдущую только для того же действия.
 def issue(conn, account_id, purpose):
     # Вызывающий уже держит FOR UPDATE на accounts (либо только что создал строку).
     token = secrets.token_urlsafe(32)
