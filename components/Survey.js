@@ -8,6 +8,7 @@
   // ПЛ1: выбор областей интересов и подбор направлений (DirectionMatcher на backend).
   window.SkillPathComponents.Survey = {
     name: 'Survey',
+    components: { FlowSteps: window.SkillPathComponents.FlowSteps },
     setup() {
       const router = VueRouter.useRouter();
       const state = SkillPathStore.state;
@@ -23,11 +24,12 @@
         const set = new Set(state.survey.interests);
         if (set.has(id)) set.delete(id);
         else set.add(id);
-        state.survey.interests = Array.from(set);
+        window.SkillPathAuth.saveInterestDraft(Array.from(set));
         error.value = '';
         noMatches.value = false;
       }
 
+      // Серверу нужны ID интересов. Названия пользователь видит только в форме.
       async function match() {
         error.value = '';
         noMatches.value = false;
@@ -57,57 +59,33 @@
     },
     template: `
       <main class="page" id="main">
-        <div class="shell">
-          <div class="phone">
-            <div class="topbar">
-              <button class="back" type="button" @click="$router.back()" aria-label="Назад">←</button>
-              <div class="topbar-title">SkillPath</div>
-              <div class="topbar-right" aria-hidden="true">
-                <img class="logo-mini" src="./assets/logo-mark.png" alt="" />
-              </div>
+        <div class="shell view">
+          <flow-steps :current="0" />
+          <header>
+            <h1 class="view__title">Что вам интересно?</h1>
+            <p class="view__sub">Отметьте не меньше трёх областей - подберём 2-3 направления с наибольшим числом совпадений.</p>
+          </header>
+
+          <div class="areas" role="group" aria-label="Области интересов">
+            <label v-for="a in areas" :key="a.id" class="area" :class="{ 'is-selected': selected.includes(a.id) }">
+              <input type="checkbox" :checked="selected.includes(a.id)" @change="toggle(a.id)" />
+              <b>{{ a.title }}</b>
+              <span>{{ a.description }}</span>
+            </label>
+          </div>
+
+          <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+          <div v-if="noMatches" class="alert" role="alert">
+            <p><strong>Подходящих направлений не нашлось.</strong> Измените выбор областей или посмотрите все направления.</p>
+            <div class="view__actions">
+              <button type="button" class="btn btn-quiet" @click="noMatches = false">Изменить выбор</button>
+              <router-link class="btn btn-quiet" to="/catalog">Открыть каталог</router-link>
             </div>
-            <p class="subtitle">Выбор направления - отметьте интересные вам области IT</p>
+          </div>
 
-            <div class="content compact">
-              <div class="hint" role="note">
-                <strong>Шаг 1 из 4.</strong> Отметьте не меньше трёх областей. По ним подберём 2-3 направления с наибольшим числом совпадений.
-              </div>
-
-              <div class="grid cols-3" role="group" aria-label="Области интересов">
-                <label
-                  v-for="a in areas"
-                  :key="a.id"
-                  class="direction area-card"
-                  :class="{ 'is-selected': selected.includes(a.id) }"
-                >
-                  <div class="direction-head">
-                    <span class="h2">{{ a.title }}</span>
-                    <input type="checkbox" :checked="selected.includes(a.id)" @change="toggle(a.id)" />
-                  </div>
-                  <p class="small">{{ a.description }}</p>
-                </label>
-              </div>
-
-              <p class="small" aria-live="polite" style="margin-top:12px">
-                Выбрано: {{ selected.length }}<span v-if="selected.length < MIN_AREAS">, нужно не меньше {{ MIN_AREAS }}</span>
-              </p>
-
-              <div v-if="error" class="note error" role="alert">{{ error }}</div>
-
-              <div v-if="noMatches" class="note" role="alert">
-                <div><strong>Подходящих направлений не нашлось.</strong> Измените выбор областей или посмотрите все направления.</div>
-                <div class="actions" style="margin-top:10px">
-                  <button type="button" class="btn-ghost" @click="noMatches = false">Изменить выбор</button>
-                  <router-link class="btn-ghost" to="/compare">Открыть каталог</router-link>
-                </div>
-              </div>
-            </div>
-
-            <div class="sticky-footer">
-              <button class="btn btn-primary" :disabled="loading" @click="match">
-                {{ loading ? 'Подбираем…' : 'Подобрать направления' }}
-              </button>
-            </div>
+          <div class="bar">
+            <span class="bar__info" aria-live="polite">Выбрано: {{ selected.length }}<template v-if="selected.length < MIN_AREAS"> из {{ MIN_AREAS }}</template></span>
+            <button class="btn btn-primary" type="button" :disabled="loading" @click="match">{{ loading ? 'Подбираем…' : 'Подобрать направления' }}</button>
           </div>
         </div>
       </main>

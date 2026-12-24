@@ -5,13 +5,6 @@
 
   function defaultState() {
     return {
-      profile: {
-        email: '',
-        name: '',
-        last_name: '',
-        phone: '',
-        persona_type: 'student',
-      },
       survey: {
         interests: [],
       },
@@ -19,10 +12,6 @@
       // Число совпадений с областями по коду направления (результат подбора).
       direction_matches: {},
       selected_direction: '',
-      roadmap: {
-        strengths: [],
-        gaps: [],
-      },
       plan: {
         duration_months: 6,
         text: '',
@@ -32,8 +21,6 @@
         pace: 'normal',
       },
       history: [],
-      // Уровень навыка по коду справочника; навыка нет в объекте - значит «не знаю».
-      skills: {},
     };
   }
 
@@ -44,13 +31,6 @@
     // Небольшая защита от поломанной структуры
     const state = defaultState();
 
-    if (parsed.profile && typeof parsed.profile === 'object') {
-      state.profile.email = String(parsed.profile.email || '');
-      state.profile.name = String(parsed.profile.name || '');
-      state.profile.last_name = String(parsed.profile.last_name || '');
-      state.profile.phone = String(parsed.profile.phone || '');
-      state.profile.persona_type = String(parsed.profile.persona_type || 'student');
-    }
     if (parsed.survey && typeof parsed.survey === 'object') {
       // Области интересов - id из справочника; старые теги опроса (строки) отбрасываются.
       state.survey.interests = Array.isArray(parsed.survey.interests)
@@ -71,13 +51,6 @@
       state.selected_direction = code(parsed.selected_direction);
     }
 
-    if (parsed.roadmap && typeof parsed.roadmap === 'object') {
-      state.roadmap.strengths = Array.isArray(parsed.roadmap.strengths)
-        ? parsed.roadmap.strengths.filter(Boolean)
-        : [];
-      state.roadmap.gaps = Array.isArray(parsed.roadmap.gaps) ? parsed.roadmap.gaps.filter(Boolean) : [];
-    }
-
     if (parsed.plan && typeof parsed.plan === 'object') {
       state.plan.duration_months = Number(parsed.plan.duration_months || 6) || 6;
       state.plan.text = String(parsed.plan.text || '');
@@ -95,20 +68,10 @@
         .map((e) => ({ ts: String(e.ts || ''), type: String(e.type || ''), text: String(e.text) }))
         .slice(-HISTORY_LIMIT);
     }
-    if (parsed.skills && typeof parsed.skills === 'object') {
-      Object.keys(parsed.skills).forEach((k) => {
-        if (!/^[a-z0-9-]{1,40}$/.test(k)) return;
-        const v = parsed.skills[k];
-        if (v === true) state.skills[k] = 'yes';
-        else if (v === 'mid' || v === 'yes') state.skills[k] = v;
-        else state.skills[k] = 'no';
-      });
-    }
-
     return state;
   }
 
-  // Данные пользователя живут на сервере (PostgreSQL) и загружаются после входа в аккаунт —
+  // Данные пользователя живут на сервере (PostgreSQL) и загружаются после входа в аккаунт -
   // см. js/auth.js. В браузере они не хранятся, чтобы разные аккаунты не смешивались.
   const state = Vue.reactive(defaultState());
 
@@ -132,8 +95,70 @@
     }
   }
 
+  // Карта навыков (ПЛ4) с сервера: статусы навыков по последней завершённой оценке. В user_state не сохраняется.
+  const skillMap = Vue.reactive({ data: null, loading: false, error: null });
+  let mapRequest = 0;
+
+  async function loadSkillMap() {
+    const my = ++mapRequest;
+    skillMap.loading = true;
+    skillMap.error = null;
+    const res = await window.SkillPathAPI.getSkillMap();
+    if (my !== mapRequest) return;
+    skillMap.loading = false;
+    if (res.error) {
+      skillMap.error = res.error;
+      skillMap.data = null;
+      return;
+    }
+    skillMap.data = res.data;
+  }
+
+  // Активный карьерный план (ПЛ5) с сервера; legacy - сохранён только шаблонный план до задачи 4.1.
+  const activePlan = Vue.reactive({ data: null, legacy: false, loaded: false, loading: false, error: null });
+  let planRequest = 0;
+
+  async function loadActivePlan() {
+    // После смены аккаунта или нового запроса старый ответ не должен перезаписать план.
+    const my = ++planRequest;
+    activePlan.loading = true;
+    activePlan.error = null;
+    const res = await window.SkillPathAPI.getActivePlan();
+    if (my !== planRequest) return;
+    activePlan.loading = false;
+    activePlan.loaded = true;
+    if (res.error) {
+      activePlan.error = res.error;
+      return;
+    }
+    activePlan.data = res.data.plan;
+    activePlan.legacy = !!res.data.legacy_plan;
+  }
+
+  function setActivePlan(plan) {
+    planRequest++;
+    Object.assign(activePlan, { data: plan, legacy: false, loaded: true, loading: false, error: null });
+  }
+
+  // Статус навыка на карте: mastered | in_progress | gap | not_required; '' - оценки нет.
+  function skillStatus(code) {
+    const d = skillMap.data;
+    if (!d) return '';
+    for (const sec of d.sections) {
+      const s = sec.skills.find((x) => x.code === code);
+      if (s) return s.status;
+    }
+    return '';
+  }
+
   function reset() {
     assign(defaultState());
+    mapRequest++;
+    skillMap.data = null;
+    skillMap.loading = false;
+    skillMap.error = null;
+    setActivePlan(null);
+    activePlan.loaded = false;
   }
 
   // Направление, с которым работают экраны: выбранное, иначе первое рекомендованное, иначе первое в справочнике.
@@ -143,19 +168,17 @@
     return D.info(d) ? d : D.defaultCode();
   }
 
-  // Навыки без оценки получают уровень «не знаю», чтобы переключатели в чек-листе были заполнены.
-  function ensureSkills(codes) {
-    (codes || []).forEach((k) => {
-      if (!state.skills[k]) state.skills[k] = 'no';
-    });
-  }
-
   window.SkillPathStore = {
     state,
     reset,
     replaceState,
     logEvent,
     currentDirection,
-    ensureSkills,
+    skillMap,
+    loadSkillMap,
+    skillStatus,
+    activePlan,
+    loadActivePlan,
+    setActivePlan,
   };
 })();

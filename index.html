@@ -3,9 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SkillPath — ваш путь в IT</title>
-    <meta name="description" content="SkillPath — веб-сервис для профориентации, оценки навыков и карьерного плана в IT." />
-    <!-- Тема применяется до отрисовки, чтобы не было мигания. По умолчанию — светлая. -->
+    <title>SkillPath - ваш путь в IT</title>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./assets/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+    <meta name="description" content="SkillPath - веб-сервис для профориентации, оценки навыков и карьерного плана в IT." />
+    <!-- Тема применяется до отрисовки, чтобы не было мигания. По умолчанию - светлая. -->
     <script>
       try {
         document.documentElement.setAttribute('data-theme', localStorage.getItem('skillpath_theme') === 'dark' ? 'dark' : 'light');
@@ -13,45 +16,74 @@
         document.documentElement.setAttribute('data-theme', 'light');
       }
     </script>
-    <link rel="stylesheet" href="./css/styles.css?v=20" />
-    <link rel="stylesheet" href="./css/landing.css?v=20" />
-    <link rel="stylesheet" href="./css/dark.css?v=20" />
+    <link rel="preload" href="./assets/fonts/onest/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./css/fonts.css?v=46" />
+    <link rel="stylesheet" href="./css/styles.css?v=46" />
+    <link rel="stylesheet" href="./css/landing.css?v=46" />
+    <link rel="stylesheet" href="./css/dark.css?v=46" />
+    <link rel="stylesheet" href="./css/app.css?v=46" />
+    <link rel="stylesheet" href="./css/dash.css?v=46" />
+    <link rel="stylesheet" href="./css/screens.css?v=68" />
 
     <!-- Vue 3 (global build, no bundlers) -->
-    <script defer src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <!-- Сначала загружаем Vue и маршрутизатор. Скрипты экранов используют их при запуске. -->
+    <script defer src="./vendor/vue.global.prod.js?v=3.5.47"></script>
     <!-- Vue Router 4 (global build) -->
-    <script defer src="https://unpkg.com/vue-router@4/dist/vue-router.global.prod.js"></script>
+    <script defer src="./vendor/vue-router.global.prod.js?v=4.6.5"></script>
 
     <!-- App scripts (order matters) -->
-    <script defer src="./js/utils.js?v=20"></script>
-    <script defer src="./js/ui-assets.js?v=20"></script>
-    <script defer src="./js/directions.js?v=20"></script>
-    <script defer src="./js/api.js?v=20"></script>
-    <script defer src="./js/store.js?v=20"></script>
-    <script defer src="./js/auth.js?v=20"></script>
+    <script defer src="./js/time.js?v=46"></script>
+    <script defer src="./js/icons.js?v=46"></script>
+    <script defer src="./js/ui-assets.js?v=47"></script>
+    <script defer src="./js/directions.js?v=51"></script>
+    <script defer src="./js/api.js?v=65"></script>
+    <script defer src="./js/store.js?v=51"></script>
+    <script defer src="./js/auth.js?v=52"></script>
 
-    <script defer src="./components/Onboarding.js?v=20"></script>
-    <script defer src="./components/Auth.js?v=20"></script>
-    <script defer src="./components/Survey.js?v=20"></script>
-    <script defer src="./components/Result.js?v=20"></script>
-    <script defer src="./components/Compare.js?v=20"></script>
-    <script defer src="./components/Skills.js?v=20"></script>
-    <script defer src="./components/RoadmapTimeline.js?v=20"></script>
-    <script defer src="./components/Roadmap.js?v=20"></script>
-    <script defer src="./components/Plan.js?v=20"></script>
-    <script defer src="./components/Progress.js?v=20"></script>
-    <script defer src="./components/Knowledge.js?v=20"></script>
-    <script defer src="./components/Profile.js?v=20"></script>
-    <script defer src="./components/Support.js?v=20"></script>
-    <script defer src="./components/Privacy.js?v=20"></script>
+    <script defer src="./components/Parts.js?v=63"></script>
+    <script defer src="./components/Onboarding.js?v=53"></script>
+    <script defer src="./components/DailyPlan.js?v=67"></script>
+    <script defer src="./components/Today.js?v=64"></script>
+    <script defer src="./components/Auth.js?v=56"></script>
+    <script defer src="./components/AccountLink.js?v=51"></script>
+    <script defer src="./components/Survey.js?v=54"></script>
+    <script defer src="./components/Result.js?v=53"></script>
+    <script defer src="./components/Compare.js?v=54"></script>
+    <script defer src="./components/Skills.js?v=54"></script>
+    <script defer src="./components/Roadmap.js?v=55"></script>
+    <script defer src="./components/Plan.js?v=67"></script>
+    <script defer src="./components/Knowledge.js?v=52"></script>
+    <script defer src="./components/Profile.js?v=65"></script>
+    <script defer src="./components/Support.js?v=53"></script>
+    <script defer src="./components/Privacy.js?v=53"></script>
 
-    <script defer src="./js/app.js?v=20"></script>
+    <script defer src="./components/Admin.js?v=63"></script>
+    <script defer src="./components/Manage.js?v=58"></script>
+    <script defer src="./js/app.js?v=56"></script>
   </head>
   <body>
     <noscript>Для работы SkillPath нужен JavaScript.</noscript>
 
     <div id="app">
-      <div class="loading">Загрузка…</div>
+      <div class="sp-loader" role="status">
+        <svg class="sp-loader__logo" viewBox="12 6 46 46" fill="none" aria-hidden="true">
+          <path d="M18 46L32 32L45 19" stroke="var(--sp-line)" stroke-width="3" stroke-linecap="round"/>
+          <circle class="sp-loader__node" cx="18" cy="46" r="4.5" fill="var(--sp-n1)"/>
+          <circle class="sp-loader__node sp-loader__node--2" cx="32" cy="32" r="5.5" fill="var(--sp-n2)"/>
+          <circle class="sp-loader__halo" cx="45" cy="19" r="11" stroke="var(--sp-n3)" stroke-width="2"/>
+          <circle class="sp-loader__node sp-loader__node--3" cx="45" cy="19" r="7" fill="var(--sp-n3)"/>
+        </svg>
+        <span class="sp-visually-hidden">Загрузка</span>
+        <p class="sp-loader__hint">Сервер загружается, это может занять до минуты</p>
+      </div>
     </div>
+    <script>
+      setTimeout(function () {
+        if (window.spStarted) return;
+        var box = document.getElementById('app');
+        box.innerHTML = '<div class="loading" role="alert"><p>Не получилось запустить приложение.</p><button class="btn btn-primary" type="button">Повторить</button></div>';
+        box.querySelector('button').onclick = function () { location.reload(); };
+      }, 15000);
+    </script>
   </body>
 </html>

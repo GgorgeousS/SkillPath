@@ -3,125 +3,96 @@
 
   window.SkillPathComponents = window.SkillPathComponents || {};
 
-  // Граф порядка изучения: узлы - навыки направления, ребро [A, B] - «A изучается раньше B».
-  function graphFor(direction) {
-    const D = window.SkillPathDirections;
-    const info = D.info(direction);
-    if (!info) return { nodes: [], edges: [] };
-    return {
-      nodes: D.skillsOf(direction).map((s) => ({ id: s.key, label: s.label })),
-      edges: info.prerequisites.map(([skill, pre]) => [pre, skill]),
-    };
-  }
-
-  // Порядок изучения навыков направления используется и в плане (Plan.js).
-  window.SkillPathRoadmapGraph = {
-    graphFor,
-  };
-
+  // ПЛ4: карта навыков и готовности по последней завершённой оценке (GET /api/skill-map).
   window.SkillPathComponents.Roadmap = {
     name: 'Roadmap',
-    components: { RoadmapTimeline: window.SkillPathComponents.RoadmapTimeline },
+    components: {
+      FlowSteps: window.SkillPathComponents.FlowSteps,
+      StateBlock: window.SkillPathComponents.StateBlock,
+      SkillRoad: window.SkillPathComponents.SkillRoad,
+    },
     setup() {
-      const router = VueRouter.useRouter();
-      const state = SkillPathStore.state;
-      const D = window.SkillPathDirections;
-
-      const direction = Vue.computed(() => SkillPathStore.currentDirection());
-      const skillKeys = Vue.computed(() => D.info(direction.value).skills);
-      const labelOf = D.skillLabel;
-
-      const strengths = Vue.computed(() => skillKeys.value.filter((k) => state.skills[k] === 'yes').map(labelOf));
-      const gaps = Vue.computed(() => skillKeys.value.filter((k) => state.skills[k] === 'no').map(labelOf));
-
-      // Готовность к junior‑позиции: «Отлично знаю» = 1, «Уверенная база» = 0.5, «Не знаю» = 0.
-      const readiness = Vue.computed(() => {
-        const list = skillKeys.value;
-        if (!list.length) return 0;
-        const sum = list.reduce((acc, k) => {
-          const v = state.skills[k];
-          return acc + (v === 'yes' ? 1 : v === 'mid' ? 0.5 : 0);
-        }, 0);
-        return Math.round((sum / list.length) * 100);
+      const map = SkillPathStore.skillMap;
+      const active = SkillPathStore.activePlan;
+      Vue.onMounted(() => {
+        SkillPathStore.loadSkillMap();
+        SkillPathStore.loadActivePlan();
       });
 
-      const readinessText = Vue.computed(() => {
-        const r = readiness.value;
-        if (r >= 75) return 'Вы близки к junior‑уровню: закрепите слабые места и переходите к практике.';
-        if (r >= 40) return 'Хорошая база: закройте пробелы, и уровень junior станет реальным.';
-        return 'Пока рано подаваться на junior‑позиции: начните с базовых навыков из списка пробелов.';
+      const data = Vue.computed(() => map.data);
+      const noDirection = Vue.computed(() => !!(map.error && map.error.status === 409));
+      const hasMap = Vue.computed(() => !!(data.value && data.value.assessment));
+
+      const planSteps = Vue.computed(() => {
+        const plan = active.data;
+        return new Set(plan && plan.direction.code === data.value?.direction?.code
+          ? plan.steps.map((step) => step.skill.code)
+          : []);
+      });
+      // Узел ведёт к шагу плана, а если шага нет - к материалам в базе знаний.
+      const linkTo = (s) => (planSteps.value.has(s.code)
+        ? { path: '/plan', query: { step: s.code } }
+        : { path: '/knowledge', query: { skill: s.code } });
+
+      // Собираем узлы карты из разделов последней оценки, чтобы сохранить порядок навыков.
+      const nodes = Vue.computed(() => (hasMap.value
+        ? data.value.sections.flatMap((s) => s.skills)
+          .filter((s) => s.required_level > 0)
+          .map((s) => ({ code: s.code, title: s.title, status: s.status, level: s.level, required: s.required_level, to: linkTo(s) }))
+        : []));
+      const gaps = Vue.computed(() => (hasMap.value ? data.value.priority_gaps.map((g) => ({ ...g, to: linkTo(g) })) : []));
+      const summary = Vue.computed(() => {
+        const d = data.value;
+        if (!hasMap.value) return '';
+        return [d.direction.title, d.position.title, d.readiness === null ? '' : 'готовность ' + d.readiness + '\u00a0%'].filter(Boolean).join(' · ');
       });
 
-      // Roadmap строится под пользователя: направление, уровень навыков, темп и отметки в плане.
-      const sections = Vue.computed(() => SkillPathPlan.buildRoadmapSections(state));
-      const stats = Vue.computed(() => SkillPathPlan.planStats(SkillPathPlan.buildPlanModel(state)));
-
-      Vue.watch(
-        [strengths, gaps],
-        () => {
-          state.roadmap = state.roadmap || { strengths: [], gaps: [] };
-          state.roadmap.strengths = strengths.value;
-          state.roadmap.gaps = gaps.value;
-        },
-        { immediate: true }
-      );
-
-      function toPlan() {
-        router.push('/plan');
-      }
-
-      return { title: Vue.computed(() => D.title(direction.value)), readiness, readinessText, sections, stats, toPlan };
+      return { map, active, data, noDirection, hasMap, nodes, gaps, summary, reload: SkillPathStore.loadSkillMap };
     },
     template: `
       <main class="page" id="main">
-        <div class="shell">
-          <div class="phone">
-            <div class="topbar">
-              <button class="back" type="button" @click="$router.back()" aria-label="Назад">←</button>
-              <div class="topbar-title">SkillPath</div>
-              <div class="topbar-right" aria-hidden="true">
-                <img class="logo-mini" src="./assets/logo-mark.png" alt="" />
+        <div class="shell view">
+          <state-block v-if="noDirection" icon="compass" title="Направление не выбрано">
+            <router-link class="btn btn-primary" to="/survey">Выбрать направление</router-link>
+          </state-block>
+          <state-block v-else-if="map.error" tone="error" icon="circle-alert" title="Не удалось загрузить карту" :text="map.error.message">
+            <button type="button" class="btn btn-primary" @click="reload">Повторить</button>
+          </state-block>
+          <state-block v-else-if="!data" icon="map" title="Загружаем карту…" />
+          <template v-else-if="!hasMap">
+            <flow-steps :current="1" />
+            <state-block icon="map" title="Карта появится после оценки навыков">
+              <router-link class="btn btn-primary" to="/skills">{{ data.in_progress ? 'Продолжить оценку' : 'Оценить навыки' }}</router-link>
+            </state-block>
+          </template>
+
+          <template v-else>
+            <flow-steps :current="2" />
+            <header class="view__head">
+              <div>
+                <h1 class="view__title">Карта навыков</h1>
+                <p class="view__sub">{{ summary }}</p>
               </div>
-            </div>
-            <p class="subtitle">Roadmap</p>
-
-            <div class="content compact">
-              <div class="hint" role="note">
-                <strong>Шаг 2 из 4.</strong> Каждый раздел — навык вашего направления, внутри — темы для изучения. Проценты растут, когда вы отмечаете задания в карьерном плане.
+              <div class="view__actions">
+                <router-link class="btn btn-quiet" to="/survey">Изменить направление</router-link>
+                <router-link class="btn btn-quiet" to="/skills">Оценить заново</router-link>
               </div>
+            </header>
 
-              <div class="panel">
-                <div class="h2">Ваш roadmap: {{ title }}</div>
-
-                <div class="progress-wrap" style="margin-top:12px">
-                  <div class="progress-meta">
-                    <span class="badge">Готовность к junior‑позиции</span>
-                    <span class="badge">{{ readiness }}%</span>
-                  </div>
-                  <div class="progress-bar" role="progressbar" aria-label="Готовность к junior-позиции" :aria-valuenow="readiness" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar__fill" :style="{ width: readiness + '%' }"></div>
-                  </div>
-                  <p class="small">{{ readinessText }}</p>
-                </div>
-
-                <div class="progress-wrap" style="margin-top:12px">
-                  <div class="progress-meta">
-                    <span class="badge">Изучено по плану: {{ stats.done }} из {{ stats.total }} заданий</span>
-                    <span class="badge">{{ stats.percent }}%</span>
-                  </div>
-                  <div class="progress-bar" role="progressbar" aria-label="Выполнение плана" :aria-valuenow="stats.percent" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar__fill" :style="{ width: stats.percent + '%' }"></div>
-                  </div>
-                </div>
-              </div>
-
-              <roadmap-timeline :sections="sections"></roadmap-timeline>
+            <div class="sheet">
+              <skill-road :nodes="nodes" />
             </div>
 
-            <div class="sticky-footer">
-              <button class="btn btn-primary" @click="toPlan">Сформировать карьерный план</button>
+            <p class="view__sub" v-if="gaps.length">
+              Приоритетные пробелы:
+              <template v-for="(g, i) in gaps" :key="g.code"><router-link class="text-link" :to="g.to">{{ g.title }}</router-link>{{ i < gaps.length - 1 ? ', ' : '' }}</template>
+            </p>
+            <p class="view__sub" v-else>Пробелов нет: все нужные навыки освоены.</p>
+
+            <div class="view__actions">
+              <router-link class="btn btn-primary" to="/plan">{{ active.data || data.readiness === 100 ? 'Открыть план' : 'Выбрать темп' }}</router-link>
             </div>
-          </div>
+          </template>
         </div>
       </main>
     `,

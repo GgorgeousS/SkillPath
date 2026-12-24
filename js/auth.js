@@ -35,32 +35,50 @@
     applying = false;
   }
 
-  // Профиль в данных всегда согласован с аккаунтом: email нельзя менять, имя по умолчанию из регистрации.
-  function syncProfileWithAccount() {
-    const st = store().state;
-    st.profile.email = auth.user.email;
-    if (!st.profile.name) st.profile.name = auth.user.name;
+  // Разделяем черновики по пользователям, если за одним компьютером входят разные люди.
+  function interestDraftKey(user) {
+    return 'skillpath_interest_draft_' + user.id;
   }
 
-  // Целевое направление и области интересов хранятся в профиле на сервере (ПЛ1, ПЛ10), в state - копия.
-  function applyChoice(me) {
-    const st = store().state;
-    if (me && me.target_direction) st.selected_direction = me.target_direction;
-    if (me && Array.isArray(me.interest_areas) && me.interest_areas.length) st.survey.interests = me.interest_areas.slice();
+  function pendingInterestDraft(user) {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(interestDraftKey(user)));
+      return Array.isArray(draft) ? draft : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveInterestDraft(interests) {
+    if (auth.user) {
+      try {
+        sessionStorage.setItem(interestDraftKey(auth.user), JSON.stringify(interests));
+      } catch (_) {
+        // Автосохранение на сервер продолжает работать.
+      }
+    }
+    store().state.survey.interests = interests;
   }
 
   async function pullState(me) {
     const res = await window.SkillPathAPI.getState();
     if (res.error) return res;
-    await applyState(res.data && res.data.state);
+    const data = res.data?.state;
+    await applyState(data);
     applying = true;
-    syncProfileWithAccount();
-    applyChoice(me);
+    const state = store().state;
+    const pending = pendingInterestDraft(auth.user);
+    if (me?.target_direction) state.selected_direction = me.target_direction;
+    if (pending) state.survey.interests = pending;
+    else if (!Array.isArray(data?.survey?.interests) && Array.isArray(me?.interest_areas)) {
+      state.survey.interests = me.interest_areas.slice();
+    }
     await Vue.nextTick();
     await Vue.nextTick();
     applying = false;
     dirty = false;
     auth.sync = 'idle';
+    if (pending) scheduleSave();
     return res;
   }
 
@@ -82,7 +100,9 @@
     }
     inflight = true;
     dirty = false; // изменения, сделанные во время запроса, снова выставят dirty
-    const res = await window.SkillPathAPI.putState(snapshot());
+    const draftKey = interestDraftKey(auth.user);
+    const data = snapshot();
+    const res = await window.SkillPathAPI.putState(data);
     inflight = false;
     if (res.error) {
       if (res.error.status === 401) {
@@ -93,6 +113,13 @@
       auth.sync = 'error';
       saveTimer = setTimeout(save, RETRY_DELAY_MS);
       return;
+    }
+    try {
+      if (sessionStorage.getItem(draftKey) === JSON.stringify(data.survey.interests)) {
+        sessionStorage.removeItem(draftKey);
+      }
+    } catch (_) {
+      // Сервер уже подтвердил сохранение.
     }
     auth.sync = dirty ? 'saving' : 'saved';
   }
@@ -112,8 +139,8 @@
     }
     const me = await window.SkillPathAPI.me();
     if (me.error) {
-      // 401 — токен недействителен; при сетевой ошибке токен оставляем, чтобы не разлогинить зря.
-      if (me.error.status === 401) window.SkillPathAPI.setToken('');
+      // 401 - токен недействителен; при сетевой ошибке токен оставляем, чтобы не разлогинить зря.
+      if ([401, 403].includes(me.error.status)) window.SkillPathAPI.setToken('');
       auth.ready = true;
       return;
     }
@@ -126,7 +153,7 @@
     return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || '').trim()) && String(password || '').length > 0;
   }
 
-  async function register({ email, password, name, persona_type, pd_consent }) {
+  async function register({ email, password, name, pd_consent }) {
     const res = await window.SkillPathAPI.register({
       email: String(email).trim(),
       password,
@@ -138,8 +165,6 @@
     auth.user = res.data.user;
     await applyState(null);
     applying = true;
-    syncProfileWithAccount();
-    if (persona_type) store().state.profile.persona_type = persona_type;
     await Vue.nextTick();
     await Vue.nextTick();
     applying = false;
@@ -225,7 +250,9 @@
     login,
     logout,
     deleteAccount,
+    localLogout,
     validCredentials,
+    saveInterestDraft,
     setPendingDirection,
     consumePendingDirection,
     saveDirection,

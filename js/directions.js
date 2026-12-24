@@ -3,7 +3,7 @@
 
   // Справочник направлений и навыков из GET /api/directory. Копия хранится в localStorage:
   // при запуске сразу берётся она, а свежие данные загружаются в фоне (API на Render может «просыпаться»).
-  const LS_KEY = 'skillpath_directory_v1';
+  const LS_KEY = 'skillpath_directory_v3';
   const LEVEL_TEXT = { 1: 'Низкий', 2: 'Средний', 3: 'Высокий' };
 
   // Названия направлений, которые хранились в данных пользователя до перехода на коды (задача 1.3).
@@ -43,8 +43,6 @@
         section: s.section,
         weight: s.weight,
         hoursPerLevel: s.hours_per_level,
-        icon: UI.iconOf(code),
-        topics: UI.topicsOf(code),
         materials: (s.materials || []).map((id) => MATERIALS[id]).filter(Boolean),
       };
     });
@@ -91,6 +89,7 @@
     }
   }
 
+  // Перед показом сохранённой копии проверяем, что в ней есть нужные поля справочника.
   function isValid(data) {
     return !!(data && Array.isArray(data.directions) && data.directions.length && data.skills);
   }
@@ -104,13 +103,17 @@
     return res.data;
   }
 
-  // Есть копия - показываем её сразу и обновляем копию в фоне (новые данные - при следующем запуске).
+  // При открытии берём опубликованные данные; сохранённая копия помогает при недоступном API.
   async function load() {
     const cached = readCache();
     if (isValid(cached)) {
-      apply(cached);
-      fetchFresh().catch(() => {});
-      return { fromCache: true };
+      try {
+        apply(await fetchFresh());
+        return { fromCache: false };
+      } catch (_) {
+        apply(cached);
+        return { fromCache: true };
+      }
     }
     apply(await fetchFresh());
     return { fromCache: false };
